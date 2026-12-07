@@ -1,35 +1,53 @@
 import { describe, expect, it } from 'vitest';
 import { checkDecision, decisionSchema, interviewQuestionsSchema, type Decision } from './decision';
 
-const d = (outcome: Decision['outcome'], evidence: Decision['evidence'] = []): Decision =>
-  ({ outcome, reason: 'motivo de teste suficiente', evidence, confidence: 0.9, model: 'm', promptVersion: 'v1' });
+const decision = (outcome: Decision['outcome'], evidence: Decision['evidence'] = []): Decision => ({
+  outcome,
+  reason: 'motivo de teste suficiente',
+  evidence,
+  confidence: 0.9,
+  model: 'modelo-teste',
+  promptVersion: 'v1',
+});
 
-describe('decisão da IA: travas', () => {
-  it('aceita aprovação coerente e sinais fracos não impedem', () => {
-    expect(checkDecision({ scorePassed: true, signals: ['trocou_aba'] }, d('aprovar'))).toEqual([]);
+const passed = (signals: string[] = []) => ({ scorePassed: true, signals });
+const failed = (signals: string[] = []) => ({ scorePassed: false, signals });
+
+describe('travas da decisão da IA', () => {
+  it('aceita aprovação coerente; sinais fracos não impedem', () => {
+    expect(checkDecision(passed(['trocou_aba']), decision('aprovar'))).toEqual([]);
   });
-  it('recusa aprovar com nota reprovada ou sinal forte', () => {
-    expect(checkDecision({ scorePassed: false, signals: [] }, d('aprovar'))).toHaveLength(1);
-    expect(checkDecision({ scorePassed: true, signals: ['dois_rostos'] }, d('aprovar'))[0]).toMatch(/dois_rostos/);
+
+  it('recusa aprovar com nota reprovada', () => {
+    expect(checkDecision(failed(), decision('aprovar'))).toEqual(['Aprovação com nota ou requisito crítico reprovado']);
   });
+
+  it('recusa aprovar com sinal forte e cita o sinal', () => {
+    expect(checkDecision(passed(['dois_rostos']), decision('aprovar'))).toEqual(['Aprovação com sinal forte: dois_rostos']);
+  });
+
   it('anular exige sinal forte e evidência dele', () => {
-    expect(checkDecision({ scorePassed: true, signals: ['trocou_aba'] }, d('anular'))).toHaveLength(2);
-    expect(checkDecision({ scorePassed: true, signals: ['camera_virtual'] }, d('anular', [{ type: 'camera_virtual', detail: 'OBS' }]))).toEqual([]);
+    expect(checkDecision(passed(['trocou_aba']), decision('anular'))).toHaveLength(2);
+    const withEvidence = decision('anular', [{ type: 'camera_virtual', detail: 'OBS Virtual Camera' }]);
+    expect(checkDecision(passed(['camera_virtual']), withEvidence)).toEqual([]);
   });
+
   it('reprovar só com nota reprovada ou sinal forte', () => {
-    expect(checkDecision({ scorePassed: false, signals: [] }, d('reprovar'))).toEqual([]);
-    expect(checkDecision({ scorePassed: true, signals: [] }, d('reprovar'))).toHaveLength(1);
+    expect(checkDecision(failed(), decision('reprovar'))).toEqual([]);
+    expect(checkDecision(passed(['envio_similar']), decision('reprovar'))).toEqual([]);
+    expect(checkDecision(passed(), decision('reprovar'))).toHaveLength(1);
   });
 });
 
 describe('schemas da saída da IA', () => {
-  it('decisão: recusa confiança fora de 0–1 e campo faltando', () => {
-    expect(decisionSchema.safeParse({ ...d('aprovar'), confidence: 1.5 }).success).toBe(false);
+  it('decisão: recusa confiança fora de 0–1 e campos faltando', () => {
+    expect(decisionSchema.safeParse({ ...decision('aprovar'), confidence: 1.5 }).success).toBe(false);
     expect(decisionSchema.safeParse({ outcome: 'aprovar' }).success).toBe(false);
   });
+
   it('entrevista: exatamente 2 perguntas, cada uma com trecho citado', () => {
-    const q = { text: 'Por que deduplicou pela chave X?', quote: 'drop_duplicates', questionId: 'p1' };
-    expect(interviewQuestionsSchema.safeParse({ questions: [q, q] }).success).toBe(true);
-    expect(interviewQuestionsSchema.safeParse({ questions: [q] }).success).toBe(false);
+    const question = { questionId: 'p1', text: 'Por que deduplicou pela chave X?', quote: 'drop_duplicates' };
+    expect(interviewQuestionsSchema.safeParse({ questions: [question, question] }).success).toBe(true);
+    expect(interviewQuestionsSchema.safeParse({ questions: [question] }).success).toBe(false);
   });
 });
