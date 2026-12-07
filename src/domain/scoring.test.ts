@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_POLICY, computeScore, type ScoringPolicy } from './scoring';
+
+const all = (v: number) => ({ functionality: v, quality: v, defense: v });
+
+describe('nota final: funcionamento 50, qualidade 15, defesa 15', () => {
+  it('tudo 100% dá 100 (80 de 80 pontos) e registra versão e status da política', () => {
+    const r = computeScore(all(1), []);
+    expect(r).toMatchObject({ total: 100, maxPoints: 80, passed: true, policyStatus: 'proposal', policyVersion: DEFAULT_POLICY.version });
+    expect(r.points).toEqual({ functionality: 50, quality: 15, defense: 15 });
+  });
+  it('exemplo reproduzível: 0.9/0.7/0.6 → 45 + 10.5 + 9 = 64.5 de 80 = 80.63', () => {
+    const r = computeScore({ functionality: 0.9, quality: 0.7, defense: 0.6 }, []);
+    expect(r.total).toBe(80.63);expect(r.passed).toBe(true);
+  });
+  it('critério crítico reprovado prevalece mesmo com nota alta', () => {
+    const r = computeScore(all(1), [{ id: 'idem', label: 'reexecução sem duplicar', passed: false }]);
+    expect(r.passed).toBe(false);expect(r.reasons).toContain('Requisito crítico não atendido: reexecução sem duplicar');
+  });
+  it('mínimo por componente: não aprova só explicando, sem a entrega funcionar', () => {
+    const r = computeScore({ functionality: 0.4, quality: 1, defense: 1 }, []);
+    expect(r.passed).toBe(false);
+    expect(r.reasons.some(x => x.includes('funcionamento do desafio prático'))).toBe(true);
+  });
+  it('valores fora de 0–1 são limitados e peso inválido é recusado', () => {
+    expect(computeScore(all(2), []).total).toBe(100);
+    const bad: ScoringPolicy = { ...DEFAULT_POLICY, weights: { functionality: 50, quality: 0, defense: 15 } };
+    expect(() => computeScore(all(1), [], bad)).toThrow(/positivo/);
+  });
+});
