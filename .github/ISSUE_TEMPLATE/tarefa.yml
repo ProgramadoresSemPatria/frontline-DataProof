@@ -1,0 +1,32 @@
+name: Tarefa do backlog
+description: Item Pxx do docs/backlog.md
+title: "[Pxx] "
+labels: ["tarefa"]
+body:
+  - type: input
+    id: pxx
+    attributes:
+      label: Item do backlog
+      placeholder: P26
+    validations:
+      required: true
+  - type: textarea
+    id: descricao
+    attributes:
+      label: Descrição
+    validations:
+      required: true
+  - type: textarea
+    id: aceite
+    attributes:
+      label: Critérios de aceite
+      description: Copie do docs/backlog.md e detalhe se necessário.
+    validations:
+      required: true
+  - type: textarea
+    id: prova
+    attributes:
+      label: Prova exigida
+      description: O que precisa estar no PR para considerar concluído (testes, prints, documento).
+    validations:
+      required: true
