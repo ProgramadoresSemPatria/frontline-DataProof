@@ -18,7 +18,11 @@ export type SubmissionDoc = { _id: ObjectId; attemptId: ObjectId; userId: Object
 const g = globalThis as unknown as { __mongo?: Promise<MongoClient> };
 
 export async function db(): Promise<Db> {
-  g.__mongo ??= new MongoClient(env().MONGODB_URI).connect();
+  // Falha de conexão não fica guardada: a próxima chamada tenta de novo.
+  g.__mongo ??= new MongoClient(env().MONGODB_URI).connect().catch((error) => {
+    g.__mongo = undefined;
+    throw error;
+  });
   const d = (await g.__mongo).db(env().MONGODB_DB);
   await ensureIndexes(d);
   return d;
@@ -42,6 +46,9 @@ function ensureIndexes(d: Db) {
     await col.videos(d).createIndex({ trackId: 1, blockId: 1 });
     await col.videoProgress(d).createIndex({ attemptId: 1, videoId: 1 }, { unique: true });
     await col.submissions(d).createIndex({ attemptId: 1, createdAt: -1 });
-  })();
+  })().catch((error) => {
+    indexed = null;
+    throw error;
+  });
   return indexed;
 }
