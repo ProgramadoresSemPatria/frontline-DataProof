@@ -76,132 +76,154 @@ function duplicatedIds(rows: Record<string, string>[]) {
   return [...multiset(rows.map((r) => r.order_id))].filter(([, n]) => n > 1).map(([k]) => k);
 }
 
+type ParsedSubmission = {
+  c1: Table;
+  r1: Table;
+  c2: Table;
+  r2: Table;
+};
+
+function criterion(id: string, label: string, weight: number, score: number, evidence: string): Criterion {
+  return { id, label, weight, score, passed: score >= 1, evidence };
+}
+
+function schemaCriterion(tables: ParsedSubmission): Criterion {
+  const names = { c1: 'execução 1/clean', r1: 'execução 1/receita', c2: 'reexecução/clean', r2: 'reexecução/receita' };
+  const problems: string[] = [];
+  for (const key of ['c1', 'r1', 'c2', 'r2'] as const) {
+    const table = tables[key];
+    if ('error' in table) {
+      problems.push(`${names[key]}: ${table.error}`);
+      continue;
+    }
+
+    const errors = key[0] === 'c' ? typeErrorsClean(table.rows) : typeErrorsRevenue(table.rows);
+    if (errors) problems.push(`${names[key]}: ${errors} linha(s) com tipo inválido`);
+  }
+
+  const score = (4 - problems.length) / 4;
+  const evidence = problems.length ? problems.join('; ') : 'colunas e tipos corretos nos 4 arquivos';
+  return criterion('esquema', 'Colunas e tipos das saídas', 1, score, evidence);
+}
+
+function rejectedRowsCriterion(ref: ReturnType<typeof runReference>, inputLines: string[], clean: Table): Criterion {
+  const cleanRows = rowsOf(clean);
+  const expectedIds = new Set(ref.clean.map((sale) => sale.order_id));
+  const invalidOnly = new Set<string>();
+  for (const rejected of ref.rejected) {
+    const id = inputLines[rejected.line - 1]?.split(',')[0]?.trim();
+    if (id && !expectedIds.has(id)) invalidOnly.add(id);
+  }
+
+  const leaked = [...new Set(cleanRows.map((row) => row.order_id))].filter((id) => invalidOnly.has(id));
+  const passed = 'rows' in clean && leaked.length === 0;
+  const evidence = 'error' in clean
+    ? 'clean da execução 1 ilegível'
+    : passed
+      ? 'nenhuma linha inválida no clean'
+      : `${leaked.length} linha(s) inválida(s) no clean: ${sample(leaked)}`;
+  return criterion('invalidas_rejeitadas', 'Linhas inválidas fora do resultado limpo', 2, passed ? 1 : 0, evidence);
+}
+
+function deduplicationCriterion(ref: ReturnType<typeof runReference>, inputLines: string[], clean: Table): Criterion {
+  const cleanRows = rowsOf(clean);
+  const duplicates = duplicatedIds(cleanRows);
+  const sourceCounts = multiset(
+    inputLines.slice(1).map((line) => line.split(',')[0]?.trim()).filter((id): id is string => !!id),
+  );
+  const rowsById = new Map(cleanRows.map((row) => [row.order_id, row]));
+  const wrongVersion: string[] = [];
+  for (const sale of ref.clean) {
+    if ((sourceCounts.get(sale.order_id) ?? 0) < 2) continue;
+    const row = rowsById.get(sale.order_id);
+    if (row && cleanKey(row) !== expectedCleanKey(sale)) wrongVersion.push(sale.order_id);
+  }
+
+  const passed = 'rows' in clean && duplicates.length === 0 && wrongVersion.length === 0;
+  const evidenceParts: string[] = [];
+  if (duplicates.length) evidenceParts.push(`${duplicates.length} order_id duplicado(s): ${sample(duplicates)}`);
+  if (wrongVersion.length) evidenceParts.push(`${wrongVersion.length} conflito(s) sem a última ocorrência: ${sample(wrongVersion)}`);
+  const evidence = 'error' in clean
+    ? 'clean da execução 1 ilegível'
+    : evidenceParts.join('; ') || 'sem duplicatas';
+  return criterion('deduplicacao', 'Duplicatas removidas (última ocorrência vence)', 2, passed ? 1 : 0, evidence);
+}
+
+function cleanRecordsCriterion(ref: ReturnType<typeof runReference>, clean: Table): Criterion {
+  const expected = new Set(ref.clean.map(expectedCleanKey));
+  const received = rowsOf(clean).map(cleanKey);
+  const matched = new Set(received.filter((key) => expected.has(key))).size;
+  const denominator = Math.max(expected.size, received.length, 1);
+  const evidence = `esperado ${expected.size} registros, recebido ${received.length}; ${matched} corretos`;
+  return criterion('registros_limpos', 'Registros limpos corretos', 3, matched / denominator, evidence);
+}
+
+function dailyRevenueCriterion(ref: ReturnType<typeof runReference>, revenue: Table): Criterion {
+  const received = rowsOf(revenue);
+  const receivedByKey = new Map(received.map((row) => [revKey(row), row]));
+  let matched = 0;
+  const wrong: string[] = [];
+  for (const expected of ref.dailyRevenue) {
+    const row = receivedByKey.get(`${expected.date}|${expected.store_id}`);
+    if (row && row.revenue_cents === String(expected.revenue_cents) && row.orders === String(expected.orders)) matched++;
+    else wrong.push(`${expected.date}/${expected.store_id}`);
+  }
+
+  const denominator = Math.max(ref.dailyRevenue.length, received.length, 1);
+  const evidence = `esperado ${ref.dailyRevenue.length} grupos, recebido ${received.length}; ${matched} corretos` +
+    (wrong.length ? `; divergentes: ${sample(wrong)}` : '');
+  return criterion('receita_diaria', 'Receita diária por loja (centavos)', 2, matched / denominator, evidence);
+}
+
+function idempotencyCriterion(tables: ParsedSubmission): Criterion {
+  const errors: string[] = [];
+  if ('error' in tables.c1 || 'error' in tables.c2 || 'error' in tables.r1 || 'error' in tables.r2) {
+    errors.push('arquivo(s) ilegível(is)');
+  } else {
+    const cleanRun1 = rowsOf(tables.c1).map(cleanKey);
+    const cleanRerun = rowsOf(tables.c2).map(cleanKey);
+    if (!sameMultiset(cleanRun1, cleanRerun)) errors.push(`clean: execução 1 tem ${cleanRun1.length} registros, reexecução ${cleanRerun.length}`);
+
+    const duplicates = duplicatedIds(rowsOf(tables.c2));
+    if (duplicates.length) errors.push(`${duplicates.length} order_id duplicado(s) após reexecução: ${sample(duplicates)}`);
+
+    const revenueKey = (row: Record<string, string>) => `${revKey(row)}|${row.revenue_cents}|${row.orders}`;
+    const revenueRun1 = rowsOf(tables.r1).map(revenueKey);
+    const revenueRerun = rowsOf(tables.r2).map(revenueKey);
+    if (!sameMultiset(revenueRun1, revenueRerun)) errors.push('receita diária mudou na reexecução');
+  }
+
+  const evidence = errors.join('; ') || 'reexecução idêntica à execução 1';
+  return criterion('idempotencia', 'Reexecução não duplica registros', 2, errors.length ? 0 : 1, evidence);
+}
+
+function summarizeEvaluation(criteria: Criterion[]): Evaluation {
+  const totalWeight = criteria.reduce((total, item) => total + item.weight, 0);
+  const functionality = criteria.reduce((total, item) => total + item.weight * item.score, 0) / totalWeight;
+  const criticalIds = ['invalidas_rejeitadas', 'deduplicacao', 'idempotencia'];
+  const critical = criteria
+    .filter((item) => criticalIds.includes(item.id))
+    .map(({ id, label, passed }) => ({ id, label, passed }));
+  return { criteria, functionality, critical };
+}
+
 export function evaluateSubmission(csv: string, submission: Submission): Evaluation {
   const ref = runReference(csv);
   const inputLines = csv.replace(/\r/g, '').split('\n');
-
-  const t = {
+  const tables: ParsedSubmission = {
     c1: parseCsv(submission?.run1?.clean, CLEAN_COLUMNS),
     r1: parseCsv(submission?.run1?.dailyRevenue, REVENUE_COLUMNS),
     c2: parseCsv(submission?.rerun?.clean, CLEAN_COLUMNS),
     r2: parseCsv(submission?.rerun?.dailyRevenue, REVENUE_COLUMNS),
   };
-  const names = { c1: 'execução 1/clean', r1: 'execução 1/receita', c2: 'reexecução/clean', r2: 'reexecução/receita' };
-  const criteria: Criterion[] = [];
-  const add = (id: string, label: string, weight: number, score: number, evidence: string) =>
-    criteria.push({ id, label, weight, score, passed: score >= 1, evidence });
 
-  // 1. Esquema e tipos.
-  {
-    const problems: string[] = [];
-    for (const k of ['c1', 'r1', 'c2', 'r2'] as const) {
-      const tb = t[k];
-      if ('error' in tb) problems.push(`${names[k]}: ${tb.error}`);
-      else {
-        const bad = k[0] === 'c' ? typeErrorsClean(tb.rows) : typeErrorsRevenue(tb.rows);
-        if (bad) problems.push(`${names[k]}: ${bad} linha(s) com tipo inválido`);
-      }
-    }
-    add('esquema', 'Colunas e tipos das saídas', 1, (4 - problems.length) / 4, problems.length ? problems.join('; ') : 'colunas e tipos corretos nos 4 arquivos');
-  }
-
-  const clean1 = rowsOf(t.c1);
-  const expectedIds = new Set(ref.clean.map((s) => s.order_id));
-
-  // 2. Linhas inválidas rejeitadas (crítico): order_id que só existe em linhas inválidas não pode aparecer.
-  {
-    const invalidOnly = new Set<string>();
-    for (const r of ref.rejected) {
-      const id = inputLines[r.line - 1]?.split(',')[0]?.trim();
-      if (id && !expectedIds.has(id)) invalidOnly.add(id);
-    }
-    const leaked = [...new Set(clean1.map((r) => r.order_id))].filter((id) => invalidOnly.has(id));
-    const ok = 'rows' in t.c1 && leaked.length === 0;
-    add(
-      'invalidas_rejeitadas',
-      'Linhas inválidas fora do resultado limpo',
-      2,
-      ok ? 1 : 0,
-      'error' in t.c1 ? 'clean da execução 1 ilegível' : ok ? 'nenhuma linha inválida no clean' : `${leaked.length} linha(s) inválida(s) no clean: ${sample(leaked)}`,
-    );
-  }
-
-  // 3. Deduplicação (crítico): order_id único e, nos conflitos, a última ocorrência.
-  {
-    const dups = duplicatedIds(clean1);
-    const counts = multiset(
-      inputLines.slice(1).map((l) => l.split(',')[0]?.trim()).filter((x): x is string => !!x),
-    );
-    const byId = new Map(clean1.map((r) => [r.order_id, r]));
-    const wrongVersion: string[] = [];
-    for (const s of ref.clean) {
-      if ((counts.get(s.order_id) ?? 0) < 2) continue;
-      const got = byId.get(s.order_id);
-      if (got && cleanKey(got) !== expectedCleanKey(s)) wrongVersion.push(s.order_id);
-    }
-    const ok = 'rows' in t.c1 && dups.length === 0 && wrongVersion.length === 0;
-    const ev: string[] = [];
-    if (dups.length) ev.push(`${dups.length} order_id duplicado(s): ${sample(dups)}`);
-    if (wrongVersion.length) ev.push(`${wrongVersion.length} conflito(s) sem a última ocorrência: ${sample(wrongVersion)}`);
-    add('deduplicacao', 'Duplicatas removidas (última ocorrência vence)', 2, ok ? 1 : 0, 'error' in t.c1 ? 'clean da execução 1 ilegível' : ev.join('; ') || 'sem duplicatas');
-  }
-
-  // 4. Registros limpos iguais ao esperado (crédito parcial).
-  {
-    const exp = new Set(ref.clean.map(expectedCleanKey));
-    const got = clean1.map(cleanKey);
-    const matched = new Set(got.filter((k) => exp.has(k))).size;
-    const denom = Math.max(exp.size, got.length, 1);
-    add(
-      'registros_limpos',
-      'Registros limpos corretos',
-      3,
-      matched / denom,
-      `esperado ${exp.size} registros, recebido ${got.length}; ${matched} corretos`,
-    );
-  }
-
-  // 5. Receita diária por (data, loja) (crédito parcial).
-  {
-    const got = rowsOf(t.r1);
-    const gotMap = new Map(got.map((r) => [revKey(r), r]));
-    let matched = 0;
-    const wrong: string[] = [];
-    for (const e of ref.dailyRevenue) {
-      const g = gotMap.get(`${e.date}|${e.store_id}`);
-      if (g && g.revenue_cents === String(e.revenue_cents) && g.orders === String(e.orders)) matched++;
-      else wrong.push(`${e.date}/${e.store_id}`);
-    }
-    const denom = Math.max(ref.dailyRevenue.length, got.length, 1);
-    add(
-      'receita_diaria',
-      'Receita diária por loja (centavos)',
-      2,
-      matched / denom,
-      `esperado ${ref.dailyRevenue.length} grupos, recebido ${got.length}; ${matched} corretos` +
-        (wrong.length ? `; divergentes: ${sample(wrong)}` : ''),
-    );
-  }
-
-  // 6. Idempotência (crítico): reexecução igual à execução 1.
-  {
-    const ev: string[] = [];
-    if ('error' in t.c1 || 'error' in t.c2 || 'error' in t.r1 || 'error' in t.r2) ev.push('arquivo(s) ilegível(is)');
-    else {
-      const c1 = rowsOf(t.c1).map(cleanKey);
-      const c2 = rowsOf(t.c2).map(cleanKey);
-      if (!sameMultiset(c1, c2)) ev.push(`clean: execução 1 tem ${c1.length} registros, reexecução ${c2.length}`);
-      const d2 = duplicatedIds(rowsOf(t.c2));
-      if (d2.length) ev.push(`${d2.length} order_id duplicado(s) após reexecução: ${sample(d2)}`);
-      const rk = (r: Record<string, string>) => `${revKey(r)}|${r.revenue_cents}|${r.orders}`;
-      if (!sameMultiset(rowsOf(t.r1).map(rk), rowsOf(t.r2).map(rk))) ev.push('receita diária mudou na reexecução');
-    }
-    add('idempotencia', 'Reexecução não duplica registros', 2, ev.length ? 0 : 1, ev.join('; ') || 'reexecução idêntica à execução 1');
-  }
-
-  const totalWeight = criteria.reduce((a, c) => a + c.weight, 0);
-  const functionality = criteria.reduce((a, c) => a + c.weight * c.score, 0) / totalWeight;
-  const criticalIds = ['invalidas_rejeitadas', 'deduplicacao', 'idempotencia'];
-  const critical = criteria.filter((c) => criticalIds.includes(c.id)).map(({ id, label, passed }) => ({ id, label, passed }));
-  return { criteria, functionality, critical };
+  const criteria = [
+    schemaCriterion(tables),
+    rejectedRowsCriterion(ref, inputLines, tables.c1),
+    deduplicationCriterion(ref, inputLines, tables.c1),
+    cleanRecordsCriterion(ref, tables.c1),
+    dailyRevenueCriterion(ref, tables.r1),
+    idempotencyCriterion(tables),
+  ];
+  return summarizeEvaluation(criteria);
 }
