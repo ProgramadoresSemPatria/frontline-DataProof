@@ -20,7 +20,7 @@ export default async function Tentativa({ params }: PageProps<'/tentativas/[id]'
     <div className="grid">
       <section className="card"><h3>Vídeos</h3><p><b>{s.watchedCount}</b> de {s.videoCount} marcados como assistidos</p><p className="muted small">Marcação feita por você. Registra progresso, não vale pontos.</p></section>
       <section className="card"><h3>Como a nota é calculada</h3><ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{(Object.keys(DEFAULT_POLICY.weights) as Component[]).map(c => <li key={c}>{COMPONENT_LABEL[c]}: peso {DEFAULT_POLICY.weights[c]}</li>)}</ul><p className="muted small">Os blocos e vídeos são para estudo e não valem pontos.</p></section>
-      <section className="card"><h3>Desafio prático</h3><p className="small">{s.track.challenge}</p><Link className="btn" href={`/tentativas/${id}/desafio`}>Abrir desafio</Link></section>
+      <section className="card"><h3>Desafio prático</h3><p className="small">{s.track.challenge}</p><Link className="btn" href={`/tentativas/${id}/instrucoes`}>Abrir desafio</Link></section>
     </div>
     <p className="notice small">Política de nota aprovada: corte de {DEFAULT_POLICY.passScore}/100 e mínimo de 50% em cada componente. Nenhum certificado é emitido nesta versão.</p>
     <h2>Blocos</h2>
