@@ -1,0 +1,1 @@
+`blaze_face_short_range.tflite`: modelo MediaPipe Face Detector (Apache-2.0), baixado de https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite. A pasta `wasm/` é gerada por `scripts/copy-mediapipe.mjs` (fora do git).

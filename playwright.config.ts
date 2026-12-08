@@ -5,6 +5,12 @@ import { defineConfig, devices } from '@playwright/test';
  * Requer MONGODB_URI, SESSION_SECRET e VARIANT_SECRET no ambiente (a CI gera os segredos).
  */
 const PORT = 3100;
+// Câmera e microfone falsos do Chrome (sem rosto; bipe curto no áudio) e permissões concedidas.
+const fakeMedia = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'];
+const camera = { permissions: ['camera', 'microphone'], launchOptions: { args: fakeMedia } };
+// Foto com dois rostos (pessoas fictícias) como câmera; o .y4m é gerado em e2e/global-setup.ts.
+export const TWO_FACES_Y4M = 'e2e/fixtures/.generated/dois-rostos.y4m';
+const twoFaces = { ...camera, launchOptions: { args: [...fakeMedia, `--use-file-for-fake-video-capture=${TWO_FACES_Y4M}`] } };
 export default defineConfig({
   testDir: 'e2e',
   globalSetup: './e2e/global-setup.ts',
@@ -14,8 +20,9 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never' }]],
   use: { baseURL: `http://127.0.0.1:${PORT}`, trace: 'retain-on-failure' },
   projects: [
-    { name: 'desktop', use: { viewport: { width: 1440, height: 1000 } } },
-    { name: 'mobile', use: { ...devices['Pixel 7'] } },
+    { name: 'desktop', testIgnore: /two-faces/, use: { viewport: { width: 1440, height: 1000 }, ...camera } },
+    { name: 'mobile', testIgnore: /two-faces/, use: { ...devices['Pixel 7'], ...camera } },
+    { name: 'desktop-dois-rostos', testMatch: /two-faces\.spec\.ts/, use: { viewport: { width: 1440, height: 1000 }, ...twoFaces } },
   ],
   webServer: {
     command: `npm run build && npx next start -p ${PORT} -H 127.0.0.1`,

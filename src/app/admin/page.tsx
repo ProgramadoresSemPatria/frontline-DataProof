@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Header } from '@/components/Header';
 import { ActionForm } from '@/components/ActionForm';
 import { TRACKS } from '@/domain/tracks';
@@ -20,6 +21,7 @@ export default async function Admin() {
       <Header />
       <main>
         <h1>Administração</h1>
+        <p><Link href="/admin/integridade">Integridade das provas →</Link></p>
         <h2>Cadastrar vídeo</h2>
         <p className="muted small">Cadastre só vídeos conferidos. O aluno marca como assistido; isso não vale pontos.</p>
       <ActionForm action={addVideo} submit="Cadastrar vídeo">

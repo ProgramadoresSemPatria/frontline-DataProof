@@ -29,3 +29,7 @@ fieldset label{display:flex;gap:8px;font-weight:400;align-items:flex-start;paddi
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
 ul.plain{list-style:none;padding:0;margin:0}ul.plain li{padding:8px 0;border-bottom:1px solid var(--line)}
 @media (max-width:600px){main{padding:16px 14px 48px}h1{font-size:22px}header.top{padding:10px 14px}}
+.exam-status{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:0 0 12px}
+.exam-status p,.exam-status ul{margin:2px 0}
+.exam-status video{width:120px;border-radius:6px;background:#000;flex:none}
+.table-scroll{overflow-x:auto}

@@ -49,4 +49,8 @@ next-env.d.ts
 /test-results/
 /playwright-report/
 /e2e/screenshots/
+/e2e/fixtures/.generated/
 *.tsbuildinfo
+
+# WASM do MediaPipe (copiado de node_modules por scripts/copy-mediapipe.mjs)
+/public/mediapipe/wasm/

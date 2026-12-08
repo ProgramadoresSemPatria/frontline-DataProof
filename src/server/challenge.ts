@@ -4,6 +4,8 @@ import { col, db } from './db';
 import { env } from './env';
 import { getOwnAttempt, PolicyError } from './learning';
 import type { Session } from './session';
+import { isOpen } from './integrity';
+import { isExamLive } from '@/domain/integrity';
 import { deriveSeed, generateBatch } from '@/domain/data-engineer/dataset';
 import { evaluateSubmission, MAX_FILE_BYTES, type Submission } from '@/domain/data-engineer/evaluate';
 
@@ -15,6 +17,8 @@ export const MAX_SUBMISSIONS = 10;
 export async function datasetFor(session: Session, attemptId: string) {
   const attempt = await getOwnAttempt(session, attemptId);
   if (attempt.trackId !== 'data-engineer') throw new PolicyError('Desafio disponível só para a trilha Data Engineer.');
+  const own = attempt.userId.equals(session.userId);
+  if (own && isOpen(attempt) && !isExamLive(attempt, new Date())) throw new PolicyError('Inicie a prova no modo prova para acessar o desafio.');
   return { attempt, csv: generateBatch(deriveSeed(env().VARIANT_SECRET, attempt._id.toHexString())) };
 }
 
