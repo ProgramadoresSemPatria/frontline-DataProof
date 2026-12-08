@@ -30,6 +30,8 @@ describe('travas da decisão da IA', () => {
     expect(checkDecision(passed(['trocou_aba']), decision('anular'))).toHaveLength(2);
     const withEvidence = decision('anular', [{ type: 'camera_virtual', detail: 'OBS Virtual Camera' }]);
     expect(checkDecision(passed(['camera_virtual']), withEvidence)).toEqual([]);
+    // Evidência de um sinal forte que a tentativa não registrou não serve.
+    expect(checkDecision(passed(['dois_rostos']), withEvidence)).toEqual(['Anulação sem evidência de sinal forte registrado']);
   });
 
   it('reprovar só com nota reprovada ou sinal forte', () => {

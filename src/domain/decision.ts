@@ -73,7 +73,8 @@ export function checkDecision(facts: DecisionFacts, decision: Decision): string[
 
     case 'anular':
       if (!hasStrongSignal) problems.push('Anulação sem sinal forte');
-      if (!decision.evidence.some(e => isStrongSignal(e.type))) problems.push('Anulação sem evidência de sinal forte');
+      // A evidência precisa ser de um sinal forte que a tentativa realmente registrou, não um inventado pela IA.
+      if (!decision.evidence.some(e => strongSignals.includes(e.type as StrongSignal))) problems.push('Anulação sem evidência de sinal forte registrado');
       break;
 
     case 'reprovar':
