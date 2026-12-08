@@ -24,7 +24,11 @@ export type IntegrityPhotoDoc = { _id: ObjectId; attemptId: ObjectId; userId: Ob
 const g = globalThis as unknown as { __mongo?: Promise<MongoClient> };
 
 export async function db(): Promise<Db> {
-  g.__mongo ??= new MongoClient(env().MONGODB_URI).connect();
+  // Falha de conexão não fica guardada: a próxima chamada tenta de novo.
+  g.__mongo ??= new MongoClient(env().MONGODB_URI).connect().catch((error) => {
+    g.__mongo = undefined;
+    throw error;
+  });
   const d = (await g.__mongo).db(env().MONGODB_DB);
   await ensureIndexes(d);
   return d;
@@ -56,6 +60,9 @@ function ensureIndexes(d: Db) {
     const ttl = { expireAfterSeconds: RETENTION_DAYS * 24 * 60 * 60 };
     await col.integrityEvents(d).createIndex({ at: 1 }, ttl);
     await col.integrityPhotos(d).createIndex({ at: 1 }, ttl);
-  })();
+  })().catch((error) => {
+    indexed = null;
+    throw error;
+  });
   return indexed;
 }
