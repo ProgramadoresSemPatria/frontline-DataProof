@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { getSession } from '@/server/session';
-import { signOut } from '@/app/actions';
+import { signOut } from '@/app/auth-actions';
 
 export async function Header() {
   const s = await getSession();
