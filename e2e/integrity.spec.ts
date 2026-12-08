@@ -18,6 +18,8 @@ test('eventos de integridade: validação, resumo e isolamento', async ({ page, 
   await expect(page).toHaveURL(/\/tentativas\/[a-f0-9]{24}$/);
   const url = `${new URL(page.url()).pathname}/eventos`;
 
+  // Sem aceite do termo, o servidor não abre sessão de prova.
+  expect((await page.request.post(url.replace('/eventos', '/sessao'), { data: { action: 'start' } })).status()).toBe(404);
   expect((await page.request.post(url, { data: { events: [{ type: 'inventado' }] } })).status()).toBe(400);
   expect((await page.request.post(url, { headers: { 'content-type': 'application/json' }, data: '{nao-json' })).status()).toBe(400);
   const ok = await page.request.post(url, { data: { events: [{ type: 'trocou_aba', durationMs: 20_000 }, { type: 'dois_rostos', evidence: 'dois rostos na câmera' }] } });

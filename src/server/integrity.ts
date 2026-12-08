@@ -3,7 +3,7 @@ import { Binary, ObjectId } from 'mongodb';
 import { col, db, type AttemptDoc, type IntegrityEventDoc } from './db';
 import type { Session } from './session';
 import { getOwnAttempt, PolicyError } from './learning';
-import { CONSENT_VERSION, heartbeatGap, integrityIndex, isSessionLive, type ClientEvent, type IntegrityEventType } from '@/domain/integrity';
+import { CONSENT_VERSION, hasConsent, heartbeatGap, integrityIndex, isSessionLive, type ClientEvent, type IntegrityEventType } from '@/domain/integrity';
 import { TRACKS } from '@/domain/tracks';
 
 /** Tetos por tentativa: protegem o banco de um cliente que envia sem parar. */
@@ -50,6 +50,7 @@ export async function acceptConsent(session: Session, attemptId: string) {
 /** Nova sessão de prova substitui a anterior; se a anterior ainda estava viva, é segunda sessão. */
 export async function startExamSession(session: Session, attemptId: string) {
   const attempt = await ownOpenAttempt(session, attemptId);
+  if (!hasConsent(attempt.consent)) throw new PolicyError('Aceite o termo antes de iniciar a prova.');
   const now = new Date();
   const id = crypto.randomUUID();
   const before = await col.attempts(await db()).findOneAndUpdate({ _id: attempt._id }, { $set: { examSession: { id, seenAt: now } } }, { returnDocument: 'before' });
