@@ -78,6 +78,11 @@ test('jornada Data Engineer: cadastro, vídeos, desafio e isolamento', async ({ 
 
   // Desafio: baixa o lote da variante e envia as saídas da solução de referência.
   await page.getByRole('link', { name: 'Abrir desafio' }).click();
+  // Consentimento LGPD e modo prova (tela cheia) antes de ver o desafio.
+  await page.getByLabel(/Li e aceito/).check();
+  await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
+  await page.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();
+  await expect(page.getByText('Baixar vendas.csv')).toBeVisible();
   await shot(page, '06-desafio');
   const csv = await (await page.request.get(`${attemptUrl}/desafio/lote`)).text();
   expect(csv.split('\n')[0]).toBe('order_id,order_date,store_id,customer_id,product_sku,quantity,unit_price');
@@ -100,6 +105,8 @@ test('jornada Data Engineer: cadastro, vídeos, desafio e isolamento', async ({ 
   const duplicated = clean + clean.split('\n').slice(1, 4).join('\n') + '\n';
   await upload(duplicated);
   await expect(evaluation.getByRole('row', { name: /Reexecução não duplica registros/ }).getByText('0%')).toBeVisible();
+  // Os envios não pausam a prova.
+  await expect(page.getByRole('heading', { name: 'Prova pausada' })).toHaveCount(0);
   await shot(page, '08-desafio-reexecucao-falha');
 
   // Isolamento: outro aluno não vê a tentativa nem baixa o lote.

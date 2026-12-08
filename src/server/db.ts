@@ -1,19 +1,25 @@
 import 'server-only';
-import { MongoClient, type Db, type ObjectId } from 'mongodb';
+import { MongoClient, type Binary, type Db, type ObjectId } from 'mongodb';
 import { env } from './env';
 import type { AttemptState } from '@/domain/attempt';
 import type { Evaluation } from '@/domain/data-engineer/evaluate';
 import type { TrackId } from '@/domain/tracks';
+import { RETENTION_DAYS, type IntegrityEventType } from '@/domain/integrity';
 
 export type Role = 'student' | 'admin';
 export type UserDoc = { _id: ObjectId; email: string; name: string; passwordHash: string; role: Role; createdAt: Date };
-export type AttemptDoc = { _id: ObjectId; userId: ObjectId; trackId: TrackId; trackVersion: number; state: AttemptState; active: boolean; createdAt: Date; updatedAt: Date };
+/** `consent`: aceite LGPD versionado; `examSession`: sessão de prova atual (só uma por vez). */
+export type AttemptDoc = { _id: ObjectId; userId: ObjectId; trackId: TrackId; trackVersion: number; state: AttemptState; active: boolean; createdAt: Date; updatedAt: Date; consent?: { version: string; acceptedAt: Date }; examSession?: { id: string; seenAt: Date } };
 export type VideoDoc = { _id: ObjectId; trackId: TrackId; blockId: string; title: string; youtubeId: string; status: 'active' | 'unavailable'; addedBy: ObjectId; createdAt: Date };
 /** Marca autodeclarada: registra progresso, nunca pontos. */
 export type VideoProgressDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; videoId: ObjectId; watchedAt: Date };
 
 /** Envio das saídas do desafio Data Engineer (avaliação preliminar; execução isolada pendente — P10). */
 export type SubmissionDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; sizes: Record<string, number>; evaluation: Evaluation; evaluatorVersion: string; createdAt: Date };
+/** Evento de integridade; `at` é carimbado pelo servidor. */
+export type IntegrityEventDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; type: IntegrityEventType; durationMs?: number; evidence?: string; origin: 'app' | 'navegador'; at: Date };
+/** Foto pequena (JPEG) tirada só no momento de um alerta de rosto. */
+export type IntegrityPhotoDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; type: IntegrityEventType; at: Date; data: Binary };
 
 const g = globalThis as unknown as { __mongo?: Promise<MongoClient> };
 
@@ -30,6 +36,8 @@ export const col = {
   videos: (d: Db) => d.collection<VideoDoc>('videos'),
   videoProgress: (d: Db) => d.collection<VideoProgressDoc>('videoProgress'),
   submissions: (d: Db) => d.collection<SubmissionDoc>('submissions'),
+  integrityEvents: (d: Db) => d.collection<IntegrityEventDoc>('integrityEvents'),
+  integrityPhotos: (d: Db) => d.collection<IntegrityPhotoDoc>('integrityPhotos'),
 };
 
 let indexed: Promise<void> | null = null;
@@ -42,6 +50,12 @@ function ensureIndexes(d: Db) {
     await col.videos(d).createIndex({ trackId: 1, blockId: 1 });
     await col.videoProgress(d).createIndex({ attemptId: 1, videoId: 1 }, { unique: true });
     await col.submissions(d).createIndex({ attemptId: 1, createdAt: -1 });
+    await col.integrityEvents(d).createIndex({ attemptId: 1, at: 1 });
+    await col.integrityPhotos(d).createIndex({ attemptId: 1, at: 1 });
+    // Retenção (LGPD): o próprio MongoDB apaga eventos e fotos após RETENTION_DAYS (índice TTL só em `at`).
+    const ttl = { expireAfterSeconds: RETENTION_DAYS * 24 * 60 * 60 };
+    await col.integrityEvents(d).createIndex({ at: 1 }, ttl);
+    await col.integrityPhotos(d).createIndex({ at: 1 }, ttl);
   })();
   return indexed;
 }

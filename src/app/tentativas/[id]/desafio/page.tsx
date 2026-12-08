@@ -6,7 +6,11 @@ import { DEFAULT_POLICY } from '@/domain/scoring';
 import { requireUser } from '@/server/session';
 import { NotFoundError, getOwnAttempt } from '@/server/learning';
 import { MAX_SUBMISSIONS, latestSubmission, submissionCount } from '@/server/challenge';
+import { ExamMode } from '@/components/ExamMode';
+import { hasConsent, RETENTION_DAYS } from '@/domain/integrity';
+import { isOpen } from '@/server/integrity';
 import { uploadOutputs } from '@/app/submission-actions';
+import { acceptConsent } from '@/app/consent-actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,11 +26,9 @@ export default async function Desafio({ params }: PageProps<'/tentativas/[id]/de
   if (attempt.trackId !== 'data-engineer') notFound();
   const [last, count] = await Promise.all([latestSubmission(attempt._id), submissionCount(attempt._id)]);
   const own = attempt.userId.equals(session.userId);
-  return (<><Header /><main>
-    <p className="small"><Link href={`/tentativas/${id}`}>← Voltar à trilha</Link></p>
-    <h1>Desafio: pipeline de vendas</h1>
-    <p className="muted">Limpe o lote, remova duplicatas, calcule a receita diária por loja e prove que reexecutar o mesmo lote não duplica registros. O enunciado completo está em <a href="https://github.com/ProgramadoresSemPatria/frontline-DataProof/blob/main/challenges/data-engineer/README.md" target="_blank" rel="noreferrer">challenges/data-engineer</a>.</p>
-    <p className="notice small">Nesta versão você envia as <b>saídas</b> do seu pipeline. A execução do seu código em ambiente isolado, a revisão técnica e a defesa ainda serão implementadas. Uso de IA permitido com declaração (regra proposta).</p>
+  // Modo prova só para o próprio aluno com a tentativa aberta; o admin vê o conteúdo direto.
+  const exam = own && isOpen(attempt);
+  const content = (<>
     <section className="card"><h3>1. Baixe o lote da sua tentativa</h3><p className="small muted">Cada tentativa recebe dados diferentes, com dificuldade equivalente.</p><a className="btn" href={`/tentativas/${id}/desafio/lote`} download>Baixar vendas.csv</a></section>
     {own && <section className="card"><h3>2. Envie as saídas</h3><p className="small muted">Envios: {count} de {MAX_SUBMISSIONS}. Cada arquivo até 2 MB.</p>
       <ActionForm action={uploadOutputs} submit="Avaliar saídas">
@@ -42,5 +44,29 @@ export default async function Desafio({ params }: PageProps<'/tentativas/[id]/de
       <p className="small">Funcionamento vale {DEFAULT_POLICY.weights.functionality} dos {DEFAULT_POLICY.weights.functionality + DEFAULT_POLICY.weights.quality + DEFAULT_POLICY.weights.defense} pontos: {Math.round(last.evaluation.functionality * DEFAULT_POLICY.weights.functionality * 100) / 100} obtidos.</p>
       <p className="small muted">Qualidade técnica ({DEFAULT_POLICY.weights.quality}) e defesa com IA ({DEFAULT_POLICY.weights.defense}) ainda não são avaliadas nesta versão, então ainda não há nota final.</p>
     </section>)}
+  </>);
+  return (<><Header /><main>
+    <p className="small"><Link href={`/tentativas/${id}`}>← Voltar à trilha</Link></p>
+    <h1>Desafio: pipeline de vendas</h1>
+    <p className="muted">Limpe o lote, remova duplicatas, calcule a receita diária por loja e prove que reexecutar o mesmo lote não duplica registros. O enunciado completo está em <a href="https://github.com/ProgramadoresSemPatria/frontline-DataProof/blob/main/challenges/data-engineer/README.md" target="_blank" rel="noreferrer">challenges/data-engineer</a>.</p>
+    <p className="notice small">Nesta versão você envia as <b>saídas</b> do seu pipeline. A execução do seu código em ambiente isolado, a revisão técnica e a defesa ainda serão implementadas. Uso de IA permitido com declaração (regra proposta).</p>
+    {!exam ? content : !hasConsent(attempt.consent) ? <ConsentCard attemptId={id} /> : <ExamMode attemptId={id}>{content}</ExamMode>}
   </main></>);
+}
+
+/** Termo LGPD (versão em CONSENT_VERSION). Sem aceite, a prova não começa. */
+function ConsentCard({ attemptId }: { attemptId: string }) {
+  return (<section className="card" aria-label="Consentimento"><h3>Antes de começar: uso dos seus dados</h3>
+    <ul className="small">
+      <li><b>Finalidade:</b> garantir a integridade da prova e da certificação.</li>
+      <li><b>Câmera e microfone:</b> são medidos só no seu navegador, sem gravação contínua. Uma foto só é guardada quando há alerta.</li>
+      <li><b>Eventos:</b> sair da tela cheia, trocar de aba, perder o foco, colar texto, abrir a prova em outra aba, usar um segundo monitor e falar sem parar por 10 s ou mais são registrados e contam para um índice de integridade.</li>
+      <li><b>Retenção:</b> {RETENTION_DAYS} dias; depois eventos e fotos são apagados automaticamente.</li>
+      <li><b>Seus direitos:</b> decisões tomadas com apoio de IA podem ser contestadas e revistas por uma pessoa (LGPD, art. 20).</li>
+    </ul>
+    <ActionForm action={acceptConsent} submit="Aceitar e continuar">
+      <input type="hidden" name="attemptId" value={attemptId} />
+      <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontWeight: 400 }}><input type="checkbox" name="aceite" required /> Li e aceito o uso dos meus dados para a integridade da prova.</label>
+    </ActionForm>
+  </section>);
 }
