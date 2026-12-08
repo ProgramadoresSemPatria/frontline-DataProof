@@ -63,6 +63,22 @@ Plano detalhado em `docs/hackathon.md`. Prioridade sobre as demais tarefas duran
 | H8 | Certificado Open Badge 3.0 + Ed25519 + `/verify` + QR + revogação | D | verificação válida, adulterada e revogada |
 | H9 | Fork DataProof Exam (1 sistema) | E | prova abre no app com a marca; plano B SEB original |
 
+## Hackathon (1 semana) — P0 da demo
+
+Plano detalhado em `docs/hackathon.md`. Prioridade sobre as demais tarefas durante a semana.
+
+| # | Task | Frente | Prova |
+|---|---|---|---|
+| H1 | Fechar P01: corte 75, mínimos 50%, liberar emissão | — | política `approved` com testes |
+| H2 | Envio de código + saída nos 3 perfis; IA revisa o código (qualidade, 15) | A | E2E com envio; nota de qualidade com justificativa |
+| H3 | Full Stack e AI Engineer com enunciado por variante e rubrica | A | E2E dos 3 perfis |
+| H4 | Defesa em áudio: 2 perguntas sobre a entrega, timer, transcrição, rubrica | B | evals com respostas boas, fracas e coladas |
+| H5 | Decisão da IA com motivo e evidência; contestação | B | evals de falso positivo; E2E de anulação |
+| H6 | Modo prova + MediaPipe + índice de integridade + painel ao vivo | C | E2E com prints; alertas aparecem ao vivo |
+| H7 | Validação do SEB/fork no servidor | C/E | navegador comum recusado no modo rígido |
+| H8 | Certificado Open Badge 3.0 + Ed25519 + `/verify` + QR + revogação | D | verificação válida, adulterada e revogada |
+| H9 | Fork DataProof Exam (1 sistema) | E | prova abre no app com a marca; plano B SEB original |
+
 ## Integridade da avaliação (decisão 0005)
 
 | # | Task | Prioridade | Prova |
@@ -84,6 +100,7 @@ Plano detalhado em `docs/hackathon.md`. Prioridade sobre as demais tarefas duran
 | P46 | Lista remota de programas proibidos, câmera virtual, segundo monitor e acesso remoto | alta | testes em máquina real: cada caso bloqueia ou gera evento |
 | P47 | Telemetria/batimento e impressão digital do equipamento | média | eventos no registro da tentativa; mesma máquina em 2 contas gera alerta |
 | P48 | Assinatura, instalador, atualização automática e guia do aluno | alta | instalação limpa sem aviso de app não confiável no Windows e no macOS |
+| P49 | Teste real no SEB oficial (plano de emergência, `docs/seb.md`): dar Acesso Total ao Disco ao SEB, abrir `seb://<host>/dataproof.seb`, tirar a Config Key do hash recebido, configurar `SEB_CONFIG_KEYS`, abrir a prova; conferir câmera/microfone, Cmd+Tab bloqueado e as chaves do `.seb` | alta | prova abre no SEB e é recusada no navegador comum; Config Key registrada; prints do SEB |
 
 ## Decisões abertas (bloqueiam P01)
 

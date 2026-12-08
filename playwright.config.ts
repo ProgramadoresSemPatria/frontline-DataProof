@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { SEB_TEST_CONFIG_KEY } from './e2e/seb';
 
 /**
  * E2E com banco real (MongoDB) e build de produção. Prints de todas as telas em e2e/screenshots (fora do git).
@@ -29,6 +30,6 @@ export default defineConfig({
     url: `http://127.0.0.1:${PORT}`,
     timeout: 240_000,
     reuseExistingServer: !process.env.CI,
-    env: { MONGODB_DB: process.env.MONGODB_DB ?? 'dataproof_e2e' },
+    env: { MONGODB_DB: process.env.MONGODB_DB ?? 'dataproof_e2e', SEB_CONFIG_KEYS: SEB_TEST_CONFIG_KEY },
   },
 });
