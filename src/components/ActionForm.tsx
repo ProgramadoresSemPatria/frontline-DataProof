@@ -1,6 +1,6 @@
 'use client';
 import { useActionState, type ReactNode } from 'react';
-import type { FormState } from '@/app/actions';
+import type { FormState } from '@/app/action-state';
 
 /** Formulário com retorno de erro/sucesso de uma server action. */
 export function ActionForm({ action, children, submit, className = 'stack' }: { action: (s: FormState, f: FormData) => Promise<FormState>; children: ReactNode; submit: string; className?: string }) {
