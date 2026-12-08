@@ -5,7 +5,7 @@ import { STATE_LABEL } from '@/domain/attempt';
 import { COMPONENT_LABEL, DEFAULT_POLICY, type Component } from '@/domain/scoring';
 import { requireUser } from '@/server/session';
 import { NotFoundError, attemptSummary, getOwnAttempt } from '@/server/learning';
-import { toggleWatched } from '@/app/actions';
+import { toggleWatched } from '@/app/track-actions';
 
 export const dynamic = 'force-dynamic';
 
