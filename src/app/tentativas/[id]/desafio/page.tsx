@@ -6,7 +6,7 @@ import { DEFAULT_POLICY } from '@/domain/scoring';
 import { requireUser } from '@/server/session';
 import { NotFoundError, getOwnAttempt } from '@/server/learning';
 import { MAX_SUBMISSIONS, latestSubmission, submissionCount } from '@/server/challenge';
-import { uploadOutputs } from '@/app/actions';
+import { uploadOutputs } from '@/app/submission-actions';
 
 export const dynamic = 'force-dynamic';
 
