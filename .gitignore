@@ -54,3 +54,5 @@ next-env.d.ts
 
 # WASM do MediaPipe (copiado de node_modules por scripts/copy-mediapipe.mjs)
 /public/mediapipe/wasm/
+# arquivo do Safe Exam Browser gerado por npm run seb:config
+/seb/

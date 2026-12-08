@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 import { CLEAN_COLUMNS, REVENUE_COLUMNS, runReference } from '../src/domain/data-engineer/reference';
+import { actAsSeb, sebHeaders } from './seb';
 
 /** Print de cada tela, por projeto (desktop/mobile). */
 const shot = (page: Page, name: string) => page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-${name}.png`, fullPage: true });
@@ -29,6 +30,9 @@ const toCsv = (rows: Record<string, unknown>[], cols: readonly string[]) => [col
 const file = (name: string, text: string) => ({ name, mimeType: 'text/csv', buffer: Buffer.from(text) });
 
 test('jornada Data Engineer: cadastro, vídeos, desafio e isolamento', async ({ page, browser }) => {
+  // A prova de certificação só abre no Safe Exam Browser: esta página se comporta como ele.
+  await actAsSeb(page);
+
   // Telas públicas e erro de login.
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Certificação com trabalho real' })).toBeVisible();
@@ -80,13 +84,19 @@ test('jornada Data Engineer: cadastro, vídeos, desafio e isolamento', async ({ 
 
   // Desafio: baixa o lote da variante e envia as saídas da solução de referência.
   await page.getByRole('link', { name: 'Abrir desafio' }).click();
+  await expect(page.getByRole('heading', { name: 'Antes de começar a prova' })).toBeVisible();
+  await page.getByRole('link', { name: 'Iniciar prova' }).click();
+  await expect(page.getByRole('heading', { name: 'Desafio: pipeline de vendas' })).toBeVisible();
   // Consentimento LGPD e modo prova (tela cheia) antes de ver o desafio.
   await page.getByLabel(/Li e aceito/).check();
   await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
   await page.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();
   await expect(page.getByText('Baixar vendas.csv')).toBeVisible();
   await shot(page, '06-desafio');
-  const csv = await (await page.request.get(`${attemptUrl}/desafio/lote`)).text();
+  const loteUrl = `${attemptUrl}/desafio/lote`;
+  const csv = await (await page.request.get(loteUrl, { headers: sebHeaders(loteUrl) })).text();
+  // Depois da entrada pelo SEB, o passe da tentativa (cookie) cobre requisições sem o hash.
+  expect((await page.request.get(loteUrl)).status()).toBe(200);
   expect(csv.split('\n')[0]).toBe('order_id,order_date,store_id,customer_id,product_sku,quantity,unit_price');
   const ref = runReference(csv);
   const clean = toCsv(ref.clean, CLEAN_COLUMNS), revenue = toCsv(ref.dailyRevenue, REVENUE_COLUMNS);
@@ -114,11 +124,35 @@ test('jornada Data Engineer: cadastro, vídeos, desafio e isolamento', async ({ 
   // Isolamento: outro aluno não vê a tentativa nem baixa o lote.
   const other = await browser.newContext();
   const otherPage = await other.newPage();
+  await actAsSeb(otherPage);
   await signUp(otherPage, 'Outro');
   const res = await otherPage.goto(attemptUrl);
   expect(res?.status()).toBe(404);
   await expect(otherPage.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible();
-  expect((await otherPage.request.get(`${attemptUrl}/desafio/lote`)).status()).toBe(404);
+  expect((await otherPage.request.get(loteUrl, { headers: sebHeaders(loteUrl) })).status()).toBe(404);
   await otherPage.screenshot({ path: `e2e/screenshots/${test.info().project.name}-09-isolamento.png`, fullPage: true });
   await other.close();
+});
+
+test('prova bloqueada fora do Safe Exam Browser', async ({ page }) => {
+  await signUp(page, 'SemSeb');
+  await page.locator('[data-track="data-engineer"]').getByRole('button', { name: 'Iniciar tentativa' }).click();
+  await expect(page).toHaveURL(/\/tentativas\/[a-f0-9]{24}$/);
+  const attemptUrl = page.url();
+
+  await page.goto(`${attemptUrl}/desafio`);
+  await expect(page).toHaveURL(`${attemptUrl}/instrucoes`);
+  await expect(page.getByRole('heading', { name: 'A prova abre só no Safe Exam Browser' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Abrir prova no Safe Exam Browser' })).toHaveAttribute('href', /^seb:\/\/127\.0\.0\.1:\d+\/dataproof\.seb$/);
+  await shot(page, '10-instrucoes-sem-seb');
+
+  const sebFile = await page.request.get('/dataproof.seb');
+  expect(sebFile.headers()['content-type']).toBe('application/seb');
+  expect(await sebFile.text()).toContain('/entrar</string>');
+
+  const loteUrl = `${attemptUrl}/desafio/lote`;
+  expect((await page.request.get(loteUrl)).status()).toBe(403);
+  expect((await page.request.post(`${attemptUrl}/desafio`)).status()).toBe(403);
+  // Hash calculado para outra página não serve.
+  expect((await page.request.get(loteUrl, { headers: sebHeaders(`${attemptUrl}/desafio`) })).status()).toBe(403);
 });
