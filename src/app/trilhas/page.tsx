@@ -4,7 +4,7 @@ import { TRACKS } from '@/domain/tracks';
 import { STATE_LABEL } from '@/domain/attempt';
 import { requireUser } from '@/server/session';
 import { listOwnAttempts } from '@/server/learning';
-import { startTrack } from '@/app/actions';
+import { startTrack } from '@/app/track-actions';
 
 export const dynamic = 'force-dynamic';
 

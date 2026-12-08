@@ -1,13 +1,13 @@
 /**
- * Gerador determinístico do lote de vendas da trilha Data Engineer (P04/P14/P33).
+ * Gerador determinÃ­stico do lote de vendas da trilha Data Engineer (P04/P14/P33).
  * Cada tentativa recebe uma VARIANTE derivada de segredo do servidor + attemptId,
- * então resultados esperados nunca precisam ser versionados (repo público).
+ * entÃ£o resultados esperados nunca precisam ser versionados (repo pÃºblico).
  */
 import { createHash, createHmac } from 'node:crypto';
 
 export const CSV_HEADER = 'order_id,order_date,store_id,customer_id,product_sku,quantity,unit_price';
 
-/** Lojas válidas (regra pública). Cada variante usa um subconjunto. */
+/** Lojas vÃ¡lidas (regra pÃºblica). Cada variante usa um subconjunto. */
 export const VALID_STORES = ['S01', 'S02', 'S03', 'S04', 'S05', 'S06'] as const;
 
 export type DefectKind =
@@ -51,7 +51,27 @@ function makeRng(seed: string) {
 const pad = (n: number, w: number) => String(n).padStart(w, '0');
 const cents = (c: number) => `${Math.floor(c / 100)}.${pad(c % 100, 2)}`;
 
-type Row = string[];
+type Row = {
+  orderId: string;
+  orderDate: string;
+  storeId: string;
+  customerId: string;
+  productSku: string;
+  quantity: string;
+  unitPrice: string;
+};
+
+const ROW_COLUMNS: (keyof Row)[] = [
+  'orderId',
+  'orderDate',
+  'storeId',
+  'customerId',
+  'productSku',
+  'quantity',
+  'unitPrice',
+];
+
+const toCsvRow = (row: Row) => ROW_COLUMNS.map((column) => row[column]).join(',');
 
 export function generateBatchDetailed(seed: string, opts: GenerateOptions = {}): { csv: string; stats: BatchStats } {
   const rng = makeRng(seed);
@@ -65,27 +85,27 @@ export function generateBatchDetailed(seed: string, opts: GenerateOptions = {}):
   let nextId = rng.int(10000, 50000);
   const newId = () => `P${nextId++}`;
   const date = () => `${year}-${pad(month, 2)}-${pad(rng.int(1, daysInMonth), 2)}`;
-  const validRow = (): Row => [
-    newId(),
-    date(),
-    rng.pick(stores),
-    `C${pad(rng.int(1, 400), 4)}`,
-    rng.pick(skus),
-    String(rng.int(1, 12)),
-    cents(rng.int(199, 49999)),
-  ];
+  const validRow = (): Row => ({
+    orderId: newId(),
+    orderDate: date(),
+    storeId: rng.pick(stores),
+    customerId: `C${pad(rng.int(1, 400), 4)}`,
+    productSku: rng.pick(skus),
+    quantity: String(rng.int(1, 12)),
+    unitPrice: cents(rng.int(199, 49999)),
+  });
 
   const rows: Row[] = [];
   const baseRows = rng.int(minRows, maxRows);
   for (let i = 0; i < baseRows; i++) rows.push(validRow());
 
-  // Ruído válido após trim/normalização: espaços e caixa.
+  // RuÃ­do vÃ¡lido apÃ³s trim/normalizaÃ§Ã£o: espaÃ§os e caixa.
   let noisyValidRows = 0;
   for (const r of rows) {
     if (rng.next() < 0.08) {
-      r[2] = ` ${r[2]} `;
-      r[4] = r[4].toLowerCase();
-      r[3] = ` ${r[3]}`;
+      r.storeId = ` ${r.storeId} `;
+      r.productSku = r.productSku.toLowerCase();
+      r.customerId = ` ${r.customerId}`;
       noisyValidRows++;
     }
   }
@@ -99,24 +119,24 @@ export function generateBatchDetailed(seed: string, opts: GenerateOptions = {}):
   const exactDuplicates = rng.int(3, 8);
   for (let i = 0; i < exactDuplicates; i++) {
     const idx = rng.int(0, rows.length - 1);
-    insertAfter(idx, [...rows[idx]]);
+    insertAfter(idx, { ...rows[idx] });
   }
 
-  // Mesmo order_id com conteúdo diferente (vale a ÚLTIMA ocorrência). Usa ids ainda únicos.
+  // Mesmo order_id com conteÃºdo diferente (vale a ÃšLTIMA ocorrÃªncia). Usa ids ainda Ãºnicos.
   const conflictingDuplicates = rng.int(3, 6);
   const used = new Set<string>();
   for (let i = 0; i < conflictingDuplicates; i++) {
     let idx: number;
     do idx = rng.int(0, rows.length - 1);
-    while (used.has(rows[idx][0]) || rows.filter((r) => r[0] === rows[idx][0]).length > 1);
-    used.add(rows[idx][0]);
-    const copy = [...rows[idx]];
-    copy[5] = String(Number(copy[5].trim()) + rng.int(1, 5));
-    copy[6] = cents(rng.int(199, 49999));
+    while (used.has(rows[idx].orderId) || rows.filter((r) => r.orderId === rows[idx].orderId).length > 1);
+    used.add(rows[idx].orderId);
+    const copy = { ...rows[idx] };
+    copy.quantity = String(Number(copy.quantity.trim()) + rng.int(1, 5));
+    copy.unitPrice = cents(rng.int(199, 49999));
     insertAfter(idx, copy);
   }
 
-  // Linhas inválidas, com order_id novo para não interferir na deduplicação.
+  // Linhas invÃ¡lidas, com order_id novo para nÃ£o interferir na deduplicaÃ§Ã£o.
   const invalid: Record<DefectKind, number> = {
     cliente_vazio: 0,
     quantidade_invalida: 0,
@@ -125,12 +145,12 @@ export function generateBatchDetailed(seed: string, opts: GenerateOptions = {}):
     loja_invalida: 0,
   };
   const badDates = [`${year}-02-30`, `${year}-13-01`, `${year}-${pad(month, 2)}-32`, '31/12/2026', ''];
-  const defects: Record<DefectKind, (r: Row) => void> = {
-    cliente_vazio: (r) => (r[3] = rng.pick(['', '  '])),
-    quantidade_invalida: (r) => (r[5] = rng.pick(['0', '-2', 'abc', '', '1.5'])),
-    preco_negativo: (r) => (r[6] = `-${cents(rng.int(100, 9999))}`),
-    data_invalida: (r) => (r[1] = rng.pick(badDates)),
-    loja_invalida: (r) => (r[2] = rng.pick(['', 'S99', 'LOJA', 'S7'])),
+  const defects: Record<DefectKind, (row: Row) => void> = {
+    cliente_vazio: (row) => (row.customerId = rng.pick(['', '  '])),
+    quantidade_invalida: (row) => (row.quantity = rng.pick(['0', '-2', 'abc', '', '1.5'])),
+    preco_negativo: (row) => (row.unitPrice = `-${cents(rng.int(100, 9999))}`),
+    data_invalida: (row) => (row.orderDate = rng.pick(badDates)),
+    loja_invalida: (row) => (row.storeId = rng.pick(['', 'S99', 'LOJA', 'S7'])),
   };
   for (const kind of Object.keys(defects) as DefectKind[]) {
     const n = rng.int(2, 4);
@@ -142,14 +162,14 @@ export function generateBatchDetailed(seed: string, opts: GenerateOptions = {}):
     }
   }
 
-  const csv = [CSV_HEADER, ...rows.map((r) => r.join(','))].join('\n') + '\n';
+  const csv = [CSV_HEADER, ...rows.map(toCsvRow)].join('\n') + '\n';
   return {
     csv,
     stats: { baseRows, exactDuplicates, conflictingDuplicates, invalid, noisyValidRows, totalRows: rows.length },
   };
 }
 
-/** CSV determinístico para a seed. */
+/** CSV determinÃ­stico para a seed. */
 export function generateBatch(seed: string, opts?: GenerateOptions): string {
   return generateBatchDetailed(seed, opts).csv;
 }

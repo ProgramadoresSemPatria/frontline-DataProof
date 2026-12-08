@@ -1,6 +1,6 @@
 'use client';
 import { useActionState } from 'react';
-import type { FormState } from '@/app/actions';
+import type { FormState } from '@/app/action-state';
 
 export function AuthForm({ action, mode }: { action: (s: FormState, f: FormData) => Promise<FormState>; mode: 'entrar' | 'cadastro' }) {
   const [state, formAction, pending] = useActionState(action, undefined);
