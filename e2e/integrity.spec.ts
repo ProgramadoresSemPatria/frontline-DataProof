@@ -39,4 +39,10 @@ test('eventos de integridade: validação, resumo e isolamento', async ({ page, 
   expect((await other.request.post(url, { data: { events: [{ type: 'perdeu_foco' }] } })).status()).toBe(404);
   expect((await other.request.get(url)).status()).toBe(404);
   await other.context().close();
+
+  // Teto de 2.000 eventos por tentativa, mesmo com envios simultâneos: já há 2; 41 lotes de 50 ao mesmo tempo → só 39 cabem.
+  const batch = { events: Array.from({ length: 50 }, () => ({ type: 'perdeu_foco' })) };
+  const statuses = await Promise.all(Array.from({ length: 41 }, () => page.request.post(url, { data: batch }).then(r => r.status())));
+  expect(statuses.filter(s => s === 204)).toHaveLength(39);
+  expect((await (await page.request.get(url)).json()).counts.perdeu_foco).toBe(39 * 50);
 });

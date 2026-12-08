@@ -10,6 +10,16 @@ import { TRACKS } from '@/domain/tracks';
 const MAX_EVENTS_PER_ATTEMPT = 2_000;
 const MAX_PHOTOS_PER_ATTEMPT = 30;
 
+/** Reserva `n` vagas do teto num único update atômico: envios simultâneos não passam do limite. */
+async function reserveQuota(attemptId: ObjectId, kind: 'events' | 'photos', n: number, max: number) {
+  const field = `integrityQuota.${kind}`;
+  const r = await col.attempts(await db()).updateOne(
+    { _id: attemptId, $or: [{ [field]: { $exists: false } }, { [field]: { $lte: max - n } }] },
+    { $inc: { [field]: n } },
+  );
+  if (r.matchedCount === 0) throw new PolicyError(kind === 'events' ? 'Limite de eventos da tentativa atingido.' : 'Limite de fotos da tentativa atingido.');
+}
+
 export const isOpen = (a: AttemptDoc) => a.state === 'created' || a.state === 'in_progress';
 
 /** Tentativa do próprio aluno (admin não conta) e ainda aberta. */
@@ -23,11 +33,10 @@ async function ownOpenAttempt(session: Session, attemptId: string) {
 /** Só o próprio aluno registra eventos, e só com a tentativa aberta. */
 export async function recordEvents(session: Session, attemptId: string, events: ClientEvent[], origin: IntegrityEventDoc['origin']) {
   const attempt = await ownOpenAttempt(session, attemptId);
-  const eventsCol = col.integrityEvents(await db());
-  if (await eventsCol.countDocuments({ attemptId: attempt._id }) + events.length > MAX_EVENTS_PER_ATTEMPT) throw new PolicyError('Limite de eventos da tentativa atingido.');
+  await reserveQuota(attempt._id, 'events', events.length, MAX_EVENTS_PER_ATTEMPT);
   const at = new Date();
   const docs = events.map(e => ({ _id: new ObjectId(), attemptId: attempt._id, userId: session.userId, type: e.type, durationMs: e.durationMs, evidence: e.evidence, origin, at }));
-  await eventsCol.insertMany(docs, { ignoreUndefined: true });
+  await col.integrityEvents(await db()).insertMany(docs, { ignoreUndefined: true });
 }
 
 export async function listEvents(attemptId: ObjectId) {
@@ -74,9 +83,8 @@ export const MAX_PHOTO_BYTES = 200 * 1024;
 /** Foto de alerta: só o aluno, com a tentativa aberta. */
 export async function savePhoto(session: Session, attemptId: string, type: IntegrityEventType, bytes: Uint8Array) {
   const attempt = await ownOpenAttempt(session, attemptId);
-  const photos = col.integrityPhotos(await db());
-  if (await photos.countDocuments({ attemptId: attempt._id }) >= MAX_PHOTOS_PER_ATTEMPT) throw new PolicyError('Limite de fotos da tentativa atingido.');
-  await photos.insertOne({ _id: new ObjectId(), attemptId: attempt._id, userId: session.userId, type, at: new Date(), data: new Binary(bytes) });
+  await reserveQuota(attempt._id, 'photos', 1, MAX_PHOTOS_PER_ATTEMPT);
+  await col.integrityPhotos(await db()).insertOne({ _id: new ObjectId(), attemptId: attempt._id, userId: session.userId, type, at: new Date(), data: new Binary(bytes) });
 }
 
 /** Lista de fotos sem os bytes (para o admin). */
