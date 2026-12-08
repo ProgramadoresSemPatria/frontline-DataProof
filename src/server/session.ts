@@ -1,5 +1,5 @@
 import 'server-only';
-import { SignJWT, jwtVerify } from 'jose';
+import { SignJWT, errors, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { ObjectId } from 'mongodb';
@@ -29,13 +29,16 @@ export async function endSession() {
 export async function getSession(): Promise<Session | null> {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
+  const secret = key();
   try {
-    const { payload } = await jwtVerify(token, key(), { algorithms: ['HS256'] });
+    const { payload } = await jwtVerify(token, secret, { algorithms: ['HS256'] });
     if (!payload.sub || !ObjectId.isValid(payload.sub)) return null;
     const role = payload.role === 'admin' ? 'admin' : 'student';
     return { userId: new ObjectId(payload.sub), role, name: String(payload.name ?? '') };
-  } catch {
-    return null;
+  } catch (error) {
+    // Token inválido, expirado ou adulterado = sem sessão. Outros erros (ex.: configuração) devem aparecer.
+    if (error instanceof errors.JOSEError) return null;
+    throw error;
   }
 }
 

@@ -2,14 +2,14 @@
 import { revalidatePath } from 'next/cache';
 import { ObjectId } from 'mongodb';
 import { z } from 'zod';
-import { TRACKS } from '@/domain/tracks';
+import { TRACKS, type TrackId } from '@/domain/tracks';
 import { youtubeIdFrom } from '@/domain/youtube';
 import { col, db } from '@/server/db';
 import { requireAdmin } from '@/server/session';
 import type { FormState } from '@/app/action-state';
 
 const Video = z.object({
-  trackId: z.enum(['full-stack', 'ai-engineer', 'data-engineer']),
+  trackId: z.enum(TRACKS.map(t => t.id) as [TrackId, ...TrackId[]]),
   blockId: z.string().min(1),
   title: z.string().trim().min(3, 'Título muito curto').max(160),
   url: z.string().trim().url('URL inválida'),
