@@ -6,3 +6,10 @@
 - A página busca o progresso persistido ao abrir e pula perguntas já respondidas. Uma falha de rede durante o envio permite reenviar os mesmos bytes enquanto a página estiver aberta.
 - Se o processo cair depois da reserva e antes da conclusão, a resposta fica bloqueada até revisão operacional; não há liberação automática que permita gravar outra resposta.
 - O E2E usa dados sintéticos e testa retomada e bloqueio de repetição. Uma transcrição real com áudio de exemplo ainda exige chave do provedor e foi deixada para a validação de integração.
+
+## Avaliação da defesa
+
+- Depois das duas transcrições, a página chama `POST /tentativas/[id]/defesa/avaliacao`. Em falha, as respostas continuam salvas e a página oferece nova tentativa de avaliação.
+- A rubrica versionada `rubrica-defesa-v1` pontua entendimento, decisões e coerência de 0 a 5 cada. O servidor valida que cada justificativa cita um trecho literal da transcrição e calcula a soma de 0 a 15.
+- A avaliação persistida inclui critérios, justificativas, trechos, modelo, versão do prompt e hora. A transcrição completa expira em sete dias; os trechos de evidência da avaliação seguem a retenção da tentativa, ainda a definir pelo produto.
+- Os evals usam respostas simuladas boas, fracas e genéricas. Uma validação com o modelo real é necessária antes de usar a nota para decisão automática.

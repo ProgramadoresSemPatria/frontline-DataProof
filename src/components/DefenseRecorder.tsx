@@ -16,6 +16,7 @@ export function DefenseRecorder({ attemptId, questions, initialProgress }: { att
   const [remaining, setRemaining] = useState(LIMIT_SECONDS);
   const [error, setError] = useState('');
   const [transcripts, setTranscripts] = useState<string[]>(questions.map((_, i) => initialProgress.transcripts.find(x => x.questionIndex === i)?.transcript ?? ''));
+  const [evaluation, setEvaluation] = useState<'pending' | 'sending' | 'retry' | 'complete'>('pending');
   const recorder = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const clip = useRef<Blob | null>(null);
@@ -28,6 +29,21 @@ export function DefenseRecorder({ attemptId, questions, initialProgress }: { att
     if (recorder.current?.state === 'recording') recorder.current.stop();
     stream.current?.getTracks().forEach(track => track.stop());
   }, []);
+
+  useEffect(() => {
+    if (phase !== 'done' || evaluation !== 'pending') return;
+    const run = async () => {
+      setEvaluation('sending');
+      try {
+        const response = await fetch(`/tentativas/${attemptId}/defesa/avaliacao`, { method: 'POST' });
+        if (!response.ok) throw new Error('Avaliação indisponível');
+        setEvaluation('complete');
+      } catch {
+        setEvaluation('retry');
+      }
+    };
+    void run();
+  }, [attemptId, phase, evaluation]);
 
   async function send(audio: Blob, questionIndex: number) {
     if (audio.size === 0 || audio.size > MAX_AUDIO_BYTES) {
@@ -99,7 +115,11 @@ export function DefenseRecorder({ attemptId, questions, initialProgress }: { att
     }
   }
 
-  if (phase === 'done') return <section className="card" aria-label="Defesa concluída"><h2>Defesa concluída</h2><p>As duas respostas foram enviadas para avaliação.</p><ol>{transcripts.map((text, i) => <li key={i}><b>Resposta {i + 1}:</b> {text || 'Transcrição removida após o prazo de retenção.'}</li>)}</ol></section>;
+  if (phase === 'done') return <section className="card" aria-label="Defesa concluída"><h2>Defesa concluída</h2><p>As duas respostas foram enviadas para avaliação.</p>
+    {evaluation === 'sending' && <p role="status">Avaliando a defesa…</p>}
+    {evaluation === 'retry' && <><p role="alert">A avaliação está temporariamente indisponível. Suas respostas foram guardadas.</p><button onClick={() => setEvaluation('pending')}>Tentar avaliação novamente</button></>}
+    {evaluation === 'complete' && <p role="status">Avaliação registrada.</p>}
+    <ol>{transcripts.map((text, i) => <li key={i}><b>Resposta {i + 1}:</b> {text || 'Transcrição removida após o prazo de retenção.'}</li>)}</ol></section>;
 
   return <section className="card" aria-label="Defesa em áudio">
     <div className="spread"><h2>Defesa técnica</h2><span className="tag">Pergunta {index + 1} de {questions.length}</span></div>

@@ -4,6 +4,7 @@ import { env } from './env';
 import type { AttemptState } from '@/domain/attempt';
 import type { Evaluation } from '@/domain/data-engineer/evaluate';
 import type { InterviewQuestions } from '@/domain/decision';
+import type { DefenseEvaluation } from '@/domain/defense-evaluation';
 import type { TrackId } from '@/domain/tracks';
 import { RETENTION_DAYS, type IntegrityEventType } from '@/domain/integrity';
 
@@ -16,7 +17,7 @@ export type VideoDoc = { _id: ObjectId; trackId: TrackId; blockId: string; title
 export type VideoProgressDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; videoId: ObjectId; watchedAt: Date };
 
 /** Envio das saídas do desafio Data Engineer (avaliação preliminar; execução isolada pendente — P10). */
-export type SubmissionDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; sizes: Record<string, number>; excerpts?: { file: string; text: string }[]; interviewQuestions?: InterviewQuestions; interviewPromptVersion?: string; evaluation: Evaluation; evaluatorVersion: string; createdAt: Date };
+export type SubmissionDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; sizes: Record<string, number>; excerpts?: { file: string; text: string }[]; interviewQuestions?: InterviewQuestions; interviewPromptVersion?: string; defenseEvaluation?: DefenseEvaluation; evaluation: Evaluation; evaluatorVersion: string; createdAt: Date };
 /** O áudio não é salvo. A transcrição expira em sete dias; o índice respondido permanece na entrega. */
 export type DefenseAnswerDoc = { _id: ObjectId; submissionId: ObjectId; attemptId: ObjectId; userId: ObjectId; questionIndex: 0 | 1; status: 'processing' | 'complete'; transcript?: string; createdAt: Date; expiresAt: Date };
 /** Evento de integridade; `at` é carimbado pelo servidor. */

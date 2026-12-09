@@ -36,6 +36,7 @@ test('defesa grava duas respostas sem pausa nem regravação', async ({ page }) 
     sent++;
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ transcript: `Resposta ${sent} transcrita` }) });
   });
+  await page.route('**/defesa/avaliacao', route => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
 
   await page.goto(`/tentativas/${attemptId}/defesa`);
   await expect(page.getByText('Por que você removeu registros repetidos pela chave id?')).toBeVisible();
@@ -51,6 +52,7 @@ test('defesa grava duas respostas sem pausa nem regravação', async ({ page }) 
   await expect(page.getByText('Gravando. O envio começa automaticamente ao fim do tempo.')).toBeVisible();
   await page.clock.fastForward(76_000);
   await expect(page.getByRole('heading', { name: 'Defesa concluída' })).toBeVisible();
+  await expect(page.getByText('Avaliação registrada.')).toBeVisible();
   expect(sent).toBe(2);
   await shot(page, '20-defesa-concluida');
 });
@@ -72,6 +74,8 @@ test('transcrição retoma resposta salva e bloqueia novo áudio para o mesmo í
     const submissionId = new ObjectId();
     await database.collection('submissions').insertOne({
       _id: submissionId, attemptId, userId: attempt!.userId, createdAt: new Date(),
+      excerpts: [{ file: 'clean', text: 'pedido-17,loja-B,2026-12-01' }],
+      evaluation: { criteria: [{ id: 'deduplicacao', label: 'Deduplicação', passed: true, score: 1, evidence: 'Sem duplicatas' }], functionality: 1, critical: [] },
       interviewQuestions: { questions: [
         { questionId: 'q1', text: 'Por que você removeu registros repetidos pela chave id?', quote: 'id,loja,receita' },
         { questionId: 'q2', text: 'Como você testaria a soma diária por loja?', quote: 'loja,data,total' },
@@ -92,6 +96,9 @@ test('transcrição retoma resposta salva e bloqueia novo áudio para o mesmo í
     multipart: { questionIndex: '0', audio: { name: 'resposta.ogg', mimeType: 'audio/ogg', buffer: Buffer.from('OggSdummy') } },
   });
   expect(repeated.status()).toBe(409);
+  const earlyEvaluation = await page.request.post(`/tentativas/${attemptId}/defesa/avaliacao`);
+  expect(earlyEvaluation.status()).toBe(409);
+  expect(await earlyEvaluation.text()).toContain('Responda às duas perguntas');
   await page.goto(`/tentativas/${attemptId}/defesa`);
   await expect(page.getByRole('button', { name: 'Começar resposta 2' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Começar resposta 1' })).toHaveCount(0);
