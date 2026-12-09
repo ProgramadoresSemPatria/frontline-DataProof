@@ -17,7 +17,7 @@ export default function Home() {
         ))}
       </div>
       <p><Link className="btn" href="/cadastro">Começar</Link></p>
-      <p className="notice small">Versão em desenvolvimento: a emissão de certificado ainda não está disponível e a política de notas é uma proposta.</p>
+      <p className="notice small">Versão em desenvolvimento: a emissão de certificados ainda não está disponível.</p>
     </main>
   </>);
 }

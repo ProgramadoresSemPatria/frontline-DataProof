@@ -10,7 +10,7 @@ import { deriveSeed, generateBatch } from '@/domain/data-engineer/dataset';
 import { evaluateSubmission, MAX_FILE_BYTES, type Submission } from '@/domain/data-engineer/evaluate';
 
 export const EVALUATOR_VERSION = 'data-engineer-saidas-1';
-/** Envios de saída permitidos por tentativa enquanto a avaliação é preliminar (proposta, P01). */
+/** Limita os envios enquanto a avaliação completa da prova ainda está em desenvolvimento. */
 export const MAX_SUBMISSIONS = 10;
 
 /** Lote da variante desta tentativa. Derivado da semente secreta: nunca vai para o repositório. */

@@ -34,11 +34,11 @@ Cadastro → escolha da trilha → blocos com vídeos e testes → regras e desa
 | Qualidade técnica da entrega | 15 |
 | Defesa com IA | 15 |
 
-Pesos definidos pelo produto em 2026-12-07; não há testes por bloco ([decisão 0004](decisions/0004-nota-sem-testes-por-bloco.md)). Nota final = pontos obtidos ÷ 80 × 100.
+Pesos e política de nota aprovados pelo produto em 2026-12-08; não há testes por bloco ([decisão 0004](decisions/0004-nota-sem-testes-por-bloco.md)). Nota final = pontos obtidos ÷ 80 × 100.
 
-- Aprovação a partir de 75/100, metade dos pontos em cada componente e nenhum requisito crítico reprovado **(proposta)**.
+- Aprovação a partir de 75/100, mínimo de 50% em cada componente e nenhum requisito crítico reprovado. Pesos, corte e mínimos aprovados pelo dono do produto em 2026-12-08.
 - Marcar vídeo assistido e a entrevista com recrutador **não somam pontos**.
-- Não há aprovação só com explicação: o funcionamento tem mínimo próprio **(proposta)**.
+- Não há aprovação só com explicação: o funcionamento tem mínimo próprio de 50%.
 - Nota calculada no servidor, de forma determinística; o resultado registra versão e status da política ([ADR 0002](decisions/0002-politica-de-nota-configuravel.md)).
 
 ## Integridade
@@ -58,7 +58,7 @@ Pesos definidos pelo produto em 2026-12-07; não há testes por bloco ([decisão
 - Verificação pública por URL e QR code, no próprio DataProof (não no LinkedIn).
 - Compartilhamento por link, imagem, PDF e dados para o LinkedIn, sem publicação automática.
 - Sem expiração no MVP **(proposta)**; revogação disponível com motivo e auditoria.
-- Não é emitido certificado sob política de nota em `proposal`.
+- Um resultado calculado com uma política em `proposal` não habilita certificado; a emissão ainda não está implementada nesta versão.
 
 ## Entrevista com recrutador por IA
 

@@ -35,7 +35,7 @@ Etapas: 1 Avaliação · 2 Fundação · 3 Trabalho real · 4 Credencial · 5 En
 | P25 | Blocos das trilhas e vídeos | C | P01 | pendente | Objetivos, pré-requisitos e links do YouTube conferidos |
 | P26 | Progresso dos vídeos | C | P08, P25 | parcial (PR inicial) | Marcar/desfazer persistido; UI indica autodeclaração, sem pontos |
 | P27 | ~~Testes por bloco~~ | C | — | removida (decisão 0004) | — |
-| P28 | Fórmula da nota final (50/15/15, normalizada) | C | P01 | parcial (PR inicial) | Fórmula documentada com exemplos reproduzíveis; corte e mínimos aprovados |
+| P28 | Fórmula da nota final (50/15/15, normalizada) | C | P01 (política de nota aprovada; demais decisões de P01 seguem abertas) | concluída | Fórmula documentada com exemplos reproduzíveis; corte e mínimos aprovados |
 | P29 | Entrevista simulada com recrutador por IA | C | P16 | pendente | Identificada como IA; não altera nota nem elegibilidade |
 | P30 | Feedback profissional | C | P29 | pendente | Feedback com exemplos; privado; repetível |
 | P31 | Testar jornada educacional e entrevista | C | P26, P29, P30 | pendente | Três trilhas; nenhum ponto por vídeo |
@@ -45,7 +45,7 @@ Etapas: 1 Avaliação · 2 Fundação · 3 Trabalho real · 4 Credencial · 5 En
 | P35 | Revisão de integridade e contestação | I | P16, P19 | pendente | Motivo/evidência registrados; decisão da IA contestável com revisão humana |
 | P36 | Validar controles contra fraude e falsos positivos | I | P32–P35 | pendente | Simulações registradas; legítimos não punidos |
 
-Parciais deste PR inicial: P04 (especificação pública do desafio), P06 (telas básicas), P07, P08, P14 (avaliador de saídas, sem execução isolada), P26, P28 (fórmula com pesos definidos; corte e mínimos em proposta), P33 (variantes DE e correção no servidor).
+Parciais deste PR inicial: P04 (especificação pública do desafio), P06 (telas básicas), P07, P08, P14 (avaliador de saídas, sem execução isolada), P26, P33 (variantes DE e correção no servidor). P28 foi concluída após aprovação dos pesos, corte e mínimos; P01 segue pendente nos demais itens.
 
 ## Hackathon (1 semana) — P0 da demo
 
@@ -89,7 +89,7 @@ Plano detalhado em `docs/hackathon.md`. Prioridade sobre as demais tarefas duran
 
 1. Confirmar uso permitido de IA no desafio, com declaração e defesa.
 2. Confirmar defesa por texto e entrega por repositório na primeira versão.
-3. Fechar nota de corte, mínimos por componente, critérios críticos por trilha e regra de retentativas do desafio. (Pesos já definidos: 50/15/15, sem testes por bloco — decisão 0004.)
+3. Critérios críticos por trilha e regra de retentativas do desafio seguem pendentes. Pesos 50/15/15, corte 75 e mínimos de 50% por componente foram aprovados em 2026-12-08 (decisão 0004).
 4. Definir quem pode revisar avaliações e quem será o emissor real do certificado.
 5. Aprovar a decisão 0005 (integridade, câmera e retenção de imagens) com revisão de privacidade.
 6. Definir orçamento e prazo antes de escolher serviços pagos ou estimar entrega.

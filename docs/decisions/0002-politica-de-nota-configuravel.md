@@ -1,21 +1,21 @@
 # 0002 — Política de nota configurável
 
-**Status:** aceita (os valores da política seguem em proposta até P01)
+**Status:** aceita (política de nota aprovada pelo dono do produto em 2026-12-08)
 
 ## Contexto
 
-A nota de corte 75 e os mínimos são proposta; P01 não foi fechado. (Os pesos foram definidos depois, ver [0004](0004-nota-sem-testes-por-bloco.md).) Precisamos implementar a avaliação sem cravar valores não aprovados.
+A política de nota é configurável e versionada. O dono do produto aprovou os valores de pesos, corte e mínimos abaixo. P01 permanece aberto para outras decisões do MVP, como critérios críticos por trilha, retentativas, revisão e divulgação de dados.
 
 ## Decisão
 
 - A política de nota (`src/domain/scoring.ts`) tem `version`, `status` (`proposal` | `approved`), pesos, nota de corte e mínimos por componente.
-- Política padrão atual: `status: 'proposal'`.
+- Política padrão aprovada: `status: 'approved'`, pesos 50/15/15, nota de corte 75/100 e mínimo de 50% em cada componente.
 - Todo resultado registra a versão e o status da política usada.
-- Nenhum certificado é emitido para resultado calculado com política em `proposal`.
+- Resultado calculado com uma configuração `proposal` não habilita certificado. A emissão de certificados ainda não está disponível nesta versão.
 - Vídeo assistido e entrevista com recrutador nunca entram na nota.
 
 ## Consequências
 
 - Mudar pesos é mudar configuração + nova versão, sem reescrever a lógica.
 - Resultados antigos continuam rastreáveis à política da época.
-- Até P01 ser aprovado, "aprovado" no sistema não habilita certificado.
+- A aprovação desta política não fecha os demais itens de P01 nem implementa a emissão de certificados.
