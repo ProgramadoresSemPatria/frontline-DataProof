@@ -142,7 +142,6 @@ export function toPublicExam(exam: GeneratedExam): PublicExam {
         kind: question.kind,
         prompt: question.prompt,
         points: question.points,
-        wrongAnswerPenalty: question.wrongAnswerPenalty,
         options: question.options,
       };
     }

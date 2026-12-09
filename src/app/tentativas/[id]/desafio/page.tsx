@@ -7,6 +7,7 @@ import { requireUser } from '@/server/session';
 import { NotFoundError, getOwnAttempt } from '@/server/learning';
 import { MAX_SUBMISSIONS, latestSubmission, submissionCount } from '@/server/challenge';
 import { ExamMode } from '@/components/ExamMode';
+import { ExamAnswers } from '@/components/ExamAnswers';
 import { hasConsent, RETENTION_DAYS } from '@/domain/integrity';
 import { isOpen } from '@/server/integrity';
 import { uploadOutputs } from '@/app/submission-actions';
@@ -37,23 +38,19 @@ export default async function Desafio({ params }: PageProps<'/tentativas/[id]/de
     <section className="card" aria-label="Questões da prova Data Engineer">
       <div className="spread"><h2>Questões da prova</h2><span className="muted small">Banco {publicExam.questionBankVersion}</span></div>
       <p className="small muted">Sua variante é fixa nesta tentativa. As respostas corretas e os critérios de avaliação ficam protegidos no servidor.</p>
-      <ol>{publicExam.questions.map((question) => (
-        <li key={question.id} className="question-item">
-          <p><b>{question.prompt}</b> <span className="tag">{question.points} pontos</span></p>
-          {question.kind === 'analysis' ? (
-            <ul>{question.options.map(option => <li key={option.id}>{option.text}</li>)}</ul>
-          ) : (
-            <div><p className="small">Linguagem: {question.language}</p>
-              {question.visibleExamples.map(example => <div key={example.id} className="small">
-                <b>{example.description}</b><pre>{example.input}</pre><span>Saída esperada: </span><pre>{example.expectedOutput}</pre>
-              </div>)}
-            </div>
-          )}
-        </li>
-      ))}</ol>
+      <ExamAnswers
+        attemptId={id}
+        exam={publicExam}
+        initialAnswers={own ? attempt.candidateAnswers ?? [] : []}
+        canEdit={own && attempt.state === 'in_progress'}
+        showAnswers={own}
+      />
+      {own && attempt.state === 'submitted' && attempt.submittedAt && (
+        <p className="small" role="status">Prova enviada em {attempt.submittedAt.toLocaleString('pt-BR')}.</p>
+      )}
     </section>
     <section className="card"><h3>1. Baixe o lote da sua tentativa</h3><p className="small muted">Cada tentativa recebe dados diferentes, com dificuldade equivalente.</p><a className="btn" href={`/tentativas/${id}/desafio/lote`} download>Baixar vendas.csv</a></section>
-    {own && <section className="card"><h3>2. Envie as saídas</h3><p className="small muted">Envios: {count} de {MAX_SUBMISSIONS}. Cada arquivo até 2 MB.</p>
+    {own && attempt.state === 'in_progress' && <section className="card"><h3>2. Envie as saídas</h3><p className="small muted">Envios: {count} de {MAX_SUBMISSIONS}. Cada arquivo até 2 MB.</p>
       <ActionForm action={uploadOutputs} submit="Avaliar saídas">
         <input type="hidden" name="attemptId" value={id} />
         {FILES.map(([name, label]) => <label key={name}>{label}<input type="file" name={name} accept=".csv,text/csv" required /></label>)}
@@ -72,7 +69,7 @@ export default async function Desafio({ params }: PageProps<'/tentativas/[id]/de
     <p className="small"><Link href={`/tentativas/${id}`}>← Voltar à trilha</Link></p>
     <h1>Desafio: pipeline de vendas</h1>
     <p className="muted">Limpe o lote, remova duplicatas, calcule a receita diária por loja e prove que reexecutar o mesmo lote não duplica registros. O enunciado completo está em <a href="https://github.com/ProgramadoresSemPatria/frontline-DataProof/blob/main/challenges/data-engineer/README.md" target="_blank" rel="noreferrer">challenges/data-engineer</a>.</p>
-    <p className="notice small">Nesta versão você envia as <b>saídas</b> do seu pipeline. A execução do seu código em ambiente isolado, a revisão técnica e a defesa ainda serão implementadas. Uso de IA permitido com declaração (regra proposta).</p>
+    <p className="notice small">As respostas das questões são salvas automaticamente e o envio final encerra a tentativa. As saídas CSV continuam disponíveis para avaliação preliminar; execução isolada do código, revisão técnica e defesa ainda serão implementadas. Uso de IA permitido com declaração (regra proposta).</p>
     {!exam ? content : !hasConsent(attempt.consent) ? <ConsentCard attemptId={id} /> : <ExamMode attemptId={id}>{content}</ExamMode>}
   </main></>);
 }

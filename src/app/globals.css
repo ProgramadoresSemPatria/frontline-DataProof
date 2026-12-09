@@ -18,7 +18,12 @@ button.ghost,.btn.ghost{background:transparent;color:var(--brand)}
 button:disabled{opacity:.5;cursor:not-allowed}
 form.stack{display:grid;gap:12px;max-width:420px}
 label{display:grid;gap:4px;font-weight:600;font-size:14px}
-input,select{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text)}
+input,select,textarea{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text)}
+textarea{width:100%;min-height:110px;resize:vertical;line-height:1.5}
+.answer-field{display:grid;gap:6px;margin:12px 0;font-weight:600}
+.answer-options{display:grid;gap:4px}
+.exam-answer-form{display:grid;gap:8px}
+.question-item pre{white-space:pre-wrap;overflow-wrap:anywhere}
 fieldset{border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin:0 0 12px}
 legend{font-weight:600;padding:0 4px}
 fieldset label{display:flex;gap:8px;font-weight:400;align-items:flex-start;padding:4px 0}

@@ -121,7 +121,6 @@ export const PublicAnalysisQuestionSchema = z.object({
   kind: z.literal('analysis'),
   prompt: z.string().min(1),
   points: z.number().finite().positive(),
-  wrongAnswerPenalty: z.number().finite().min(0).max(1),
   options: z.array(PublicOptionSchema).min(2),
 }).strict();
 
@@ -156,14 +155,24 @@ export const CandidateAnswerSchema = z.discriminatedUnion('kind', [
     kind: z.literal('analysis'),
     questionId: IdSchema,
     selectedOptionId: IdSchema.nullable(),
-    justification: z.string(),
+    justification: z.string().max(500),
   }).strict(),
   z.object({
     kind: z.literal('practice'),
     questionId: IdSchema,
-    code: z.string(),
+    code: z.string().max(100_000),
   }).strict(),
 ]);
+
+export const CandidateAnswersSchema = z.array(CandidateAnswerSchema).max(32).superRefine((answers, context) => {
+  const seen = new Set<string>();
+  answers.forEach((answer, index) => {
+    if (seen.has(answer.questionId)) {
+      context.addIssue({ code: 'custom', path: [index, 'questionId'], message: 'A resposta para esta questão está duplicada.' });
+    }
+    seen.add(answer.questionId);
+  });
+});
 
 export type TrackId = z.infer<typeof TrackIdSchema>;
 export type RubricCriterion = z.infer<typeof RubricCriterionSchema>;
@@ -181,3 +190,4 @@ export type PublicPracticeQuestion = z.infer<typeof PublicPracticeQuestionSchema
 export type PublicQuestion = z.infer<typeof PublicQuestionSchema>;
 export type PublicExam = z.infer<typeof PublicExamSchema>;
 export type CandidateAnswer = z.infer<typeof CandidateAnswerSchema>;
+export type CandidateAnswers = z.infer<typeof CandidateAnswersSchema>;
