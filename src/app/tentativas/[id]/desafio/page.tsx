@@ -42,14 +42,15 @@ export default async function Desafio({ params }: PageProps<'/tentativas/[id]/de
         {last.evaluation.criteria.map(c => <tr key={c.id}><td>{c.label}{last.evaluation.critical.some(k => k.id === c.id) && <> <span className="tag warn">crítico</span></>}</td><td><span className={`tag ${c.passed ? 'ok' : 'bad'}`}>{c.passed ? 'OK' : `${Math.round(c.score * 100)}%`}</span></td><td className="small">{c.evidence}</td></tr>)}
       </tbody></table>
       <p className="small">Funcionamento vale {DEFAULT_POLICY.weights.functionality} dos {DEFAULT_POLICY.weights.functionality + DEFAULT_POLICY.weights.quality + DEFAULT_POLICY.weights.defense} pontos: {Math.round(last.evaluation.functionality * DEFAULT_POLICY.weights.functionality * 100) / 100} obtidos.</p>
-      <p className="small muted">Qualidade técnica ({DEFAULT_POLICY.weights.quality}) e defesa com IA ({DEFAULT_POLICY.weights.defense}) ainda não são avaliadas nesta versão, então ainda não há nota final.</p>
+      <p className="small muted">Qualidade técnica ({DEFAULT_POLICY.weights.quality}) e a nota da defesa ({DEFAULT_POLICY.weights.defense}) ainda não compõem a nota final nesta versão.</p>
+      {own && <Link className="btn" href={`/tentativas/${id}/defesa`}>Iniciar defesa em áudio</Link>}
     </section>)}
   </>);
   return (<><Header /><main>
     <p className="small"><Link href={`/tentativas/${id}`}>← Voltar à trilha</Link></p>
     <h1>Desafio: pipeline de vendas</h1>
     <p className="muted">Limpe o lote, remova duplicatas, calcule a receita diária por loja e prove que reexecutar o mesmo lote não duplica registros. O enunciado completo está em <a href="https://github.com/ProgramadoresSemPatria/frontline-DataProof/blob/main/challenges/data-engineer/README.md" target="_blank" rel="noreferrer">challenges/data-engineer</a>.</p>
-    <p className="notice small">Nesta versão você envia as <b>saídas</b> do seu pipeline. A execução do seu código em ambiente isolado, a revisão técnica e a defesa ainda serão implementadas. Uso de IA permitido com declaração (regra proposta).</p>
+    <p className="notice small">Nesta versão você envia as <b>saídas</b> do seu pipeline. A execução do código em ambiente isolado e a revisão técnica ainda serão implementadas. Após o envio, a defesa em áudio pode ser iniciada. Uso de IA permitido com declaração (regra proposta).</p>
     {!exam ? content : !hasConsent(attempt.consent) ? <ConsentCard attemptId={id} /> : <ExamMode attemptId={id}>{content}</ExamMode>}
   </main></>);
 }
