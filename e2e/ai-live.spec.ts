@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 import { MongoClient, ObjectId } from 'mongodb';
+import { CONSENT_VERSION } from '../src/domain/integrity';
 
 test.skip(!process.env.OPENAI_API_KEY || !process.env.OPENAI_MODEL, 'Requer chave e modelo de IA para prova real.');
 
@@ -18,6 +19,7 @@ test('gera perguntas e avalia defesa com o modelo real usando dados sintéticos'
   const database = client.db(process.env.MONGODB_DB);
   try {
     const attempt = await database.collection('attempts').findOne({ _id: attemptId });
+    await database.collection('attempts').updateOne({ _id: attemptId }, { $set: { consent: { version: CONSENT_VERSION, acceptedAt: new Date() } } });
     const submissionId = new ObjectId();
     await database.collection('submissions').insertOne({
       _id: submissionId, attemptId, userId: attempt!.userId, sizes: {}, evaluatorVersion: 'teste', createdAt: new Date(),
@@ -75,6 +77,7 @@ test('transcreve áudio de fala sintética pelo provedor real', async ({ page })
   try {
     const database = client.db(process.env.MONGODB_DB);
     const attempt = await database.collection('attempts').findOne({ _id: attemptId });
+    await database.collection('attempts').updateOne({ _id: attemptId }, { $set: { consent: { version: CONSENT_VERSION, acceptedAt: new Date() } } });
     await database.collection('submissions').insertOne({
       _id: new ObjectId(), attemptId, userId: attempt!.userId, createdAt: new Date(),
       interviewQuestions: { questions: [

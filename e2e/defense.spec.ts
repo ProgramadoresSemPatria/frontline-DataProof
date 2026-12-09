@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 import { MongoClient, ObjectId } from 'mongodb';
+import { CONSENT_VERSION } from '../src/domain/integrity';
 
 const shot = (page: Page, name: string) => page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-${name}.png`, fullPage: true });
 
@@ -18,6 +19,7 @@ test('defesa grava duas respostas sem pausa nem regravação', async ({ page }) 
   // Dados sintéticos: testa a interface sem consumir a API de IA nem transcrição.
   const client = await new MongoClient(process.env.MONGODB_URI!).connect();
   try {
+    await client.db(process.env.MONGODB_DB).collection('attempts').updateOne({ _id: attemptId }, { $set: { consent: { version: CONSENT_VERSION, acceptedAt: new Date() } } });
     await client.db(process.env.MONGODB_DB).collection('submissions').insertOne({
       attemptId, userId: new ObjectId(), createdAt: new Date(),
       interviewQuestions: { questions: [
@@ -57,6 +59,47 @@ test('defesa grava duas respostas sem pausa nem regravação', async ({ page }) 
   await shot(page, '20-defesa-concluida');
 });
 
+test('sair durante a gravação não envia uma resposta parcial', async ({ page }) => {
+  await page.goto('/cadastro');
+  await page.getByLabel('Nome').fill('Saída antecipada');
+  await page.getByLabel('E-mail').fill(`saida-${randomBytes(4).toString('hex')}@example.test`);
+  await page.getByLabel('Senha').fill('senha-de-teste-123');
+  await page.getByRole('button', { name: 'Criar conta' }).click();
+  await page.locator('[data-track="data-engineer"]').getByRole('button', { name: 'Iniciar tentativa' }).click();
+  await expect(page).toHaveURL(/\/tentativas\/[a-f0-9]{24}$/);
+  const attemptId = new ObjectId(new URL(page.url()).pathname.split('/').pop());
+  const client = await new MongoClient(process.env.MONGODB_URI!).connect();
+  try {
+    const database = client.db(process.env.MONGODB_DB);
+    await database.collection('attempts').updateOne({ _id: attemptId }, { $set: { consent: { version: CONSENT_VERSION, acceptedAt: new Date() } } });
+    const attempt = await database.collection('attempts').findOne({ _id: attemptId });
+    await database.collection('submissions').insertOne({
+      attemptId, userId: attempt!.userId, createdAt: new Date(),
+      interviewQuestions: { questions: [
+        { questionId: 'q1', text: 'Explique a limpeza dos dados.', quote: 'id,loja,receita' },
+        { questionId: 'q2', text: 'Explique a soma diária.', quote: 'loja,data,total' },
+      ] },
+    });
+  } finally { await client.close(); }
+
+  let uploads = 0;
+  await page.route('**/defesa/transcricao', route => {
+    uploads++;
+    return route.fulfill({ status: 200, contentType: 'application/json', body: '{"transcript":"parcial"}' });
+  });
+  await page.goto(`/tentativas/${attemptId}/defesa`);
+  await page.getByRole('button', { name: 'Começar resposta 1' }).click();
+  await expect(page.getByText('Gravando. O envio começa automaticamente ao fim do tempo.')).toBeVisible();
+  await shot(page, '23-defesa-gravando-antes-de-sair');
+  await page.getByRole('link', { name: 'Trilhas' }).click();
+  await expect(page).toHaveURL(/\/trilhas$/);
+  await page.waitForTimeout(500);
+  expect(uploads).toBe(0);
+  await page.goto(`/tentativas/${attemptId}/defesa`);
+  await expect(page.getByRole('button', { name: 'Começar resposta 1' })).toBeVisible();
+  await shot(page, '24-defesa-sem-resposta-parcial');
+});
+
 test('transcrição retoma resposta salva e bloqueia novo áudio para o mesmo índice', async ({ page }) => {
   await page.goto('/cadastro');
   await page.getByLabel('Nome').fill('Retomada');
@@ -70,6 +113,7 @@ test('transcrição retoma resposta salva e bloqueia novo áudio para o mesmo í
   const client = await new MongoClient(process.env.MONGODB_URI!).connect();
   try {
     const database = client.db(process.env.MONGODB_DB);
+    await database.collection('attempts').updateOne({ _id: attemptId }, { $set: { consent: { version: CONSENT_VERSION, acceptedAt: new Date() } } });
     const attempt = await database.collection('attempts').findOne({ _id: attemptId });
     const submissionId = new ObjectId();
     await database.collection('submissions').insertOne({
@@ -106,4 +150,50 @@ test('transcrição retoma resposta salva e bloqueia novo áudio para o mesmo í
   await expect(page.getByRole('button', { name: 'Começar resposta 2' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Começar resposta 1' })).toHaveCount(0);
   await shot(page, '21-defesa-retomada');
+});
+
+test('recupera resposta salva sem marcador e sinaliza avaliação após expiração', async ({ page }) => {
+  await page.goto('/cadastro');
+  await page.getByLabel('Nome').fill('Recuperação');
+  await page.getByLabel('E-mail').fill(`recuperacao-${randomBytes(4).toString('hex')}@example.test`);
+  await page.getByLabel('Senha').fill('senha-de-teste-123');
+  await page.getByRole('button', { name: 'Criar conta' }).click();
+  await page.locator('[data-track="data-engineer"]').getByRole('button', { name: 'Iniciar tentativa' }).click();
+  await expect(page).toHaveURL(/\/tentativas\/[a-f0-9]{24}$/);
+  const attemptId = new ObjectId(new URL(page.url()).pathname.split('/').pop());
+  const client = await new MongoClient(process.env.MONGODB_URI!).connect();
+  try {
+    const database = client.db(process.env.MONGODB_DB);
+    await database.collection('attempts').updateOne({ _id: attemptId }, { $set: { consent: { version: CONSENT_VERSION, acceptedAt: new Date() } } });
+    const attempt = await database.collection('attempts').findOne({ _id: attemptId });
+    const submissionId = new ObjectId();
+    await database.collection('submissions').insertOne({
+      _id: submissionId, attemptId, userId: attempt!.userId, createdAt: new Date(),
+      excerpts: [{ file: 'clean', text: 'pedido-17,loja-B,2026-12-01' }],
+      evaluation: { criteria: [], functionality: 1, critical: [] },
+      interviewQuestions: { questions: [
+        { questionId: 'q1', text: 'Por que você removeu registros repetidos pela chave id?', quote: 'pedido-17' },
+        { questionId: 'q2', text: 'Como você testaria a soma diária por loja?', quote: 'loja-B' },
+      ] },
+    });
+    await database.collection('defenseAnswers').insertOne({
+      submissionId, attemptId, userId: attempt!.userId, questionIndex: 0, status: 'complete', transcript: 'Resposta recuperada.',
+      createdAt: new Date(), expiresAt: new Date(Date.now() + 7 * 86_400_000),
+    });
+    const recovered = await page.request.post(`/tentativas/${attemptId}/defesa/transcricao`, {
+      multipart: { questionIndex: '0', audio: { name: 'resposta.ogg', mimeType: 'audio/ogg', buffer: Buffer.from('OggSdummy') } },
+    });
+    expect(recovered.status()).toBe(200);
+    expect((await recovered.json()).transcript).toBe('Resposta recuperada.');
+    expect((await database.collection('attempts').findOne({ _id: attemptId }))?.defenseAnsweredIndices).toEqual([0]);
+    await database.collection('attempts').updateOne({ _id: attemptId }, { $addToSet: { defenseAnsweredIndices: 1 } });
+    await database.collection('defenseAnswers').deleteOne({ attemptId, questionIndex: 0 });
+  } finally { await client.close(); }
+  const evaluation = await page.request.post(`/tentativas/${attemptId}/defesa/avaliacao`);
+  expect(evaluation.status()).toBe(409);
+  expect(await evaluation.text()).toContain('transcrições expiraram');
+  await page.goto(`/tentativas/${attemptId}/defesa`);
+  await expect(page.getByRole('alert').filter({ hasText: 'Solicite revisão humana' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Tentar avaliação novamente' })).toHaveCount(0);
+  await shot(page, '22-defesa-transcricao-expirada');
 });
