@@ -18,7 +18,11 @@ export default defineConfig({
   workers: 1,
   retries: process.env.CI ? 1 : 0,
   reporter: [['list'], ['html', { open: 'never' }]],
-  use: { baseURL: `http://127.0.0.1:${PORT}`, trace: 'retain-on-failure' },
+  use: {
+    baseURL: `http://127.0.0.1:${PORT}`,
+    trace: 'retain-on-failure',
+    video: process.env.E2E_RECORD_VIDEO === '1' ? 'on' : 'off',
+  },
   projects: [
     { name: 'desktop', testIgnore: /two-faces/, use: { viewport: { width: 1440, height: 1000 }, ...camera } },
     { name: 'mobile', testIgnore: /two-faces/, use: { ...devices['Pixel 7'], ...camera } },
@@ -29,6 +33,6 @@ export default defineConfig({
     url: `http://127.0.0.1:${PORT}`,
     timeout: 240_000,
     reuseExistingServer: !process.env.CI,
-    env: { MONGODB_DB: process.env.MONGODB_DB ?? 'dataproof_e2e' },
+    env: { MONGODB_DB: 'dataproof_e2e' },
   },
 });

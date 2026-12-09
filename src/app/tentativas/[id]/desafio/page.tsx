@@ -11,6 +11,7 @@ import { hasConsent, RETENTION_DAYS } from '@/domain/integrity';
 import { isOpen } from '@/server/integrity';
 import { uploadOutputs } from '@/app/submission-actions';
 import { acceptConsent } from '@/app/consent-actions';
+import { ensureDataEngineerExam } from '@/server/data-engineer-exam';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,11 +25,33 @@ export default async function Desafio({ params }: PageProps<'/tentativas/[id]/de
   const session = await requireUser();
   const attempt = await getOwnAttempt(session, id).catch(e => { if (e instanceof NotFoundError) notFound(); throw e; });
   if (attempt.trackId !== 'data-engineer') notFound();
-  const [last, count] = await Promise.all([latestSubmission(attempt._id), submissionCount(attempt._id)]);
+  const [last, count, publicExam] = await Promise.all([
+    latestSubmission(attempt._id),
+    submissionCount(attempt._id),
+    ensureDataEngineerExam(attempt),
+  ]);
   const own = attempt.userId.equals(session.userId);
   // Modo prova só para o próprio aluno com a tentativa aberta; o admin vê o conteúdo direto.
   const exam = own && isOpen(attempt);
   const content = (<>
+    <section className="card" aria-label="Questões da prova Data Engineer">
+      <div className="spread"><h2>Questões da prova</h2><span className="muted small">Banco {publicExam.questionBankVersion}</span></div>
+      <p className="small muted">Sua variante é fixa nesta tentativa. As respostas corretas e os critérios de avaliação ficam protegidos no servidor.</p>
+      <ol>{publicExam.questions.map((question) => (
+        <li key={question.id} className="question-item">
+          <p><b>{question.prompt}</b> <span className="tag">{question.points} pontos</span></p>
+          {question.kind === 'analysis' ? (
+            <ul>{question.options.map(option => <li key={option.id}>{option.text}</li>)}</ul>
+          ) : (
+            <div><p className="small">Linguagem: {question.language}</p>
+              {question.visibleExamples.map(example => <div key={example.id} className="small">
+                <b>{example.description}</b><pre>{example.input}</pre><span>Saída esperada: </span><pre>{example.expectedOutput}</pre>
+              </div>)}
+            </div>
+          )}
+        </li>
+      ))}</ol>
+    </section>
     <section className="card"><h3>1. Baixe o lote da sua tentativa</h3><p className="small muted">Cada tentativa recebe dados diferentes, com dificuldade equivalente.</p><a className="btn" href={`/tentativas/${id}/desafio/lote`} download>Baixar vendas.csv</a></section>
     {own && <section className="card"><h3>2. Envie as saídas</h3><p className="small muted">Envios: {count} de {MAX_SUBMISSIONS}. Cada arquivo até 2 MB.</p>
       <ActionForm action={uploadOutputs} submit="Avaliar saídas">

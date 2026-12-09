@@ -45,6 +45,9 @@ next-env.d.ts
 .env.*
 !.env.example
 
+# banco reservado de questões Data Engineer (mantido fora do Git)
+/.private/
+
 # testes
 /test-results/
 /playwright-report/

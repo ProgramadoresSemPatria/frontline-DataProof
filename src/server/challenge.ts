@@ -7,9 +7,9 @@ import type { Session } from './session';
 import { isOpen } from './integrity';
 import { isExamLive } from '@/domain/integrity';
 import { deriveSeed, generateBatch } from '@/domain/data-engineer/dataset';
-import { evaluateSubmission, MAX_FILE_BYTES, type Submission } from '@/domain/data-engineer/evaluate';
+import { evaluateSubmission, MAX_FILE_BYTES, toPublicEvaluation, type Submission } from '@/domain/data-engineer/evaluate';
 
-export const EVALUATOR_VERSION = 'data-engineer-saidas-1';
+export const EVALUATOR_VERSION = 'data-engineer-saidas-2';
 /** Limita os envios enquanto a avaliação completa da prova ainda está em desenvolvimento. */
 export const MAX_SUBMISSIONS = 10;
 
@@ -46,7 +46,8 @@ export async function submitOutputs(session: Session, attemptId: string, files: 
 }
 
 export async function latestSubmission(attemptId: ObjectId) {
-  return col.submissions(await db()).find({ attemptId }).sort({ createdAt: -1 }).limit(1).next();
+  const submission = await col.submissions(await db()).find({ attemptId }).sort({ createdAt: -1 }).limit(1).next();
+  return submission ? { ...submission, evaluation: toPublicEvaluation(submission.evaluation) } : null;
 }
 export async function submissionCount(attemptId: ObjectId) {
   return col.submissions(await db()).countDocuments({ attemptId });

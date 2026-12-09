@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { deriveSeed, generateBatch, generateBatchDetailed } from './dataset';
 import { CLEAN_COLUMNS, REVENUE_COLUMNS, runReference, type ReferenceResult } from './reference';
-import { evaluateSubmission, type Submission } from './evaluate';
+import { evaluateSubmission, toPublicEvaluation, type Evaluation, type Submission } from './evaluate';
 
 /** Serializa a saída da referência em CSV, como um candidato faria. */
 function toCsv(ref: ReferenceResult) {
@@ -88,6 +88,29 @@ describe('avaliador', () => {
     expect(crit(e, 'receita_diaria').score).toBeLessThan(0.1);
     expect(crit(e, 'registros_limpos').passed).toBe(true);
     expect(e.critical.every((c) => c.passed)).toBe(true);
+  });
+
+  it('não revela chaves esperadas dos grupos de receita em evidências de divergência', () => {
+    const run = toCsv(ref);
+    const e = evaluateSubmission(csv, both({ ...run, dailyRevenue: `${REVENUE_COLUMNS.join(',')}\n` }));
+    const evidence = crit(e, 'receita_diaria').evidence;
+
+    expect(crit(e, 'receita_diaria').passed).toBe(false);
+    expect(ref.dailyRevenue.some(({ date, store_id }) => evidence.includes(`${date}/${store_id}`))).toBe(false);
+  });
+
+  it('remove chaves de referência de evidências antigas antes de exibi-las', () => {
+    const expectedKey = `${ref.dailyRevenue[0].date}/${ref.dailyRevenue[0].store_id}`;
+    const oldEvaluation: Evaluation = {
+      criteria: [{
+        id: 'receita_diaria', label: 'Receita diária', weight: 2, passed: false, score: 0.5,
+        evidence: `divergentes: ${expectedKey}`,
+      }],
+      functionality: 0.5,
+      critical: [],
+    };
+
+    expect(toPublicEvaluation(oldEvaluation).criteria[0].evidence).not.toContain(expectedKey);
   });
 
   it('(e) colunas erradas falham no esquema', () => {

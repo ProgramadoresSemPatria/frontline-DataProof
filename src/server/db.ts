@@ -3,13 +3,15 @@ import { MongoClient, type Binary, type Db, type ObjectId } from 'mongodb';
 import { env } from './env';
 import type { AttemptState } from '@/domain/attempt';
 import type { Evaluation } from '@/domain/data-engineer/evaluate';
+import type { GeneratedExam } from '@/domain/question-generator';
+import type { DataEngineerQuestionBank } from '@/domain/data-engineer/question-bank-contract';
 import type { TrackId } from '@/domain/tracks';
 import { RETENTION_DAYS, type IntegrityEventType } from '@/domain/integrity';
 
 export type Role = 'student' | 'admin';
 export type UserDoc = { _id: ObjectId; email: string; name: string; passwordHash: string; role: Role; createdAt: Date };
 /** `consent`: aceite LGPD versionado; `examSession`: sessão de prova atual (só uma por vez). */
-export type AttemptDoc = { _id: ObjectId; userId: ObjectId; trackId: TrackId; trackVersion: number; state: AttemptState; active: boolean; createdAt: Date; updatedAt: Date; consent?: { version: string; acceptedAt: Date }; examSession?: { id: string; seenAt: Date }; integrityQuota?: { events?: number; photos?: number } };
+export type AttemptDoc = { _id: ObjectId; userId: ObjectId; trackId: TrackId; trackVersion: number; state: AttemptState; active: boolean; createdAt: Date; updatedAt: Date; consent?: { version: string; acceptedAt: Date }; examSession?: { id: string; seenAt: Date }; integrityQuota?: { events?: number; photos?: number }; privateExam?: GeneratedExam };
 export type VideoDoc = { _id: ObjectId; trackId: TrackId; blockId: string; title: string; youtubeId: string; status: 'active' | 'unavailable'; addedBy: ObjectId; createdAt: Date };
 /** Marca autodeclarada: registra progresso, nunca pontos. */
 export type VideoProgressDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; videoId: ObjectId; watchedAt: Date };
@@ -20,6 +22,7 @@ export type SubmissionDoc = { _id: ObjectId; attemptId: ObjectId; userId: Object
 export type IntegrityEventDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; type: IntegrityEventType; durationMs?: number; evidence?: string; origin: 'app' | 'navegador'; at: Date };
 /** Foto pequena (JPEG) tirada só no momento de um alerta de rosto. */
 export type IntegrityPhotoDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; type: IntegrityEventType; at: Date; data: Binary };
+export type DataEngineerQuestionBankDoc = DataEngineerQuestionBank & { _id: 'data-engineer'; updatedAt: Date };
 
 const g = globalThis as unknown as { __mongo?: Promise<MongoClient> };
 
@@ -34,6 +37,14 @@ export async function db(): Promise<Db> {
   return d;
 }
 
+/** Fecha a conexão compartilhada em comandos de manutenção e validação. */
+export async function closeDb() {
+  const client = g.__mongo;
+  g.__mongo = undefined;
+  indexed = null;
+  if (client) await (await client).close();
+}
+
 export const col = {
   users: (d: Db) => d.collection<UserDoc>('users'),
   attempts: (d: Db) => d.collection<AttemptDoc>('attempts'),
@@ -42,6 +53,7 @@ export const col = {
   submissions: (d: Db) => d.collection<SubmissionDoc>('submissions'),
   integrityEvents: (d: Db) => d.collection<IntegrityEventDoc>('integrityEvents'),
   integrityPhotos: (d: Db) => d.collection<IntegrityPhotoDoc>('integrityPhotos'),
+  questionBanks: (d: Db) => d.collection<DataEngineerQuestionBankDoc>('questionBanks'),
 };
 
 let indexed: Promise<void> | null = null;
