@@ -7,13 +7,43 @@ import type { Session } from './session';
 
 export const appealReasonSchema = z.string().trim().min(20, 'Explique a contestação em ao menos 20 caracteres.').max(2000);
 export const reviewSchema = z.object({
-  outcome: z.enum(['aprovar', 'reprovar', 'anular']),
+  outcome: z.enum(['aprovar', 'reprovar', 'anular', 'nova_defesa']),
   reason: z.string().trim().min(20, 'Explique a revisão em ao menos 20 caracteres.').max(2000),
 });
 
 export async function getOwnAppeal(session: Session, attemptId: string) {
   const attempt = await getOwnAttempt(session, attemptId);
-  return col.appeals(await db()).findOne({ attemptId: attempt._id });
+  const d = await db();
+  const appeal = await col.appeals(d).find({ attemptId: attempt._id }).sort({ createdAt: -1 }).limit(1).next();
+  if (appeal?.kind === 'expired_defense' && appeal.review?.outcome === 'nova_defesa') await reopenDefense(d, attempt._id);
+  return appeal;
+}
+
+/** A solicitação só cabe quando as duas respostas foram marcadas e seus textos já expiraram. */
+export async function canRequestDefenseReview(session: Session, attemptId: string) {
+  const attempt = await getOwnAttempt(session, attemptId);
+  if (!attempt.userId.equals(session.userId) || ![0, 1].every(index => attempt.defenseAnsweredIndices?.includes(index))) return false;
+  const d = await db();
+  const submission = await col.submissions(d).find({ attemptId: attempt._id }).sort({ createdAt: -1 }).limit(1).next();
+  if (!submission?.interviewQuestions || submission.defenseEvaluation) return false;
+  if (await col.decisions(d).findOne({ attemptId: attempt._id })) return false;
+  const answers = await col.defenseAnswers(d).countDocuments({ submissionId: submission._id, status: 'complete', expiresAt: { $gt: new Date() } });
+  // A nova defesa substituirá registros antigos apenas após o prazo de ambos terminar.
+  return answers === 0;
+}
+
+export async function requestDefenseReview(session: Session, attemptId: string) {
+  const attempt = await getOwnAttempt(session, attemptId);
+  if (!attempt.userId.equals(session.userId)) throw new PolicyError('Só o aluno solicita revisão da própria defesa.');
+  if (!await canRequestDefenseReview(session, attemptId)) throw new PolicyError('A revisão desta defesa não está disponível.');
+  try {
+    // O índice único antigo exige decisionId; para esse pedido sem decisão, o ID da tentativa é uma chave sentinela.
+    await col.appeals(await db()).insertOne({ _id: new ObjectId(), decisionId: attempt._id, kind: 'expired_defense', attemptId: attempt._id, userId: session.userId,
+      reason: 'Transcrições indisponíveis antes da avaliação automática.', createdAt: new Date() });
+  } catch (error) {
+    if (error instanceof MongoServerError && error.code === 11000) throw new PolicyError('A revisão já foi solicitada.');
+    throw error;
+  }
 }
 
 export async function submitAppeal(session: Session, attemptId: string, rawReason: unknown) {
@@ -44,9 +74,17 @@ export async function getAppealForReview(session: Session, appealId: string) {
   const d = await db();
   const appeal = await col.appeals(d).findOne({ _id: id });
   if (!appeal) throw new NotFoundError();
-  const decision = await col.decisions(d).findOne({ _id: appeal.decisionId });
-  if (!decision) throw new NotFoundError();
+  if (appeal.kind === 'expired_defense' && appeal.review?.outcome === 'nova_defesa') await reopenDefense(d, appeal.attemptId);
+  const decision = appeal.kind === 'expired_defense' ? null : await col.decisions(d).findOne({ _id: appeal.decisionId });
+  if (appeal.kind !== 'expired_defense' && !decision) throw new NotFoundError();
   return { appeal, decision };
+}
+
+async function reopenDefense(d: Awaited<ReturnType<typeof db>>, attemptId: ObjectId) {
+  // A data torna o reinício idempotente: uma releitura nunca apaga respostas novas.
+  await col.attempts(d).updateOne({ _id: attemptId, defenseReopenedAt: { $exists: false } }, {
+    $set: { defenseAnsweredIndices: [], defenseReopenedAt: new Date() },
+  });
 }
 
 export async function reviewAppeal(session: Session, appealId: string, raw: unknown) {
@@ -54,8 +92,19 @@ export async function reviewAppeal(session: Session, appealId: string, raw: unkn
   const id = toId(appealId);
   if (!id) throw new NotFoundError();
   const value = reviewSchema.parse(raw);
-  const result = await col.appeals(await db()).updateOne({ _id: id, review: { $exists: false } }, {
+  const d = await db();
+  const appeal = await col.appeals(d).findOne({ _id: id });
+  if (!appeal) throw new NotFoundError();
+  if (appeal.kind === 'expired_defense' ? value.outcome !== 'nova_defesa' : value.outcome === 'nova_defesa') {
+    throw new PolicyError('Resultado incompatível com o tipo de revisão.');
+  }
+  if (appeal.kind === 'expired_defense' && !appeal.review) {
+    const attempt = await col.attempts(d).findOne({ _id: appeal.attemptId });
+    if (!attempt || ![0, 1].every(index => attempt.defenseAnsweredIndices?.includes(index))) throw new PolicyError('Defesa já reaberta.');
+  }
+  const result = await col.appeals(d).updateOne({ _id: id, review: { $exists: false } }, {
     $set: { review: { ...value, reviewerId: session.userId, reviewedAt: new Date() } },
   });
-  if (!result.matchedCount) throw new PolicyError('Contestação inexistente ou já revisada.');
+  if (!result.matchedCount && !(appeal.kind === 'expired_defense' && appeal.review?.outcome === 'nova_defesa')) throw new PolicyError('Contestação inexistente ou já revisada.');
+  if (appeal.kind === 'expired_defense') await reopenDefense(d, appeal.attemptId);
 }

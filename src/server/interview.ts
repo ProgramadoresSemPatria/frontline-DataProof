@@ -3,6 +3,7 @@ import { col, db } from './db';
 import { getOwnAttempt, PolicyError } from './learning';
 import type { Session } from './session';
 import { parseInterviewQuestions, type InterviewQuestions, type InterviewSource } from '@/domain/decision';
+import { hasConsent } from '@/domain/integrity';
 
 export const INTERVIEW_PROMPT_VERSION = 'perguntas-v1';
 
@@ -10,10 +11,27 @@ export async function getInterviewQuestions(session: Session, attemptId: string)
   const attempt = await getOwnAttempt(session, attemptId);
   if (!attempt.userId.equals(session.userId)) throw new PolicyError('Só o aluno responde à própria defesa.');
   if (attempt.trackId !== 'data-engineer') throw new PolicyError('Defesa indisponível nesta trilha.');
-  const submissions = col.submissions(await db());
+  if (!hasConsent(attempt.consent)) throw new PolicyError('Aceite o termo atualizado antes de iniciar a defesa.');
+  const d = await db();
+  const submissions = col.submissions(d);
+  const existing = await submissions.find({ attemptId: attempt._id }).sort({ createdAt: -1 }).limit(1).next();
+  if (!existing?.excerpts?.length && !existing?.interviewQuestions) throw new PolicyError('Envie uma entrega antes da defesa.');
+  // Uma reserva de envio impede a escolha da entrega; a trava da defesa impede envios posteriores.
+  const startedAt = new Date();
+  const started = await col.attempts(d).updateOne({ _id: attempt._id, $or: [
+    { submissionReservation: { $exists: false } }, { 'submissionReservation.expiresAt': { $lte: new Date() } },
+  ], defenseStartedAt: { $exists: false } },
+    { $set: { defenseStartedAt: startedAt } });
+  if (!started.matchedCount) {
+    const current = await col.attempts(d).findOne({ _id: attempt._id });
+    if (!current?.defenseStartedAt) throw new PolicyError('Há um envio em andamento. Aguarde e tente iniciar a defesa novamente.');
+  }
   const submission = await submissions.find({ attemptId: attempt._id }).sort({ createdAt: -1 }).limit(1).next();
   if (submission?.interviewQuestions) return submission.interviewQuestions;
-  if (!submission?.excerpts?.length) throw new PolicyError('Envie uma entrega antes da defesa.');
+  if (!submission?.excerpts?.length) {
+    if (started.matchedCount) await col.attempts(d).updateOne({ _id: attempt._id, defenseStartedAt: startedAt }, { $unset: { defenseStartedAt: '' } });
+    throw new PolicyError('Envie uma entrega com dados antes da defesa.');
+  }
   const source: InterviewSource = {
     excerpts: submission.excerpts,
     criteria: submission.evaluation.criteria.map(({ id, label, evidence }) => ({ id, label, evidence })),
