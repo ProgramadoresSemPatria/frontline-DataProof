@@ -42,10 +42,26 @@ Etapas: 1 Avaliação · 2 Fundação · 3 Trabalho real · 4 Credencial · 5 En
 | P32 | Política de integridade por etapa | I | P01 | pendente | Regras publicadas; versão aceita registrada |
 | P33 | Variantes e correção protegida | I | P09–P14 | parcial (PR inicial) | Variantes comparáveis; nenhuma nota só no cliente |
 | P34 | Alterações de defesa por trilha | I | P05, P15 | pendente | Banco revisado com testes e critérios |
-| P35 | Revisão de integridade e contestação | I | P16, P19 | pendente | Motivo/evidência registrados; sem punição automática |
+| P35 | Revisão de integridade e contestação | I | P16, P19 | pendente | Motivo/evidência registrados; decisão da IA contestável com revisão humana |
 | P36 | Validar controles contra fraude e falsos positivos | I | P32–P35 | pendente | Simulações registradas; legítimos não punidos |
 
 Parciais deste PR inicial: P04 (especificação pública do desafio), P06 (telas básicas), P07, P08, P14 (avaliador de saídas, sem execução isolada), P26, P33 (variantes DE e correção no servidor). P28 foi concluída após aprovação dos pesos, corte e mínimos; P01 segue pendente nos demais itens.
+
+## Hackathon (1 semana) — P0 da demo
+
+Plano detalhado em `docs/hackathon.md`. Prioridade sobre as demais tarefas durante a semana.
+
+| # | Task | Frente | Prova |
+|---|---|---|---|
+| H1 | Fechar P01: corte 75, mínimos 50%, liberar emissão | — | política `approved` com testes |
+| H2 | Envio de código + saída nos 3 perfis; IA revisa o código (qualidade, 15) | A | E2E com envio; nota de qualidade com justificativa |
+| H3 | Full Stack e AI Engineer com enunciado por variante e rubrica | A | E2E dos 3 perfis |
+| H4 | Defesa em áudio: 2 perguntas sobre a entrega, timer, transcrição, rubrica | B | evals com respostas boas, fracas e coladas |
+| H5 | Decisão da IA com motivo e evidência; contestação | B | evals de falso positivo; E2E de anulação |
+| H6 | Modo prova + MediaPipe + índice de integridade + painel ao vivo | C | E2E com prints; alertas aparecem ao vivo |
+| H7 | Validação do SEB/fork no servidor | C/E | navegador comum recusado no modo rígido |
+| H8 | Certificado Open Badge 3.0 + Ed25519 + `/verify` + QR + revogação | D | verificação válida, adulterada e revogada |
+| H9 | Fork DataProof Exam (1 sistema) | E | prova abre no app com a marca; plano B SEB original |
 
 ## Integridade da avaliação (decisão 0005)
 
@@ -57,7 +73,17 @@ Parciais deste PR inicial: P04 (especificação pública do desafio), P06 (telas
 | P40 | Fotos aleatórias da webcam + detecção de rosto no navegador | média | E2E com câmera falsa; alerta de rosto ausente/dois rostos |
 | P41 | Defesa com IA ao vivo sobre o código e a variante do aluno | alta | evals com respostas certas e coladas |
 | P42 | Similaridade entre envios da mesma trilha | média | teste: envios iguais geram alerta |
-| P43 | Fila de revisão humana; certificado só sem alerta aberto | alta | E2E: tentativa com alerta não emite certificado |
+| P43 | IA decide reprovar/anular com motivo e evidência; aluno contesta e uma pessoa revisa a contestação | alta | evals de falso positivo; E2E: anulação, aviso e contestação |
+
+## DataProof Exam — app próprio (decisão 0006)
+
+| # | Task | Prioridade | Prova |
+|---|---|---|---|
+| P44 | Confirmar licença do SEB e fazer o fork com marca DataProof (Windows e macOS) | alta | app abre a prova local com a marca; créditos MPL no repositório |
+| P45 | Configuração embutida + link `dataproof://` + atestado do binário validado no servidor | alta | teste: navegador comum e binário alterado são recusados |
+| P46 | Lista remota de programas proibidos, câmera virtual, segundo monitor e acesso remoto | alta | testes em máquina real: cada caso bloqueia ou gera evento |
+| P47 | Telemetria/batimento e impressão digital do equipamento | média | eventos no registro da tentativa; mesma máquina em 2 contas gera alerta |
+| P48 | Assinatura, instalador, atualização automática e guia do aluno | alta | instalação limpa sem aviso de app não confiável no Windows e no macOS |
 
 ## Decisões abertas (bloqueiam P01)
 
