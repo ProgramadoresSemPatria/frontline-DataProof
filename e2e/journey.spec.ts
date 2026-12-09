@@ -85,6 +85,15 @@ test('jornada Data Engineer: cadastro, vídeos, desafio e isolamento', async ({ 
   await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
   await page.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();
   await expect(page.getByText('Baixar vendas.csv')).toBeVisible();
+  const questionBank = page.getByRole('region', { name: 'Questões da prova Data Engineer' });
+  await expect(questionBank.getByRole('heading', { name: 'Questões da prova' })).toBeVisible();
+  await expect(questionBank.getByText('Banco data-engineer-v1')).toBeVisible();
+  await expect(questionBank.locator(':scope > ol > li.question-item')).toHaveCount(8);
+  const renderedExam = await page.content();
+  expect(renderedExam).not.toContain('correctOptionId');
+  expect(renderedExam).not.toContain('parameterValues');
+  expect(renderedExam).not.toContain('wrongAnswerPenalty');
+  expect(renderedExam).not.toContain('"rubric"');
   await shot(page, '06-desafio');
   const csv = await (await page.request.get(`${attemptUrl}/desafio/lote`)).text();
   expect(csv.split('\n')[0]).toBe('order_id,order_date,store_id,customer_id,product_sku,quantity,unit_price');
@@ -121,4 +130,5 @@ test('jornada Data Engineer: cadastro, vídeos, desafio e isolamento', async ({ 
   expect((await otherPage.request.get(`${attemptUrl}/desafio/lote`)).status()).toBe(404);
   await otherPage.screenshot({ path: `e2e/screenshots/${test.info().project.name}-09-isolamento.png`, fullPage: true });
   await other.close();
+  if (process.env.E2E_RECORD_VIDEO === '1') await page.waitForTimeout(11_000);
 });
