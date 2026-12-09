@@ -2,7 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import type { FormState } from './action-state';
-import { submitAppeal, reviewAppeal } from '@/server/appeals';
+import { submitAppeal, reviewAppeal, requestDefenseReview } from '@/server/appeals';
 import { NotFoundError, PolicyError } from '@/server/learning';
 import { requireAdmin, requireUser } from '@/server/session';
 
@@ -22,6 +22,16 @@ export async function contestDecision(_: FormState, form: FormData): Promise<For
   revalidatePath(`/tentativas/${attemptId}/resultado`);
   revalidatePath('/admin/contestacoes');
   return { ok: 'Contestação enviada para revisão humana.' };
+}
+
+export async function requestReviewForExpiredDefense(_: FormState, form: FormData): Promise<FormState> {
+  const session = await requireUser();
+  const attemptId = String(form.get('attemptId') ?? '');
+  try { await requestDefenseReview(session, attemptId); }
+  catch (error) { return formError(error); }
+  revalidatePath(`/tentativas/${attemptId}/resultado`);
+  revalidatePath('/admin/contestacoes');
+  return { ok: 'Pedido enviado para revisão humana.' };
 }
 
 export async function recordAppealReview(_: FormState, form: FormData): Promise<FormState> {

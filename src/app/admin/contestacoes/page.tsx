@@ -14,6 +14,7 @@ export default async function Contestacoes() {
     {appeals.length === 0 ? <p className="card">Nenhuma contestação aguardando revisão.</p> : <ul className="plain">
       {appeals.map(appeal => <li className="card" key={appeal._id.toHexString()}>
         <p className="small muted">Recebida em {appeal.createdAt.toLocaleString('pt-BR')}</p>
+        {appeal.kind === 'expired_defense' && <p><b>Defesa sem avaliação:</b> transcrições expiradas.</p>}
         <p>{appeal.reason}</p>
         <Link href={`/admin/contestacoes/${appeal._id.toHexString()}`}>Revisar contestação</Link>
       </li>)}

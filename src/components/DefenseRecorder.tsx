@@ -16,18 +16,26 @@ export function DefenseRecorder({ attemptId, questions, initialProgress }: { att
   const [remaining, setRemaining] = useState(LIMIT_SECONDS);
   const [error, setError] = useState('');
   const [transcripts, setTranscripts] = useState<string[]>(questions.map((_, i) => initialProgress.transcripts.find(x => x.questionIndex === i)?.transcript ?? ''));
-  const [evaluation, setEvaluation] = useState<'pending' | 'sending' | 'retry' | 'complete'>('pending');
+  const [evaluation, setEvaluation] = useState<'pending' | 'sending' | 'retry' | 'blocked' | 'complete'>('pending');
+  const [evaluationError, setEvaluationError] = useState('');
   const recorder = useRef<MediaRecorder | null>(null);
+  const mounted = useRef(false);
+  const sendOnStop = useRef(false);
   const stream = useRef<MediaStream | null>(null);
   const clip = useRef<Blob | null>(null);
   const deadline = useRef(0);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const question = questions[index];
 
-  useEffect(() => () => {
-    if (timer.current) clearInterval(timer.current);
-    if (recorder.current?.state === 'recording') recorder.current.stop();
-    stream.current?.getTracks().forEach(track => track.stop());
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      sendOnStop.current = false;
+      if (timer.current) clearInterval(timer.current);
+      if (recorder.current?.state === 'recording') recorder.current.stop();
+      stream.current?.getTracks().forEach(track => track.stop());
+    };
   }, []);
 
   useEffect(() => {
@@ -36,7 +44,15 @@ export function DefenseRecorder({ attemptId, questions, initialProgress }: { att
       setEvaluation('sending');
       try {
         const response = await fetch(`/tentativas/${attemptId}/defesa/avaliacao`, { method: 'POST' });
-        if (!response.ok) throw new Error('Avaliação indisponível');
+        if (!response.ok) {
+          const message = await response.text();
+          if (response.status === 409 && message.includes('transcrições expiraram')) {
+            setEvaluationError(message);
+            setEvaluation('blocked');
+            return;
+          }
+          throw new Error('Avaliação indisponível');
+        }
         setEvaluation('complete');
       } catch {
         setEvaluation('retry');
@@ -81,6 +97,10 @@ export function DefenseRecorder({ attemptId, questions, initialProgress }: { att
     }
     try {
       const microphone = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!mounted.current) {
+        microphone.getTracks().forEach(track => track.stop());
+        return;
+      }
       stream.current = microphone;
       const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'].find(type => MediaRecorder.isTypeSupported(type));
       const current = new MediaRecorder(microphone, mimeType ? { mimeType } : undefined);
@@ -89,11 +109,14 @@ export function DefenseRecorder({ attemptId, questions, initialProgress }: { att
       current.onstop = () => {
         if (timer.current) clearInterval(timer.current);
         microphone.getTracks().forEach(track => track.stop());
+        if (!mounted.current || !sendOnStop.current) return;
+        sendOnStop.current = false;
         const audio = new Blob(pieces, { type: current.mimeType });
         clip.current = audio;
         void send(audio, index);
       };
       current.onerror = () => {
+        sendOnStop.current = false;
         if (timer.current) clearInterval(timer.current);
         microphone.getTracks().forEach(track => track.stop());
         setError('A gravação falhou antes de gerar áudio. Confira o microfone e tente começar de novo.');
@@ -107,7 +130,10 @@ export function DefenseRecorder({ attemptId, questions, initialProgress }: { att
       timer.current = setInterval(() => {
         const left = Math.max(0, Math.ceil((deadline.current - Date.now()) / 1000));
         setRemaining(left);
-        if (left === 0 && current.state === 'recording') current.stop();
+        if (left === 0 && current.state === 'recording') {
+          sendOnStop.current = true;
+          current.stop();
+        }
       }, 250);
     } catch {
       stream.current?.getTracks().forEach(track => track.stop());
@@ -118,12 +144,13 @@ export function DefenseRecorder({ attemptId, questions, initialProgress }: { att
   if (phase === 'done') return <section className="card" aria-label="Defesa concluída"><h2>Defesa concluída</h2><p>As duas respostas foram enviadas para avaliação.</p>
     {evaluation === 'sending' && <p role="status">Avaliando a defesa…</p>}
     {evaluation === 'retry' && <><p role="alert">A avaliação está temporariamente indisponível. Suas respostas foram guardadas.</p><button onClick={() => setEvaluation('pending')}>Tentar avaliação novamente</button></>}
+    {evaluation === 'blocked' && <p role="alert">{evaluationError}</p>}
     {evaluation === 'complete' && <p role="status">Avaliação registrada.</p>}
     <ol>{transcripts.map((text, i) => <li key={i}><b>Resposta {i + 1}:</b> {text || 'Transcrição removida após o prazo de retenção.'}</li>)}</ol></section>;
 
   return <section className="card" aria-label="Defesa em áudio">
     <div className="spread"><h2>Defesa técnica</h2><span className="tag">Pergunta {index + 1} de {questions.length}</span></div>
-    <p className="small muted">Você tem {LIMIT_SECONDS} segundos por resposta. A gravação termina sozinha; não há pausa nem nova gravação.</p>
+    <p className="small muted">Você tem {LIMIT_SECONDS} segundos por resposta. A gravação termina sozinha, sem pausa ou regravação após o envio. Se você sair antes do fim, o áudio parcial é descartado e poderá começar de novo.</p>
     <blockquote>{question.text}</blockquote>
     <p className="small muted">Trecho da sua entrega: <q>{question.quote}</q></p>
     <p role="timer" aria-live="off"><b>Tempo restante: {remaining} s</b></p>
