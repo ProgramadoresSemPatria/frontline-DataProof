@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkDecision, decisionSchema, interviewQuestionsSchema, type Decision } from './decision';
+import { checkDecision, decisionSchema, interviewQuestionsSchema, parseInterviewQuestions, type Decision } from './decision';
 
 const decision = (outcome: Decision['outcome'], evidence: Decision['evidence'] = []): Decision => ({
   outcome,
@@ -49,7 +49,21 @@ describe('schemas da saída da IA', () => {
 
   it('entrevista: exatamente 2 perguntas, cada uma com trecho citado', () => {
     const question = { questionId: 'p1', text: 'Por que deduplicou pela chave X?', quote: 'drop_duplicates' };
-    expect(interviewQuestionsSchema.safeParse({ questions: [question, question] }).success).toBe(true);
+    expect(interviewQuestionsSchema.safeParse({ questions: [question, question] }).success).toBe(false);
     expect(interviewQuestionsSchema.safeParse({ questions: [question] }).success).toBe(false);
+  });
+
+  it('aceita duas perguntas ancoradas em trechos distintos da entrega', () => {
+    const source = { excerpts: [
+      { file: 'clean', text: 'pedido-17,loja-B,2026-12-01,2,1200' },
+      { file: 'dailyRevenue', text: '2026-12-01,loja-B,2400,1' },
+    ], criteria: [] };
+    const questions = { questions: [
+      { questionId: 'p1', text: 'Como decidiu tratar pedido-17 ao deduplicar?', quote: 'pedido-17' },
+      { questionId: 'p2', text: 'Como chegou à receita 2400 da loja B?', quote: 'loja-B,2400' },
+    ] };
+    expect(parseInterviewQuestions(questions, source)).toEqual(questions);
+    expect(() => parseInterviewQuestions({ questions: [questions.questions[0], { ...questions.questions[1], quote: 'linha inventada' }] }, source)).toThrow();
+    expect(() => parseInterviewQuestions({ questions: [questions.questions[0], { ...questions.questions[1], quote: 'pedido-17' }] }, source)).toThrow();
   });
 });

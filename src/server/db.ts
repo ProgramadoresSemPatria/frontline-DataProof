@@ -3,6 +3,7 @@ import { MongoClient, type Binary, type Db, type ObjectId } from 'mongodb';
 import { env } from './env';
 import type { AttemptState } from '@/domain/attempt';
 import type { Evaluation } from '@/domain/data-engineer/evaluate';
+import type { InterviewQuestions } from '@/domain/decision';
 import type { TrackId } from '@/domain/tracks';
 import { RETENTION_DAYS, type IntegrityEventType } from '@/domain/integrity';
 
@@ -15,7 +16,7 @@ export type VideoDoc = { _id: ObjectId; trackId: TrackId; blockId: string; title
 export type VideoProgressDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; videoId: ObjectId; watchedAt: Date };
 
 /** Envio das saídas do desafio Data Engineer (avaliação preliminar; execução isolada pendente — P10). */
-export type SubmissionDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; sizes: Record<string, number>; evaluation: Evaluation; evaluatorVersion: string; createdAt: Date };
+export type SubmissionDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; sizes: Record<string, number>; excerpts?: { file: string; text: string }[]; interviewQuestions?: InterviewQuestions; interviewPromptVersion?: string; evaluation: Evaluation; evaluatorVersion: string; createdAt: Date };
 /** Evento de integridade; `at` é carimbado pelo servidor. */
 export type IntegrityEventDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; type: IntegrityEventType; durationMs?: number; evidence?: string; origin: 'app' | 'navegador'; at: Date };
 /** Foto pequena (JPEG) tirada só no momento de um alerta de rosto. */

@@ -40,7 +40,12 @@ export async function submitOutputs(session: Session, attemptId: string, files: 
     rerun: { clean: await read('rerun_clean', files.rerun_clean), dailyRevenue: await read('rerun_dailyRevenue', files.rerun_dailyRevenue) },
   };
   const evaluation = evaluateSubmission(csv, submission);
-  const doc = { _id: new ObjectId(), attemptId: attempt._id, userId: session.userId, sizes, evaluation, evaluatorVersion: EVALUATOR_VERSION, createdAt: new Date() };
+  // Só trechos pequenos ficam disponíveis para a defesa; não duplicamos os quatro arquivos completos.
+  const excerpts = Object.entries({ clean: submission.run1.clean, dailyRevenue: submission.run1.dailyRevenue,
+    rerun_clean: submission.rerun.clean, rerun_dailyRevenue: submission.rerun.dailyRevenue })
+    .flatMap(([file, text]) => text.split(/\r?\n/).filter(Boolean).slice(1, 4)
+      .map(line => ({ file, text: line.slice(0, 240) })));
+  const doc = { _id: new ObjectId(), attemptId: attempt._id, userId: session.userId, sizes, excerpts, evaluation, evaluatorVersion: EVALUATOR_VERSION, createdAt: new Date() };
   await col.submissions(d).insertOne(doc);
   return doc;
 }
