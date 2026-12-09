@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defenseQuoteOptions, parseDefenseEvaluation } from './defense-evaluation';
+import { defenseQuoteOptions, hasRecognizableSpeech, parseDefenseEvaluation } from './defense-evaluation';
 
 const transcripts = [
   'Removi duplicatas por order_id e mantive a primeira linha válida.',
@@ -14,6 +14,11 @@ function evaluation(scores: [number, number, number], quotes = ['order_id', 'pri
 }
 
 describe('evals da defesa com saídas simuladas do modelo', () => {
+  it('detecta transcrição sem fala reconhecível antes de montar as opções de citação', () => {
+    expect(hasRecognizableSpeech('...!?')).toBe(false);
+    expect(defenseQuoteOptions(['...!?', '?'])).toEqual([]);
+    expect(hasRecognizableSpeech('não sei')).toBe(true);
+  });
   it('oferece só trechos literais das duas respostas ao modelo', () => {
     const options = defenseQuoteOptions(transcripts);
     expect(options.length).toBeGreaterThanOrEqual(2);

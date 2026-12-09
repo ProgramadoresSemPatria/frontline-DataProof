@@ -21,6 +21,10 @@ export type DefenseEvaluation = z.infer<typeof defenseEvaluationSchema> & {
   evaluatedAt: Date;
 };
 
+export function hasRecognizableSpeech(text: string): boolean {
+  return /[\p{L}\p{N}]/u.test(text);
+}
+
 /** Trechos literais curtos que o modelo pode citar; preservam o texto transcrito. */
 export function defenseQuoteOptions(transcripts: readonly string[]): string[] {
   const options = transcripts.flatMap(text => text.split(/[.!?\n]+/).flatMap(sentence => {
