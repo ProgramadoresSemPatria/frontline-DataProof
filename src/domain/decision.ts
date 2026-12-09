@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { EVENT_LABELS, type IntegrityEventType } from './integrity';
 
 /**
  * Frente B: contrato da saída da IA (perguntas da entrevista e decisão) e travas da decisão.
@@ -69,6 +70,15 @@ export const decisionSchema = z.object({
 });
 
 export type Decision = z.infer<typeof decisionSchema>;
+
+/** O modelo escolhe o tipo; o detalhe auditável vem do evento do servidor. */
+export function anchorDecisionEvidence(decision: Decision, events: readonly { type: IntegrityEventType; evidence?: string; at: Date }[]): Decision {
+  return { ...decision, evidence: decision.evidence.map(item => {
+    const event = events.find(e => e.type === item.type);
+    if (!event) throw new Error('Evidência não consta dos eventos da tentativa');
+    return { type: item.type, detail: `${EVENT_LABELS[event.type]} (${event.at.toISOString()})${event.evidence ? `: ${event.evidence}` : ''}` };
+  }) };
+}
 
 // Travas
 

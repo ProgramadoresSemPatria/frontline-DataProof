@@ -13,3 +13,10 @@
 - A rubrica versionada `rubrica-defesa-v1` pontua entendimento, decisões e coerência de 0 a 5 cada. O servidor valida que cada justificativa cita um trecho literal da transcrição e calcula a soma de 0 a 15.
 - A avaliação persistida inclui critérios, justificativas, trechos, modelo, versão do prompt e hora. A transcrição completa expira em sete dias; os trechos de evidência da avaliação seguem a retenção da tentativa, ainda a definir pelo produto.
 - Os evals usam respostas simuladas boas, fracas e genéricas. Uma validação com o modelo real é necessária antes de usar a nota para decisão automática.
+
+## Decisão da tentativa
+
+- `POST /tentativas/[id]/decisao` monta a entrada somente com dados do servidor: nota dos três componentes, critérios críticos, eventos/índice de integridade e rubrica da defesa. `GET` consulta uma decisão já registrada.
+- A saída da IA passa por esquema e travas: sinal fraco isolado não anula nem reprova quem passou; anulação exige sinal forte registrado e evidência correspondente. Hoje, dos eventos do navegador, apenas `dois_rostos` é sinal forte. Os demais riscos não são promovidos a fraude automaticamente.
+- A decisão e sua fotografia da nota, sinais, índice, modelo e versão do prompt são salvos uma única vez em `decisions` para auditoria.
+- A política de nota está em `proposal` e a revisão técnica da qualidade (15 pontos) ainda não tem produtor. Por isso o endpoint responde pendente e não chama a IA nem registra decisão até ambos existirem. A integração futura precisa gravar `qualityAssessment` validado no envio e aprovar a política no código do servidor.

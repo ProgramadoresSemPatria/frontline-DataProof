@@ -3,8 +3,10 @@ import { MongoClient, type Binary, type Db, type ObjectId } from 'mongodb';
 import { env } from './env';
 import type { AttemptState } from '@/domain/attempt';
 import type { Evaluation } from '@/domain/data-engineer/evaluate';
-import type { InterviewQuestions } from '@/domain/decision';
+import type { Decision, InterviewQuestions } from '@/domain/decision';
 import type { DefenseEvaluation } from '@/domain/defense-evaluation';
+import type { QualityAssessment } from '@/domain/decision-readiness';
+import type { ScoreResult } from '@/domain/scoring';
 import type { TrackId } from '@/domain/tracks';
 import { RETENTION_DAYS, type IntegrityEventType } from '@/domain/integrity';
 
@@ -17,7 +19,9 @@ export type VideoDoc = { _id: ObjectId; trackId: TrackId; blockId: string; title
 export type VideoProgressDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; videoId: ObjectId; watchedAt: Date };
 
 /** Envio das saídas do desafio Data Engineer (avaliação preliminar; execução isolada pendente — P10). */
-export type SubmissionDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; sizes: Record<string, number>; excerpts?: { file: string; text: string }[]; interviewQuestions?: InterviewQuestions; interviewPromptVersion?: string; defenseEvaluation?: DefenseEvaluation; evaluation: Evaluation; evaluatorVersion: string; createdAt: Date };
+export type SubmissionDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; sizes: Record<string, number>; excerpts?: { file: string; text: string }[]; interviewQuestions?: InterviewQuestions; interviewPromptVersion?: string; defenseEvaluation?: DefenseEvaluation; qualityAssessment?: QualityAssessment; evaluation: Evaluation; evaluatorVersion: string; createdAt: Date };
+/** Registro auditável: decisões são imutáveis; uma por tentativa. */
+export type DecisionDoc = { _id: ObjectId; attemptId: ObjectId; submissionId: ObjectId; userId: ObjectId; decision: Decision; score: ScoreResult; signals: string[]; integrityIndex: number; createdAt: Date };
 /** O áudio não é salvo. A transcrição expira em sete dias; o índice respondido permanece na entrega. */
 export type DefenseAnswerDoc = { _id: ObjectId; submissionId: ObjectId; attemptId: ObjectId; userId: ObjectId; questionIndex: 0 | 1; status: 'processing' | 'complete'; transcript?: string; createdAt: Date; expiresAt: Date };
 /** Evento de integridade; `at` é carimbado pelo servidor. */
@@ -44,6 +48,7 @@ export const col = {
   videos: (d: Db) => d.collection<VideoDoc>('videos'),
   videoProgress: (d: Db) => d.collection<VideoProgressDoc>('videoProgress'),
   submissions: (d: Db) => d.collection<SubmissionDoc>('submissions'),
+  decisions: (d: Db) => d.collection<DecisionDoc>('decisions'),
   defenseAnswers: (d: Db) => d.collection<DefenseAnswerDoc>('defenseAnswers'),
   integrityEvents: (d: Db) => d.collection<IntegrityEventDoc>('integrityEvents'),
   integrityPhotos: (d: Db) => d.collection<IntegrityPhotoDoc>('integrityPhotos'),
@@ -59,6 +64,7 @@ function ensureIndexes(d: Db) {
     await col.videos(d).createIndex({ trackId: 1, blockId: 1 });
     await col.videoProgress(d).createIndex({ attemptId: 1, videoId: 1 }, { unique: true });
     await col.submissions(d).createIndex({ attemptId: 1, createdAt: -1 });
+    await col.decisions(d).createIndex({ attemptId: 1 }, { unique: true });
     await col.defenseAnswers(d).createIndex({ attemptId: 1, questionIndex: 1 }, { unique: true });
     await col.defenseAnswers(d).createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
     await col.integrityEvents(d).createIndex({ attemptId: 1, at: 1 });
