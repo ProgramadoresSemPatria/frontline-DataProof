@@ -16,6 +16,8 @@
     "db:up": "docker compose up -d mongo",
     "db:down": "docker compose down",
     "db:seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts",
+    "db:seed:question-bank": "node --env-file-if-exists=.env.local --import=tsx scripts/seed-data-engineer-question-bank.ts",
+    "validate:question-bank": "node --env-file-if-exists=.env.local --conditions=react-server --import=tsx scripts/validate-data-engineer-question-bank.ts",
     "check": "npm run lint && npm run typecheck && npm test"
   },
   "dependencies": {
