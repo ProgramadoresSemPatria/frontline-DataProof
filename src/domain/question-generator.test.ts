@@ -121,6 +121,7 @@ describe('geração de prova por semente', () => {
     expect(serialized).not.toContain('parameterValues');
     expect(serialized).not.toContain('rubric');
     expect(serialized).not.toContain('rubrica-teste-v1');
+    expect(serialized).not.toContain('wrongAnswerPenalty');
     expect(() => PublicExamSchema.parse({
       ...publicExam,
       questions: publicExam.questions.map((question) => question.kind === 'analysis'
