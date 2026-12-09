@@ -9,12 +9,13 @@ const MAX_AUDIO_BYTES = 5 * 1024 * 1024;
 type Phase = 'ready' | 'recording' | 'sending' | 'retry' | 'blocked' | 'done';
 
 /** Uma gravação por pergunta. Em falha de rede, reenvia o mesmo áudio. */
-export function DefenseRecorder({ attemptId, questions }: { attemptId: string; questions: InterviewQuestions['questions'] }) {
-  const [index, setIndex] = useState(0);
-  const [phase, setPhase] = useState<Phase>('ready');
+export function DefenseRecorder({ attemptId, questions, initialProgress }: { attemptId: string; questions: InterviewQuestions['questions']; initialProgress: { completed: number[]; transcripts: { questionIndex: number; transcript: string }[] } }) {
+  const nextIndex = questions.findIndex((_, i) => !initialProgress.completed.includes(i));
+  const [index, setIndex] = useState(Math.max(0, nextIndex));
+  const [phase, setPhase] = useState<Phase>(nextIndex < 0 ? 'done' : 'ready');
   const [remaining, setRemaining] = useState(LIMIT_SECONDS);
   const [error, setError] = useState('');
-  const [transcripts, setTranscripts] = useState<string[]>([]);
+  const [transcripts, setTranscripts] = useState<string[]>(questions.map((_, i) => initialProgress.transcripts.find(x => x.questionIndex === i)?.transcript ?? ''));
   const recorder = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const clip = useRef<Blob | null>(null);
@@ -45,7 +46,7 @@ export function DefenseRecorder({ attemptId, questions }: { attemptId: string; q
       const result: unknown = await response.json();
       const transcript = (result as { transcript?: unknown }).transcript;
       if (typeof transcript !== 'string') throw new Error('Transcrição inválida');
-      setTranscripts(previous => [...previous, transcript]);
+      setTranscripts(previous => previous.map((value, i) => i === questionIndex ? transcript : value));
       clip.current = null;
       if (questionIndex + 1 === questions.length) setPhase('done');
       else { setIndex(questionIndex + 1); setRemaining(LIMIT_SECONDS); setPhase('ready'); }
@@ -98,7 +99,7 @@ export function DefenseRecorder({ attemptId, questions }: { attemptId: string; q
     }
   }
 
-  if (phase === 'done') return <section className="card" aria-label="Defesa concluída"><h2>Defesa concluída</h2><p>As duas respostas foram enviadas para avaliação.</p><ol>{transcripts.map((text, i) => <li key={i}><b>Resposta {i + 1}:</b> {text}</li>)}</ol></section>;
+  if (phase === 'done') return <section className="card" aria-label="Defesa concluída"><h2>Defesa concluída</h2><p>As duas respostas foram enviadas para avaliação.</p><ol>{transcripts.map((text, i) => <li key={i}><b>Resposta {i + 1}:</b> {text || 'Transcrição removida após o prazo de retenção.'}</li>)}</ol></section>;
 
   return <section className="card" aria-label="Defesa em áudio">
     <div className="spread"><h2>Defesa técnica</h2><span className="tag">Pergunta {index + 1} de {questions.length}</span></div>

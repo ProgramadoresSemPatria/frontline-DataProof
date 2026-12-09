@@ -27,6 +27,9 @@ export async function submitOutputs(session: Session, attemptId: string, files: 
   if (!attempt.userId.equals(session.userId)) throw new PolicyError('Só o aluno envia a própria entrega.');
   if (attempt.state !== 'in_progress') throw new PolicyError('Esta tentativa não aceita novos envios.');
   const d = await db();
+  if (await col.submissions(d).findOne({ attemptId: attempt._id, interviewQuestions: { $exists: true } })) {
+    throw new PolicyError('A defesa já começou; a entrega está encerrada.');
+  }
   if (await col.submissions(d).countDocuments({ attemptId: attempt._id }) >= MAX_SUBMISSIONS) throw new PolicyError(`Limite de ${MAX_SUBMISSIONS} envios atingido.`);
   const sizes: Record<string, number> = {};
   const read = async (k: string, f: File | null) => {
