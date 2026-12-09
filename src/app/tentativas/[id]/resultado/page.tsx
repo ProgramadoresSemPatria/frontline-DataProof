@@ -2,27 +2,33 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Header } from '@/components/Header';
 import { ActionForm } from '@/components/ActionForm';
-import { contestDecision } from '@/app/appeal-actions';
-import { getOwnAppeal } from '@/server/appeals';
+import { contestDecision, requestReviewForExpiredDefense } from '@/app/appeal-actions';
+import { canRequestDefenseReview, getOwnAppeal } from '@/server/appeals';
 import { getAttemptDecision } from '@/server/decision';
 import { getOwnAttempt, NotFoundError } from '@/server/learning';
 import { requireUser } from '@/server/session';
 
 export const dynamic = 'force-dynamic';
 
-const LABEL = { aprovar: 'Aprovada', reprovar: 'Reprovada', anular: 'Anulada' } as const;
+const LABEL = { aprovar: 'Aprovada', reprovar: 'Reprovada', anular: 'Anulada', nova_defesa: 'Nova defesa autorizada' } as const;
 
 export default async function Resultado({ params }: PageProps<'/tentativas/[id]/resultado'>) {
   const { id } = await params;
   const session = await requireUser();
   const attempt = await getOwnAttempt(session, id).catch(error => { if (error instanceof NotFoundError) notFound(); throw error; });
-  const [record, appeal] = await Promise.all([getAttemptDecision(session, id), getOwnAppeal(session, id)]);
+  const [record, latestAppeal] = await Promise.all([getAttemptDecision(session, id), getOwnAppeal(session, id)]);
+  const appeal = record && latestAppeal?.kind === 'expired_defense' ? null : latestAppeal;
   const own = attempt.userId.equals(session.userId);
+  const reviewAvailable = !record && own && !appeal && await canRequestDefenseReview(session, id);
   return <><Header /><main>
     <p className="small"><Link href={`/tentativas/${id}`}>← Voltar à trilha</Link></p>
     <h1>Resultado da tentativa</h1>
     {!record ? <section className="card" aria-label="Resultado pendente"><h2>Decisão pendente</h2>
       <p>A nota e a revisão técnica ainda não estão completas. O resultado aparecerá aqui quando a avaliação terminar.</p>
+      {appeal?.kind === 'expired_defense' && (appeal.review ? <p role="status">Nova defesa autorizada. <Link href={`/tentativas/${id}/defesa`}>Responder novamente</Link>.</p>
+        : <p role="status">Seu pedido está em revisão humana.</p>)}
+      {reviewAvailable && <><p>As transcrições expiraram antes da avaliação. Uma pessoa pode autorizar nova defesa; o áudio anterior não foi guardado.</p>
+        <ActionForm action={requestReviewForExpiredDefense} submit="Solicitar revisão humana"><input type="hidden" name="attemptId" value={id} /></ActionForm></>}
     </section> : <>
       <section className="card" aria-label="Decisão da IA">
         <div className="spread"><h2>{appeal?.review ? 'Decisão original da IA' : 'Decisão da IA'}: {LABEL[record.decision.outcome]}</h2><span className="tag">{record.score.total} / 100</span></div>

@@ -60,14 +60,15 @@ function ConsentCard({ attemptId }: { attemptId: string }) {
   return (<section className="card" aria-label="Consentimento"><h3>Antes de começar: uso dos seus dados</h3>
     <ul className="small">
       <li><b>Finalidade:</b> garantir a integridade da prova e da certificação.</li>
-      <li><b>Câmera e microfone:</b> são medidos só no seu navegador, sem gravação contínua. Uma foto só é guardada quando há alerta.</li>
+      <li><b>Durante a prova:</b> a câmera conta rostos e o microfone mede o volume no navegador, sem gravar áudio continuamente. Uma foto só é guardada quando há alerta.</li>
+      <li><b>Defesa técnica:</b> suas duas respostas serão gravadas em áudio por até 75 segundos cada e enviadas à OpenAI para transcrição. O áudio não é guardado no nosso banco; a transcrição é usada pela IA para avaliar suas respostas e é apagada automaticamente após 7 dias. A avaliação pode permanecer registrada com a entrega.</li>
       <li><b>Eventos:</b> sair da tela cheia, trocar de aba, perder o foco, colar texto, abrir a prova em outra aba, usar um segundo monitor e falar sem parar por 10 s ou mais são registrados e contam para um índice de integridade.</li>
       <li><b>Retenção:</b> {RETENTION_DAYS} dias; depois eventos e fotos são apagados automaticamente.</li>
       <li><b>Seus direitos:</b> decisões tomadas com apoio de IA podem ser contestadas e revistas por uma pessoa (LGPD, art. 20).</li>
     </ul>
     <ActionForm action={acceptConsent} submit="Aceitar e continuar">
       <input type="hidden" name="attemptId" value={attemptId} />
-      <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontWeight: 400 }}><input type="checkbox" name="aceite" required /> Li e aceito o uso dos meus dados para a integridade da prova.</label>
+      <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontWeight: 400 }}><input type="checkbox" name="aceite" required /> Li e aceito o uso dos meus dados para a prova e a defesa técnica.</label>
     </ActionForm>
   </section>);
 }

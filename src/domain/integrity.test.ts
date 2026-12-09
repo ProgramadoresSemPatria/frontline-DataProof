@@ -33,6 +33,7 @@ describe('consentimento e sessão de prova', () => {
   it('exige a versão atual do termo', () => {
     expect(hasConsent(undefined)).toBe(false);
     expect(hasConsent({ version: 'lgpd-antigo' })).toBe(false);
+    expect(hasConsent({ version: 'lgpd-2026-12-v2' })).toBe(false);
     expect(hasConsent({ version: CONSENT_VERSION })).toBe(true);
   });
   it('sessão viva só com batimento nos últimos 30 s', () => {

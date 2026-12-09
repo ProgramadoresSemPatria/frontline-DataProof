@@ -21,5 +21,5 @@ export default async function Defesa({ params }: PageProps<'/tentativas/[id]/def
     return <><Header /><main><p className="small"><Link href={`/tentativas/${id}`}>← Voltar à trilha</Link></p><h1>Defesa técnica</h1><p className="notice" role="status">{message}</p></main></>;
   }
   const progress = await defenseProgress(session, id);
-  return <><Header /><main><p className="small"><Link href={`/tentativas/${id}`}>← Voltar à trilha</Link></p><h1>Defesa da sua entrega</h1><DefenseRecorder attemptId={id} questions={questions.questions} initialProgress={progress} /></main></>;
+  return <><Header /><main><p className="small"><Link href={`/tentativas/${id}`}>← Voltar à trilha</Link></p><h1>Defesa da sua entrega</h1><DefenseRecorder attemptId={id} questions={questions.questions} initialProgress={progress} /><p className="small"><Link href={`/tentativas/${id}/resultado`}>Ver resultado e revisão humana</Link></p></main></>;
 }
