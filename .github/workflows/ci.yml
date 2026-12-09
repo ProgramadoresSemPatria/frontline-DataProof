@@ -10,7 +10,7 @@ permissions:
 
 env:
   MONGODB_URI: mongodb://127.0.0.1:27017
-  MONGODB_DB: dataproof_ci
+  MONGODB_DB: dataproof_e2e
 
 jobs:
   check:
