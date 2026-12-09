@@ -75,6 +75,8 @@ Plano detalhado em `docs/hackathon.md`. Prioridade sobre as demais tarefas duran
 | P42 | Similaridade entre envios da mesma trilha | média | teste: envios iguais geram alerta |
 | P43 | IA decide reprovar/anular com motivo e evidência; aluno contesta e uma pessoa revisa a contestação | alta | evals de falso positivo; E2E: anulação, aviso e contestação |
 
+P43 parcial: resultado, contestação e revisão humana implementados com E2E. A decisão automática permanece bloqueada até haver nota de qualidade técnica e política de aprovação definida.
+
 ## DataProof Exam — app próprio (decisão 0006)
 
 | # | Task | Prioridade | Prova |

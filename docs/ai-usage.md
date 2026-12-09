@@ -9,3 +9,4 @@ Registre usos relevantes de IA (ex.: PR majoritariamente gerado). Política em [
 | 2026-12 | OpenBot | Preparou a decisão assistida por IA com entrada auditável, validação e bloqueio enquanto faltam política de nota aprovada e revisão técnica | Testes unitários de prontidão/decisão e E2E do bloqueio; chamada real da IA pendente |
 | 2026-12 | OpenBot | Criou a rubrica da defesa, validação de trechos e chamada de avaliação com prompt versionado | `npm run check` passou (54 testes), E2E 13/13; avaliação real do modelo pendente |
 | 2026-12 | OpenBot Code-killer | Implementou envio limitado de áudio da defesa, transcrição pelo servidor e retomada de respostas já concluídas | `npm run check` e E2E da defesa; serviço de transcrição real depende de chave configurada |
+| 2026-12 | OpenBot Code-killer | Criou resultado, contestação e fila de revisão humana sem alterar a decisão original da IA | `npm run check`, E2E desktop/mobile do fluxo completo e conferência de prints |

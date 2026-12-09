@@ -22,6 +22,8 @@ export type VideoProgressDoc = { _id: ObjectId; attemptId: ObjectId; userId: Obj
 export type SubmissionDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; sizes: Record<string, number>; excerpts?: { file: string; text: string }[]; interviewQuestions?: InterviewQuestions; interviewPromptVersion?: string; defenseEvaluation?: DefenseEvaluation; qualityAssessment?: QualityAssessment; evaluation: Evaluation; evaluatorVersion: string; createdAt: Date };
 /** Registro auditável: decisões são imutáveis; uma por tentativa. */
 export type DecisionDoc = { _id: ObjectId; attemptId: ObjectId; submissionId: ObjectId; userId: ObjectId; decision: Decision; score: ScoreResult; signals: string[]; integrityIndex: number; createdAt: Date };
+/** Contestação única por decisão; a revisão não altera o registro da IA. */
+export type AppealDoc = { _id: ObjectId; decisionId: ObjectId; attemptId: ObjectId; userId: ObjectId; reason: string; createdAt: Date; review?: { outcome: Decision['outcome']; reason: string; reviewerId: ObjectId; reviewedAt: Date } };
 /** O áudio não é salvo. A transcrição expira em sete dias; o índice respondido permanece na entrega. */
 export type DefenseAnswerDoc = { _id: ObjectId; submissionId: ObjectId; attemptId: ObjectId; userId: ObjectId; questionIndex: 0 | 1; status: 'processing' | 'complete'; transcript?: string; createdAt: Date; expiresAt: Date };
 /** Evento de integridade; `at` é carimbado pelo servidor. */
@@ -49,6 +51,7 @@ export const col = {
   videoProgress: (d: Db) => d.collection<VideoProgressDoc>('videoProgress'),
   submissions: (d: Db) => d.collection<SubmissionDoc>('submissions'),
   decisions: (d: Db) => d.collection<DecisionDoc>('decisions'),
+  appeals: (d: Db) => d.collection<AppealDoc>('appeals'),
   defenseAnswers: (d: Db) => d.collection<DefenseAnswerDoc>('defenseAnswers'),
   integrityEvents: (d: Db) => d.collection<IntegrityEventDoc>('integrityEvents'),
   integrityPhotos: (d: Db) => d.collection<IntegrityPhotoDoc>('integrityPhotos'),
@@ -65,6 +68,7 @@ function ensureIndexes(d: Db) {
     await col.videoProgress(d).createIndex({ attemptId: 1, videoId: 1 }, { unique: true });
     await col.submissions(d).createIndex({ attemptId: 1, createdAt: -1 });
     await col.decisions(d).createIndex({ attemptId: 1 }, { unique: true });
+    await col.appeals(d).createIndex({ decisionId: 1 }, { unique: true });
     await col.defenseAnswers(d).createIndex({ attemptId: 1, questionIndex: 1 }, { unique: true });
     await col.defenseAnswers(d).createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
     await col.integrityEvents(d).createIndex({ attemptId: 1, at: 1 });
