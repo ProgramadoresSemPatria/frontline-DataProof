@@ -1,0 +1,64 @@
+name: Deploy Vercel (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Ambiente de destino na Vercel
+        required: true
+        default: preview
+        type: choice
+        options:
+          - preview
+          - production
+
+permissions:
+  contents: read
+
+env:
+  VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Validar secrets da Vercel
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "::error::Configure VERCEL_TOKEN, VERCEL_ORG_ID e VERCEL_PROJECT_ID nos secrets do repositório (veja docs/deploy-vercel.md)."
+            exit 1
+          fi
+
+      - name: Instalar Vercel CLI (versão fixa)
+        run: npm install --global vercel@68.9.0
+
+      - name: Baixar configuração e variáveis da Vercel
+        run: vercel pull --yes --environment=${{ inputs.environment }}
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Build local para Vercel
+        run: |
+          if [ "${{ inputs.environment }}" = "production" ]; then
+            vercel build --prod
+          else
+            vercel build
+          fi
+
+      - name: Publicar artefato pré-compilado
+        run: |
+          if [ "${{ inputs.environment }}" = "production" ]; then
+            vercel deploy --prebuilt --prod
+          else
+            vercel deploy --prebuilt
+          fi

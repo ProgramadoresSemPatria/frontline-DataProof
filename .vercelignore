@@ -1,0 +1,21 @@
+# Exclui artefatos locais, dados privados, testes e o app desktop do upload via Vercel CLI
+.git
+.github
+.next
+.private
+.vercel
+.env
+.env.*
+!.env.example
+challenges
+coverage
+dataproof-exam
+docker-compose.yml
+docs
+e2e
+evidence
+playwright-report
+playwright.config.ts
+test-results
+vitest.config.ts
+*.tsbuildinfo
