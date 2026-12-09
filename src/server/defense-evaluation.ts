@@ -2,7 +2,8 @@ import 'server-only';
 import { col, db } from './db';
 import { getOwnAttempt, PolicyError } from './learning';
 import type { Session } from './session';
-import { defenseQuoteOptions, parseDefenseEvaluation, type DefenseEvaluation } from '@/domain/defense-evaluation';
+import { defenseQuoteOptions, hasRecognizableSpeech, parseDefenseEvaluation, type DefenseEvaluation } from '@/domain/defense-evaluation';
+import { hasConsent } from '@/domain/integrity';
 
 export const DEFENSE_PROMPT_VERSION = 'rubrica-defesa-v1';
 
@@ -10,6 +11,7 @@ export const DEFENSE_PROMPT_VERSION = 'rubrica-defesa-v1';
 export async function evaluateDefense(session: Session, attemptId: string): Promise<DefenseEvaluation> {
   const attempt = await getOwnAttempt(session, attemptId);
   if (!attempt.userId.equals(session.userId)) throw new PolicyError('Só o aluno avalia a própria defesa.');
+  if (!hasConsent(attempt.consent)) throw new PolicyError('Aceite o termo atual antes da defesa.');
   const d = await db();
   const submissions = col.submissions(d);
   const submission = await submissions.find({ attemptId: attempt._id }).sort({ createdAt: -1 }).limit(1).next();
@@ -17,9 +19,14 @@ export async function evaluateDefense(session: Session, attemptId: string): Prom
     throw new PolicyError('Entrega e perguntas necessárias antes da avaliação.');
   }
   if (submission.defenseEvaluation) return submission.defenseEvaluation;
-  const answers = await col.defenseAnswers(d).find({ submissionId: submission._id, status: 'complete' }).toArray();
+  const answers = await col.defenseAnswers(d).find({ submissionId: submission._id, status: 'complete', expiresAt: { $gt: new Date() },
+    ...(attempt.defenseReopenedAt ? { createdAt: { $gte: attempt.defenseReopenedAt } } : {}) }).toArray();
   const transcripts = [0, 1].map(index => answers.find(answer => answer.questionIndex === index)?.transcript ?? '');
-  if (transcripts.some(text => !text.trim())) throw new PolicyError('Responda às duas perguntas antes da avaliação.');
+  if (transcripts.some(text => !text.trim())) {
+    if (attempt.defenseAnsweredIndices?.length === 2) throw new PolicyError('As transcrições expiraram antes da avaliação. Solicite revisão humana.');
+    throw new PolicyError('Responda às duas perguntas antes da avaliação.');
+  }
+  if (transcripts.some(text => !hasRecognizableSpeech(text))) throw new PolicyError('Uma transcrição não contém fala reconhecível. Solicite revisão humana.');
   const model = process.env.OPENAI_MODEL;
   const key = process.env.OPENAI_API_KEY;
   if (!model || !key) throw new Error('Modelo de defesa não configurado.');
@@ -29,6 +36,7 @@ export async function evaluateDefense(session: Session, attemptId: string): Prom
     answers: submission.interviewQuestions.questions.map((question, index) => ({ question, transcript: transcripts[index] })),
   };
   const allowedQuotes = defenseQuoteOptions(transcripts);
+  if (!allowedQuotes.length) throw new PolicyError('A transcrição não contém trechos para avaliação. Solicite revisão humana.');
   const response = await fetch('https://api.openai.com/v1/responses', {
     method: 'POST',
     headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },

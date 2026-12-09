@@ -13,7 +13,7 @@ import { RETENTION_DAYS, type IntegrityEventType } from '@/domain/integrity';
 export type Role = 'student' | 'admin';
 export type UserDoc = { _id: ObjectId; email: string; name: string; passwordHash: string; role: Role; createdAt: Date };
 /** `consent`: aceite LGPD versionado; `examSession`: sessão de prova atual (só uma por vez). */
-export type AttemptDoc = { _id: ObjectId; userId: ObjectId; trackId: TrackId; trackVersion: number; state: AttemptState; active: boolean; createdAt: Date; updatedAt: Date; consent?: { version: string; acceptedAt: Date }; examSession?: { id: string; seenAt: Date }; integrityQuota?: { events?: number; photos?: number }; defenseAnsweredIndices?: number[] };
+export type AttemptDoc = { _id: ObjectId; userId: ObjectId; trackId: TrackId; trackVersion: number; state: AttemptState; active: boolean; createdAt: Date; updatedAt: Date; consent?: { version: string; acceptedAt: Date }; examSession?: { id: string; seenAt: Date }; integrityQuota?: { events?: number; photos?: number }; defenseAnsweredIndices?: number[]; submissionReservation?: { id: ObjectId; expiresAt: Date }; defenseStartedAt?: Date; defenseReopenedAt?: Date };
 export type VideoDoc = { _id: ObjectId; trackId: TrackId; blockId: string; title: string; youtubeId: string; status: 'active' | 'unavailable'; addedBy: ObjectId; createdAt: Date };
 /** Marca autodeclarada: registra progresso, nunca pontos. */
 export type VideoProgressDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; videoId: ObjectId; watchedAt: Date };
@@ -23,7 +23,7 @@ export type SubmissionDoc = { _id: ObjectId; attemptId: ObjectId; userId: Object
 /** Registro auditável: decisões são imutáveis; uma por tentativa. */
 export type DecisionDoc = { _id: ObjectId; attemptId: ObjectId; submissionId: ObjectId; userId: ObjectId; decision: Decision; score: ScoreResult; signals: string[]; integrityIndex: number; createdAt: Date };
 /** Contestação única por decisão; a revisão não altera o registro da IA. */
-export type AppealDoc = { _id: ObjectId; decisionId: ObjectId; attemptId: ObjectId; userId: ObjectId; reason: string; createdAt: Date; review?: { outcome: Decision['outcome']; reason: string; reviewerId: ObjectId; reviewedAt: Date } };
+export type AppealDoc = { _id: ObjectId; decisionId: ObjectId; kind?: 'expired_defense'; attemptId: ObjectId; userId: ObjectId; reason: string; createdAt: Date; review?: { outcome: Decision['outcome'] | 'nova_defesa'; reason: string; reviewerId: ObjectId; reviewedAt: Date } };
 /** O áudio não é salvo. A transcrição expira em sete dias; o índice respondido permanece na entrega. */
 export type DefenseAnswerDoc = { _id: ObjectId; submissionId: ObjectId; attemptId: ObjectId; userId: ObjectId; questionIndex: 0 | 1; status: 'processing' | 'complete'; transcript?: string; createdAt: Date; expiresAt: Date };
 /** Evento de integridade; `at` é carimbado pelo servidor. */

@@ -2,9 +2,12 @@ import 'server-only';
 import { MongoServerError, ObjectId } from 'mongodb';
 import { z } from 'zod';
 import { MAX_AUDIO_BYTES } from '@/domain/defense-audio';
+import { hasRecognizableSpeech } from '@/domain/defense-evaluation';
+import { hasConsent } from '@/domain/integrity';
 import { col, db } from './db';
 import { getOwnAttempt, PolicyError } from './learning';
 import type { Session } from './session';
+import { audioDurationSeconds, MAX_ANSWER_SECONDS } from './audio-duration';
 
 export const TRANSCRIPT_RETENTION_DAYS = 7;
 
@@ -14,10 +17,15 @@ const responseSchema = z.object({ text: z.string().trim().min(1).max(20_000) });
 export async function defenseProgress(session: Session, attemptId: string) {
   const attempt = await getOwnAttempt(session, attemptId);
   if (!attempt.userId.equals(session.userId)) throw new PolicyError('Só o aluno responde à própria defesa.');
+  if (!hasConsent(attempt.consent)) throw new PolicyError('Aceite o termo atualizado antes da defesa.');
   const d = await db();
   const submission = await col.submissions(d).find({ attemptId: attempt._id }).sort({ createdAt: -1 }).limit(1).next();
   if (!submission?.interviewQuestions) throw new PolicyError('As perguntas ainda não foram geradas.');
-  const answers = await col.defenseAnswers(d).find({ attemptId: attempt._id, status: 'complete' }).toArray();
+  const answers = await col.defenseAnswers(d).find({ attemptId: attempt._id, status: 'complete', expiresAt: { $gt: new Date() },
+    ...(attempt.defenseReopenedAt ? { createdAt: { $gte: attempt.defenseReopenedAt } } : {}) }).toArray();
+  if (answers.some(answer => !attempt.defenseAnsweredIndices?.includes(answer.questionIndex))) {
+    await col.attempts(d).updateOne({ _id: attempt._id }, { $addToSet: { defenseAnsweredIndices: { $each: answers.map(answer => answer.questionIndex) } } });
+  }
   const completed = new Set([...(attempt.defenseAnsweredIndices ?? []), ...answers.map(x => x.questionIndex)]);
   return { completed: [...completed].sort(), transcripts: answers.map(x => ({ questionIndex: x.questionIndex, transcript: x.transcript ?? '' })) };
 }
@@ -27,19 +35,44 @@ export async function transcribeAnswer(session: Session, attemptId: string, ques
   if (!bytes.length || bytes.length > MAX_AUDIO_BYTES) throw new PolicyError('Áudio vazio ou grande demais.');
   const attempt = await getOwnAttempt(session, attemptId);
   if (!attempt.userId.equals(session.userId)) throw new PolicyError('Só o aluno responde à própria defesa.');
+  if (!hasConsent(attempt.consent)) throw new PolicyError('Aceite o termo atualizado antes da defesa.');
   const d = await db();
   const submissions = col.submissions(d);
   const submission = await submissions.find({ attemptId: attempt._id }).sort({ createdAt: -1 }).limit(1).next();
   if (!submission?.interviewQuestions?.questions[questionIndex]) throw new PolicyError('As perguntas ainda não foram geradas.');
   if (attempt.defenseAnsweredIndices?.includes(questionIndex)) throw new PolicyError('Esta pergunta já foi respondida.');
   const answers = col.defenseAnswers(d);
+  const saved = await answers.findOne({ attemptId: attempt._id, questionIndex, status: 'complete', expiresAt: { $gt: new Date() },
+    ...(attempt.defenseReopenedAt ? { createdAt: { $gte: attempt.defenseReopenedAt } } : {}) });
+  if (saved?.transcript) {
+    await col.attempts(d).updateOne({ _id: attempt._id }, { $addToSet: { defenseAnsweredIndices: questionIndex } });
+    return saved.transcript;
+  }
+  const duration = await audioDurationSeconds(bytes);
+  if (duration > MAX_ANSWER_SECONDS + 1) throw new PolicyError('A resposta ultrapassou 75 segundos. Solicite revisão humana.');
   const now = new Date();
   const claim = { _id: new ObjectId(), submissionId: submission._id, attemptId: attempt._id, userId: session.userId, questionIndex,
     status: 'processing' as const, createdAt: now, expiresAt: new Date(now.getTime() + TRANSCRIPT_RETENTION_DAYS * 86_400_000) };
   try {
-    await answers.insertOne(claim);
+    const prior = attempt.defenseReopenedAt && await answers.findOne({ attemptId: attempt._id, questionIndex, createdAt: { $lt: attempt.defenseReopenedAt } });
+    if (prior) {
+      const replacement = await answers.updateOne({ _id: prior._id, createdAt: { $lt: attempt.defenseReopenedAt } }, {
+        $set: { submissionId: claim.submissionId, userId: claim.userId, status: 'processing', createdAt: now, expiresAt: claim.expiresAt },
+        $unset: { transcript: '' },
+      });
+      if (!replacement.matchedCount) throw new PolicyError('Esta pergunta já está sendo processada ou foi respondida.');
+      claim._id = prior._id;
+    } else await answers.insertOne(claim);
   } catch (error) {
-    if (error instanceof MongoServerError && error.code === 11000) throw new PolicyError('Esta pergunta já está sendo processada ou foi respondida.');
+    if (error instanceof MongoServerError && error.code === 11000) {
+      const completed = await answers.findOne({ attemptId: attempt._id, questionIndex, status: 'complete', expiresAt: { $gt: new Date() },
+        ...(attempt.defenseReopenedAt ? { createdAt: { $gte: attempt.defenseReopenedAt } } : {}) });
+      if (completed?.transcript) {
+        await col.attempts(d).updateOne({ _id: attempt._id }, { $addToSet: { defenseAnsweredIndices: questionIndex } });
+        return completed.transcript;
+      }
+      throw new PolicyError('Esta pergunta já está sendo processada ou foi respondida.');
+    }
     throw error;
   }
   try {
@@ -54,6 +87,7 @@ export async function transcribeAnswer(session: Session, attemptId: string, ques
     });
     if (!response.ok) throw new Error(`Transcrição indisponível (${response.status}).`);
     const result = responseSchema.parse(await response.json());
+    if (!hasRecognizableSpeech(result.text)) throw new PolicyError('Nenhuma fala foi reconhecida. Grave a resposta novamente.');
     await answers.updateOne({ _id: claim._id, status: 'processing' }, { $set: { status: 'complete', transcript: result.text } });
     await col.attempts(d).updateOne({ _id: attempt._id }, { $addToSet: { defenseAnsweredIndices: questionIndex } });
     return result.text;

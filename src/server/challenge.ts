@@ -27,10 +27,6 @@ export async function submitOutputs(session: Session, attemptId: string, files: 
   if (!attempt.userId.equals(session.userId)) throw new PolicyError('Só o aluno envia a própria entrega.');
   if (attempt.state !== 'in_progress') throw new PolicyError('Esta tentativa não aceita novos envios.');
   const d = await db();
-  if (await col.submissions(d).findOne({ attemptId: attempt._id, interviewQuestions: { $exists: true } })) {
-    throw new PolicyError('A defesa já começou; a entrega está encerrada.');
-  }
-  if (await col.submissions(d).countDocuments({ attemptId: attempt._id }) >= MAX_SUBMISSIONS) throw new PolicyError(`Limite de ${MAX_SUBMISSIONS} envios atingido.`);
   const sizes: Record<string, number> = {};
   const read = async (k: string, f: File | null) => {
     if (!f || f.size === 0) return '';
@@ -49,7 +45,21 @@ export async function submitOutputs(session: Session, attemptId: string, files: 
     .flatMap(([file, text]) => text.split(/\r?\n/).filter(Boolean).slice(1, 4)
       .map(line => ({ file, text: line.slice(0, 240) })));
   const doc = { _id: new ObjectId(), attemptId: attempt._id, userId: session.userId, sizes, excerpts, evaluation, evaluatorVersion: EVALUATOR_VERSION, createdAt: new Date() };
-  await col.submissions(d).insertOne(doc);
+  // A reserva e o início da defesa disputam o mesmo documento: nenhum envio fica entre a escolha da entrega e as perguntas.
+  const reservation = { id: new ObjectId(), expiresAt: new Date(Date.now() + 120_000) };
+  const reserved = await col.attempts(d).updateOne({ _id: attempt._id, state: 'in_progress', defenseStartedAt: { $exists: false },
+    $or: [{ submissionReservation: { $exists: false } }, { 'submissionReservation.expiresAt': { $lte: new Date() } }] },
+    { $set: { submissionReservation: reservation } });
+  if (!reserved.matchedCount) throw new PolicyError('A defesa já começou ou outro envio está em andamento. Tente novamente.');
+  try {
+    if (await col.submissions(d).findOne({ attemptId: attempt._id, interviewQuestions: { $exists: true } })) {
+      throw new PolicyError('A defesa já começou; a entrega está encerrada.');
+    }
+    if (await col.submissions(d).countDocuments({ attemptId: attempt._id }) >= MAX_SUBMISSIONS) throw new PolicyError(`Limite de ${MAX_SUBMISSIONS} envios atingido.`);
+    await col.submissions(d).insertOne(doc);
+  } finally {
+    await col.attempts(d).updateOne({ _id: attempt._id, 'submissionReservation.id': reservation.id }, { $unset: { submissionReservation: '' } });
+  }
   return doc;
 }
 
