@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <Text>
     <Entry key="AboutWindow_LicenseInfo">
-        Această aplicație este supusă termenilor Mozilla Public License, versiunea 2.0. Safe Exam Browser utilizează următoarele cadre și biblioteci terțe:
+        Această aplicație este supusă termenilor Mozilla Public License, versiunea 2.0. DataProof Exam (based on Safe Exam Browser, ETH Zürich) utilizează următoarele cadre și biblioteci terțe:
     </Entry>
     <Entry key="AboutWindow_Title">
         Informații despre versiune și licență
@@ -184,10 +184,10 @@
         Aplicația „%%NAME%%” nu a fost găsită pe sistem! Căutați folderul care conține fișierul executabil „%%EXECUTABLE%%”.
     </Entry>
     <Entry key="LockScreen_ApplicationIntegrityMessage">
-        Utilizați o versiune neoficială a SEB! Asigurați-vă că utilizați o versiune oficială a Safe Exam Browser. Pentru a debloca SEB, introduceți parola corectă.
+        Utilizați o versiune neoficială a SEB! Asigurați-vă că utilizați o versiune oficială a DataProof Exam. Pentru a debloca SEB, introduceți parola corectă.
     </Entry>
     <Entry key="LockScreen_ApplicationSuspensionMessage">
-        Safe Exam Browser a fost suspendat! Pentru a debloca SEB, introduceți parola corectă.
+        DataProof Exam a fost suspendat! Pentru a debloca SEB, introduceți parola corectă.
     </Entry>
     <Entry key="LockScreen_ApplicationsAllowOption">
         Permite temporar aplicațiile aflate pe lista neagră. Aceasta se aplică doar instanțelor și sesiunii curente!
@@ -196,7 +196,7 @@
         Aplicațiile de pe lista neagră de mai jos au fost lansate și nu au putut fi închise automat! Pentru a debloca SEB, selectează una dintre opțiunile disponibile și introdu parola corectă de deblocare.
     </Entry>
     <Entry key="LockScreen_ApplicationsTerminateOption">
-        Închide Safe Exam Browser. AVERTISMENT: Nu există nicio modalitate de a salva datele sau de a efectua alte acțiuni, browserul va fi închis imediat!
+        Închide DataProof Exam. AVERTISMENT: Nu există nicio modalitate de a salva datele sau de a efectua alte acțiuni, browserul va fi închis imediat!
     </Entry>
     <Entry key="LockScreen_CursorContinueOption">
         Permite temporar configurarea cursorului. Aceasta se aplică doar sesiunii curente!
@@ -205,7 +205,7 @@
         A fost detectată o configurare interzisă a cursorului. Pentru a debloca SEB, selectează una dintre opțiunile disponibile și introdu parola corectă de deblocare.
     </Entry>
     <Entry key="LockScreen_CursorTerminateOption">
-        Închide Safe Exam Browser. AVERTISMENT: Nu există nicio modalitate de a salva datele sau de a efectua alte acțiuni, browserul va fi închis imediat!
+        Închide DataProof Exam. AVERTISMENT: Nu există nicio modalitate de a salva datele sau de a efectua alte acțiuni, browserul va fi închis imediat!
     </Entry>
     <Entry key="LockScreen_DisplayConfigurationContinueOption">
         Permite temporar configurarea afișajului. Aceasta se aplică doar sesiunii curente!
@@ -214,7 +214,7 @@
         A fost detectată o configurare interzisă a afișajului. Pentru a debloca SEB, selectează una dintre opțiunile disponibile și introdu parola corectă de deblocare.
     </Entry>
     <Entry key="LockScreen_DisplayConfigurationTerminateOption">
-        Închide Safe Exam Browser. AVERTISMENT: Nu există nicio modalitate de a salva datele sau de a efectua alte acțiuni, browserul va fi închis imediat!
+        Închide DataProof Exam. AVERTISMENT: Nu există nicio modalitate de a salva datele sau de a efectua alte acțiuni, browserul va fi închis imediat!
     </Entry>
     <Entry key="LockScreen_EaseOfAccessContinueOption">
         Permite temporar configurarea de accesibilitate. Aceasta se aplică doar sesiunii curente!
@@ -223,10 +223,10 @@
         A fost detectată o configurare de accesibilitate nepermisă pentru ecranul de securitate Windows. Pentru a debloca SEB, selectează una dintre opțiunile disponibile și introdu parola corectă de deblocare.
     </Entry>
     <Entry key="LockScreen_EaseOfAccessTerminateOption">
-        Închide Safe Exam Browser. AVERTISMENT: Nu există nicio modalitate de a salva datele sau de a efectua alte acțiuni, browserul va fi închis imediat!
+        Închide DataProof Exam. AVERTISMENT: Nu există nicio modalitate de a salva datele sau de a efectua alte acțiuni, browserul va fi închis imediat!
     </Entry>
     <Entry key="LockScreen_RuntimeIntegrityMessage">
-        Integritatea de funcționare a Safe Exam Browser a fost compromisă! Pentru a debloca SEB, introduceți parola corectă.
+        Integritatea de funcționare a DataProof Exam a fost compromisă! Pentru a debloca SEB, introduceți parola corectă.
     </Entry>
     <Entry key="LockScreen_SessionIntegrityMessage">
         Sesiunea anterioară cu configurația activă curentă sau URL-ul de pornire nu a fost încheiată corect! Introdu parola corectă pentru a debloca SEB.
@@ -238,7 +238,7 @@
         A fost detectată o stare nepermisă pentru tastele lipicioase. Pentru a debloca SEB, selectează una dintre opțiunile disponibile și introdu parola corectă de deblocare.
     </Entry>
     <Entry key="LockScreen_StickyKeysTerminateOption">
-        Închide Safe Exam Browser. AVERTISMENT: Nu există nicio modalitate de a salva datele sau de a efectua alte acțiuni, browserul va fi închis imediat!
+        Închide DataProof Exam. AVERTISMENT: Nu există nicio modalitate de a salva datele sau de a efectua alte acțiuni, browserul va fi închis imediat!
     </Entry>
     <Entry key="LockScreen_Title">
         SEB BLOCAT
@@ -247,13 +247,13 @@
         Deblochează
     </Entry>
     <Entry key="LockScreen_UserSessionContinueOption">
-        Deblochează Safe Exam Browser.
+        Deblochează DataProof Exam.
     </Entry>
     <Entry key="LockScreen_UserSessionMessage">
         Utilizatorul activ a fost schimbat sau computerul a fost blocat! Pentru a debloca SEB, selectează una dintre opțiunile disponibile și introdu parola corectă de deblocare.
     </Entry>
     <Entry key="LockScreen_UserSessionTerminateOption">
-        Închide Safe Exam Browser. AVERTISMENT: Nu există nicio modalitate de a salva datele sau de a efectua alte acțiuni, browserul va fi închis imediat!
+        Închide DataProof Exam. AVERTISMENT: Nu există nicio modalitate de a salva datele sau de a efectua alte acțiuni, browserul va fi închis imediat!
     </Entry>
     <Entry key="LockScreen_UserSwitchMessage">
         Utilizatorul activ s-a schimbat! Pentru a debloca SEB, vă rugăm să selectați una dintre opțiunile disponibile și să introduceți parola de deblocare corectă.

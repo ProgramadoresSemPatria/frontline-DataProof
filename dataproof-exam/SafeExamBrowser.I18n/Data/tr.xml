@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <Text>
     <Entry key="AboutWindow_LicenseInfo">
-        Bu uygulama, Mozilla Kamu Lisansı sürüm 2.0 şartlarına tabidir. Safe Exam Browser aşağıdaki çerçeveleri ve üçüncü taraf kütüphaneleri kullanır:
+        Bu uygulama, Mozilla Kamu Lisansı sürüm 2.0 şartlarına tabidir. DataProof Exam (based on Safe Exam Browser, ETH Zürich) aşağıdaki çerçeveleri ve üçüncü taraf kütüphaneleri kullanır:
     </Entry>
     <Entry key="AboutWindow_Title">
         Sürüm &amp; Lisans Bilgisi
@@ -184,10 +184,10 @@
         Sisteminizde "%%NAME%%" uygulaması bulunamadı! Lütfen ana çalıştırılabilir dosya "%%EXECUTABLE%%" içeren klasörü bulun.
     </Entry>
     <Entry key="LockScreen_ApplicationIntegrityMessage">
-        Resmi olmayan bir SEB sürümü kullanıyorsunuz! Lütfen resmi Safe Exam Browser kullanmaya dikkat edin. SEB'nin kilidini açmak için doğru kilit açma şifresini girin.
+        Resmi olmayan bir SEB sürümü kullanıyorsunuz! Lütfen resmi DataProof Exam kullanmaya dikkat edin. SEB'nin kilidini açmak için doğru kilit açma şifresini girin.
     </Entry>
     <Entry key="LockScreen_ApplicationSuspensionMessage">
-        Safe Exam Browser askıya alındı! SEB'nin kilidini açmak için lütfen doğru kilit açma şifresini girin.
+        DataProof Exam askıya alındı! SEB'nin kilidini açmak için lütfen doğru kilit açma şifresini girin.
     </Entry>
     <Entry key="LockScreen_ApplicationsAllowOption">
         Kara listedeki uygulamalara geçici olarak izin ver. Bu yalnızca mevcut çalışan örnekler ve oturum için geçerlidir!
@@ -196,7 +196,7 @@
         Aşağıda listelenen kara listedeki uygulamalar başlatıldı ve otomatik olarak sonlandırılamadı! SEB'nin kilidini açmak için lütfen mevcut seçeneklerden birini seçin ve doğru kilit açma şifresini girin.
     </Entry>
     <Entry key="LockScreen_ApplicationsTerminateOption">
-        Safe Exam Browser'ı sonlandır. UYARI: Veri kaydetme veya başka bir işlem yapma imkanı olmayacak, kapatma işlemi hemen başlatılacak!
+        DataProof Exam'ı sonlandır. UYARI: Veri kaydetme veya başka bir işlem yapma imkanı olmayacak, kapatma işlemi hemen başlatılacak!
     </Entry>
     <Entry key="LockScreen_CursorContinueOption">
         İmleç yapılandırmasına geçici olarak izin ver. Bu yalnızca mevcut oturum için geçerlidir!
@@ -205,7 +205,7 @@
         Yasaklanmış bir imleç yapılandırması tespit edildi. SEB'nin kilidini açmak için lütfen mevcut seçeneklerden birini seçin ve doğru kilit açma şifresini girin.
     </Entry>
     <Entry key="LockScreen_CursorTerminateOption">
-        Safe Exam Browser'ı sonlandır. UYARI: Veri kaydetme veya başka bir işlem yapma imkanı olmayacak, kapatma işlemi hemen başlatılacak!
+        DataProof Exam'ı sonlandır. UYARI: Veri kaydetme veya başka bir işlem yapma imkanı olmayacak, kapatma işlemi hemen başlatılacak!
     </Entry>
     <Entry key="LockScreen_DisplayConfigurationContinueOption">
         Ekran yapılandırmasına geçici olarak izin ver. Bu yalnızca mevcut oturum için geçerlidir!
@@ -214,7 +214,7 @@
         Yasaklanmış bir ekran yapılandırması tespit edildi. SEB'nin kilidini açmak için lütfen mevcut seçeneklerden birini seçin ve doğru kilit açma şifresini girin.
     </Entry>
     <Entry key="LockScreen_DisplayConfigurationTerminateOption">
-        Safe Exam Browser'ı sonlandır. UYARI: Veri kaydetme veya başka bir işlem yapma imkanı olmayacak, kapatma işlemi hemen başlatılacak!
+        DataProof Exam'ı sonlandır. UYARI: Veri kaydetme veya başka bir işlem yapma imkanı olmayacak, kapatma işlemi hemen başlatılacak!
     </Entry>
     <Entry key="LockScreen_EaseOfAccessContinueOption">
         Kolay erişim yapılandırmasına geçici olarak izin ver. Bu yalnızca mevcut oturum için geçerlidir!
@@ -223,10 +223,10 @@
         Windows Güvenlik Ekranı için yasaklanmış bir kolay erişim yapılandırması tespit edildi. SEB'nin kilidini açmak için lütfen mevcut seçeneklerden birini seçin ve doğru kilit açma şifresini girin.
     </Entry>
     <Entry key="LockScreen_EaseOfAccessTerminateOption">
-        Safe Exam Browser'ı sonlandır. UYARI: Veri kaydetme veya başka bir işlem yapma imkanı olmayacak, kapatma işlemi hemen başlatılacak!
+        DataProof Exam'ı sonlandır. UYARI: Veri kaydetme veya başka bir işlem yapma imkanı olmayacak, kapatma işlemi hemen başlatılacak!
     </Entry>
     <Entry key="LockScreen_RuntimeIntegrityMessage">
-        Safe Exam Browser'ın çalışma zamanı bütünlüğü ihlal edildi! SEB'nin kilidini açmak için lütfen doğru şifreyi girin.
+        DataProof Exam'ın çalışma zamanı bütünlüğü ihlal edildi! SEB'nin kilidini açmak için lütfen doğru şifreyi girin.
     </Entry>
     <Entry key="LockScreen_SessionIntegrityMessage">
         Mevcut yapılandırma veya başlangıç URL'si ile son oturum düzgün şekilde sonlandırılmadı! SEB'nin kilidini açmak için lütfen doğru şifreyi girin.
@@ -238,7 +238,7 @@
         Yasaklanmış bir yapışkan tuş durumu tespit edildi. SEB'nin kilidini açmak için lütfen mevcut seçeneklerden birini seçin ve doğru kilit açma şifresini girin.
     </Entry>
     <Entry key="LockScreen_StickyKeysTerminateOption">
-        Safe Exam Browser'ı sonlandır. UYARI: Veri kaydetme veya başka bir işlem yapma imkanı olmayacak, kapatma işlemi hemen başlatılacak!
+        DataProof Exam'ı sonlandır. UYARI: Veri kaydetme veya başka bir işlem yapma imkanı olmayacak, kapatma işlemi hemen başlatılacak!
     </Entry>
     <Entry key="LockScreen_Title">
         SEB KİLİTLİ
@@ -247,13 +247,13 @@
         Kilidi Aç
     </Entry>
     <Entry key="LockScreen_UserSessionContinueOption">
-        Safe Exam Browser'ın kilidini aç.
+        DataProof Exam'ın kilidini aç.
     </Entry>
     <Entry key="LockScreen_UserSessionMessage">
         Aktif kullanıcı değişti veya bilgisayar kilitlendi! SEB'nin kilidini açmak için lütfen mevcut seçeneklerden birini seçin ve doğru kilit açma şifresini girin.
     </Entry>
     <Entry key="LockScreen_UserSessionTerminateOption">
-        Safe Exam Browser'ı sonlandır. UYARI: Veri kaydetme veya başka bir işlem yapma imkanı olmayacak, kapatma işlemi hemen başlatılacak!
+        DataProof Exam'ı sonlandır. UYARI: Veri kaydetme veya başka bir işlem yapma imkanı olmayacak, kapatma işlemi hemen başlatılacak!
     </Entry>
     <Entry key="LockScreen_UserSwitchMessage">
         Aktif kullanıcı değişti! SEB'nin kilidini açmak için lütfen mevcut seçeneklerden birini seçin ve doğru kilit açma şifresini girin.

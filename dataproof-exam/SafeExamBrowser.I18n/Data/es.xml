@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <Text>
     <Entry key="AboutWindow_LicenseInfo">
-        Esta aplicación está sujeta a los términos de la Licencia Pública de Mozilla, versión 2.0. Safe Exam Browser utiliza los siguientes frameworks y bibliotecas de terceros:
+        Esta aplicación está sujeta a los términos de la Licencia Pública de Mozilla, versión 2.0. DataProof Exam (based on Safe Exam Browser, ETH Zürich) utiliza los siguientes frameworks y bibliotecas de terceros:
     </Entry>
     <Entry key="AboutWindow_Title">
         Versión &amp; información sobre la licencia
@@ -184,10 +184,10 @@
         No se ha encontrado la aplicación "%%NAME%%" en el sistema. Por favor, localice la carpeta que contiene el ejecutable principal "%%EXECUTABLE%%".
     </Entry>
     <Entry key="LockScreen_ApplicationIntegrityMessage">
-        Está utilizando una versión no oficial de SEB. Por favor, asegúrese de utilizar un Safe Exam Browser oficial. Para desbloquear SEB, introduzca la contraseña de desbloqueo correcta.
+        Está utilizando una versión no oficial de SEB. Por favor, asegúrese de utilizar un DataProof Exam oficial. Para desbloquear SEB, introduzca la contraseña de desbloqueo correcta.
     </Entry>
     <Entry key="LockScreen_ApplicationSuspensionMessage">
-        ¡Safe Exam Browser ha sido suspendido! Para desbloquear SEB, introduzca la contraseña de desbloqueo correcta.
+        ¡DataProof Exam ha sido suspendido! Para desbloquear SEB, introduzca la contraseña de desbloqueo correcta.
     </Entry>
     <Entry key="LockScreen_ApplicationsAllowOption">
         Permitir temporalmente las aplicaciones de la lista negra. Esto solo se aplica a las instancias y sesiones que se estén ejecutando en ese momento.
@@ -196,7 +196,7 @@
         Las aplicaciones de la lista negra que se indican a continuación se iniciaron y no pudieron cerrarse automáticamente. Para desbloquear SEB, seleccione una de las opciones disponibles e introduzca la contraseña de desbloqueo correcta.
     </Entry>
     <Entry key="LockScreen_ApplicationsTerminateOption">
-        Finalizar Safe Exam Browser. ADVERTENCIA: No habrá posibilidad de guardar datos o realizar ninguna otra acción, ¡el cierre se iniciará inmediatamente!
+        Finalizar DataProof Exam. ADVERTENCIA: No habrá posibilidad de guardar datos o realizar ninguna otra acción, ¡el cierre se iniciará inmediatamente!
     </Entry>
     <Entry key="LockScreen_CursorContinueOption">
         Permitir temporalmente la configuración del cursor. Esto sólo se aplica a la sesión que se está ejecutando en ese momento.
@@ -205,7 +205,7 @@
         Se ha detectado una configuración de cursor prohibida. Para desbloquear SEB, seleccione una de las opciones disponibles e introduzca la contraseña de desbloqueo correcta.
     </Entry>
     <Entry key="LockScreen_CursorTerminateOption">
-        Finalizar Safe Exam Browser. ADVERTENCIA: No habrá posibilidad de guardar datos o realizar ninguna otra acción, ¡el cierre se iniciará inmediatamente!
+        Finalizar DataProof Exam. ADVERTENCIA: No habrá posibilidad de guardar datos o realizar ninguna otra acción, ¡el cierre se iniciará inmediatamente!
     </Entry>
     <Entry key="LockScreen_DisplayConfigurationContinueOption">
         Permitir temporalmente la configuración de la pantalla. Esto sólo se aplica a la sesión que se está ejecutando en ese momento.
@@ -214,7 +214,7 @@
         Se ha detectado una configuración de pantalla prohibida. Para desbloquear SEB, seleccione una de las opciones disponibles e introduzca la contraseña de desbloqueo correcta.
     </Entry>
     <Entry key="LockScreen_DisplayConfigurationTerminateOption">
-        Finalizar Safe Exam Browser. ADVERTENCIA: No habrá posibilidad de guardar datos o realizar ninguna otra acción, ¡el cierre se iniciará inmediatamente!
+        Finalizar DataProof Exam. ADVERTENCIA: No habrá posibilidad de guardar datos o realizar ninguna otra acción, ¡el cierre se iniciará inmediatamente!
     </Entry>
     <Entry key="LockScreen_EaseOfAccessContinueOption">
         Permitir temporalmente la configuración de la facilidad de acceso. Esto sólo se aplica a la sesión que se está ejecutando en ese momento.
@@ -223,10 +223,10 @@
         Se ha detectado una configuración de facilidad de acceso prohibida para la Pantalla de Seguridad de Windows. Para desbloquear SEB, seleccione una de las opciones disponibles e introduzca la contraseña de desbloqueo correcta.
     </Entry>
     <Entry key="LockScreen_EaseOfAccessTerminateOption">
-        Finalizar Safe Exam Browser. ADVERTENCIA: No habrá posibilidad de guardar datos o realizar ninguna otra acción, ¡el cierre se iniciará inmediatamente!
+        Finalizar DataProof Exam. ADVERTENCIA: No habrá posibilidad de guardar datos o realizar ninguna otra acción, ¡el cierre se iniciará inmediatamente!
     </Entry>
     <Entry key="LockScreen_RuntimeIntegrityMessage">
-        ¡La integridad de ejecución de Safe Exam Browser se ha visto comprometida! Para desbloquear SEB, introduce la contraseña de desbloqueo correcta.
+        ¡La integridad de ejecución de DataProof Exam se ha visto comprometida! Para desbloquear SEB, introduce la contraseña de desbloqueo correcta.
     </Entry>
     <Entry key="LockScreen_SessionIntegrityMessage">
         La última sesión con la configuración activa o la URL de inicio no se ha cerrado correctamente. Por favor, introduzca la contraseña correcta para desbloquear SEB.
@@ -238,7 +238,7 @@
         Se ha detectado un estado prohibido de las teclas adhesivas. Para desbloquear SEB, seleccione una de las opciones disponibles e introduzca la contraseña de desbloqueo correcta.
     </Entry>
     <Entry key="LockScreen_StickyKeysTerminateOption">
-        Finalizar Safe Exam Browser. ADVERTENCIA: No habrá posibilidad de guardar datos o realizar ninguna otra acción, ¡el cierre se iniciará inmediatamente!
+        Finalizar DataProof Exam. ADVERTENCIA: No habrá posibilidad de guardar datos o realizar ninguna otra acción, ¡el cierre se iniciará inmediatamente!
     </Entry>
     <Entry key="LockScreen_Title">
         SEB BLOQUEADO
@@ -247,13 +247,13 @@
         Desbloquear
     </Entry>
     <Entry key="LockScreen_UserSessionContinueOption">
-        Desbloquear Safe Exam Browser.
+        Desbloquear DataProof Exam.
     </Entry>
     <Entry key="LockScreen_UserSessionMessage">
         ¡El usuario activo ha cambiado o el ordenador ha sido bloqueado! Para desbloquear SEB, seleccione una de las opciones disponibles e introduzca la contraseña de desbloqueo correcta.
     </Entry>
     <Entry key="LockScreen_UserSessionTerminateOption">
-        Finalizar Safe Exam Browser. ADVERTENCIA: No habrá posibilidad de guardar datos o realizar ninguna otra acción, ¡el cierre se iniciará inmediatamente!
+        Finalizar DataProof Exam. ADVERTENCIA: No habrá posibilidad de guardar datos o realizar ninguna otra acción, ¡el cierre se iniciará inmediatamente!
     </Entry>
     <Entry key="LockScreen_UserSwitchMessage">
         ¡El usuario activo ha cambiado! Para desbloquear SEB, seleccione una de las opciones disponibles e introduzca la contraseña de desbloqueo correcta.

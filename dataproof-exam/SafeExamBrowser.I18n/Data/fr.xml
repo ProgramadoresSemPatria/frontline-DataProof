@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <Text>
     <Entry key="AboutWindow_LicenseInfo">
-        Cette application est soumise aux termes de la licence publique Mozilla, version 2.0. Safe Exam Browser utilise les cadres et les bibliothèques tierces suivants:
+        Cette application est soumise aux termes de la licence publique Mozilla, version 2.0. DataProof Exam (based on Safe Exam Browser, ETH Zürich) utilise les cadres et les bibliothèques tierces suivants:
     </Entry>
     <Entry key="AboutWindow_Title">
         Version &amp; Information de licence
@@ -184,10 +184,10 @@
         L'application "%%NAME%%" n'a pas pu être trouvée sur le système! Veuillez localiser le dossier contenant l'exécutable principal "%%EXECUTABLE%%".
     </Entry>
     <Entry key="LockScreen_ApplicationIntegrityMessage">
-        Vous utilisez une version non officielle de SEB! Assurez-vous d'utiliser un Safe Exam Browser officiel. Afin de déverrouiller SEB, veuillez entrer le mot de passe de déverrouillage correct.
+        Vous utilisez une version non officielle de SEB! Assurez-vous d'utiliser un DataProof Exam officiel. Afin de déverrouiller SEB, veuillez entrer le mot de passe de déverrouillage correct.
     </Entry>
     <Entry key="LockScreen_ApplicationSuspensionMessage">
-        Safe Exam Browser a été suspendu! Afin de déverrouiller SEB, veuillez entrer le mot de passe de déverrouillage correct.
+        DataProof Exam a été suspendu! Afin de déverrouiller SEB, veuillez entrer le mot de passe de déverrouillage correct.
     </Entry>
     <Entry key="LockScreen_ApplicationsAllowOption">
         Autoriser temporairement les applications figurant sur la liste noire. Cela ne s'applique qu'aux instances et à la session en cours!
@@ -196,7 +196,7 @@
         Les applications sur liste noire énumérées ci-dessous ont été lancées et n’ont pas pu être automatiquement supprimées! Afin de débloquer SEB, veuillez sélectionner l'une des options disponibles et entrer le mot de passe de déblocage.
     </Entry>
     <Entry key="LockScreen_ApplicationsTerminateOption">
-        Terminer Safe Exam Browser. AVERTISSEMENT: Il n'y aura aucune possibilité de sauvegarder les données ou d'effectuer d'autres actions, la fermeture sera initiée immédiatement!
+        Terminer DataProof Exam. AVERTISSEMENT: Il n'y aura aucune possibilité de sauvegarder les données ou d'effectuer d'autres actions, la fermeture sera initiée immédiatement!
     </Entry>
     <Entry key="LockScreen_CursorContinueOption">
         Autoriser temporairement la configuration du curseur. Ceci s'applique uniquement à la session en cours!
@@ -205,7 +205,7 @@
         Une configuration interdite du curseur a été détectée. Pour déverrouiller SEB, veuillez sélectionner l'une des options disponibles et saisir le mot de passe de déverrouillage correct.
     </Entry>
     <Entry key="LockScreen_CursorTerminateOption">
-        Terminer Safe Exam Browser. AVERTISSEMENT: Il n'y aura aucune possibilité de sauvegarder les données ou d'effectuer d'autres actions, la fermeture sera initiée immédiatement!
+        Terminer DataProof Exam. AVERTISSEMENT: Il n'y aura aucune possibilité de sauvegarder les données ou d'effectuer d'autres actions, la fermeture sera initiée immédiatement!
     </Entry>
     <Entry key="LockScreen_DisplayConfigurationContinueOption">
         Autoriser temporairement la configuration de l'affichage. Ceci s'applique uniquement à la session en cours!
@@ -214,7 +214,7 @@
         Une configuration d'affichage interdite a été détectée. Pour déverrouiller SEB, veuillez sélectionner l'une des options disponibles et saisir le mot de passe de déverrouillage correct.
     </Entry>
     <Entry key="LockScreen_DisplayConfigurationTerminateOption">
-        Terminer Safe Exam Browser. AVERTISSEMENT: Il n'y aura aucune possibilité de sauvegarder les données ou d'effectuer d'autres actions, la fermeture sera initiée immédiatement!
+        Terminer DataProof Exam. AVERTISSEMENT: Il n'y aura aucune possibilité de sauvegarder les données ou d'effectuer d'autres actions, la fermeture sera initiée immédiatement!
     </Entry>
     <Entry key="LockScreen_EaseOfAccessContinueOption">
         Autoriser temporairement la configuration de la facilité d'accès. Ceci s'applique uniquement à la session en cours!
@@ -223,10 +223,10 @@
         Une configuration de facilité d'accès interdite pour l'écran de sécurité de Windows a été détectée. Afin de déverrouiller le SEB, veuillez sélectionner l'une des options disponibles et saisir le mot de passe de déverrouillage correct.
     </Entry>
     <Entry key="LockScreen_EaseOfAccessTerminateOption">
-        Terminer Safe Exam Browser. AVERTISSEMENT: Il n'y aura aucune possibilité de sauvegarder les données ou d'effectuer d'autres actions, la fermeture sera initiée immédiatement!
+        Terminer DataProof Exam. AVERTISSEMENT: Il n'y aura aucune possibilité de sauvegarder les données ou d'effectuer d'autres actions, la fermeture sera initiée immédiatement!
     </Entry>
     <Entry key="LockScreen_RuntimeIntegrityMessage">
-        L'intégrité d'exécution de Safe Exam Browser a été compromise ! Afin de déverrouiller SEB, veuillez entrer le mot de passe de déverrouillage correct.
+        L'intégrité d'exécution de DataProof Exam a été compromise ! Afin de déverrouiller SEB, veuillez entrer le mot de passe de déverrouillage correct.
     </Entry>
     <Entry key="LockScreen_SessionIntegrityMessage">
         La dernière session avec la configuration ou l'URL de démarrage actuellement active n'a pas été terminée correctement! Afin de déverrouiller SEB, veuillez entrer le mot de passe de déverrouillage correct.
@@ -238,7 +238,7 @@
         Un état d'interdiction des clés autocollantes a été détecté. Pour déverrouiller SEB, veuillez sélectionner l'une des options disponibles et saisir le mot de passe de déverrouillage correct.
     </Entry>
     <Entry key="LockScreen_StickyKeysTerminateOption">
-        Terminate Safe Exam Browser. WARNING: There will be no possibility to save data or perform any further actions, the shutdown will be initiated immediately!
+        Terminate DataProof Exam. WARNING: There will be no possibility to save data or perform any further actions, the shutdown will be initiated immediately!
     </Entry>
     <Entry key="LockScreen_Title">
         SEB VEROUILLE
@@ -247,13 +247,13 @@
         Dévérouiller
     </Entry>
     <Entry key="LockScreen_UserSessionContinueOption">
-        Dévérouiller Safe Exam Browser.
+        Dévérouiller DataProof Exam.
     </Entry>
     <Entry key="LockScreen_UserSessionMessage">
         L'utilisateur actif a changé ou l'ordinateur a été verrouillé! Afin de déverrouiller SEB, veuillez sélectionner une des options disponibles et entrer le mot de passe de déverrouillage.
     </Entry>
     <Entry key="LockScreen_UserSessionTerminateOption">
-        Terminer Safe Exam Browser. AVERTISSEMENT: Il n'y aura aucune possibilité de sauvegarder les données ou d'effectuer d'autres actions, la fermeture sera initiée immédiatement!
+        Terminer DataProof Exam. AVERTISSEMENT: Il n'y aura aucune possibilité de sauvegarder les données ou d'effectuer d'autres actions, la fermeture sera initiée immédiatement!
     </Entry>
     <Entry key="LockScreen_UserSwitchMessage">
         L'utilisateur actif a changé! Afin de déverrouiller SEB, veuillez sélectionner une des options disponibles et entrer le mot de passe de déverrouillage.

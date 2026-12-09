@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <Text>
     <Entry key="AboutWindow_LicenseInfo">
-        Deze toepassing valt onder de voorwaarden van de Mozilla Public License, versie 2.0. Safe Exam Browser maakt gebruik van de volgende frameworks en bibliotheken van derden:
+        Deze toepassing valt onder de voorwaarden van de Mozilla Public License, versie 2.0. DataProof Exam (based on Safe Exam Browser, ETH Zürich) maakt gebruik van de volgende frameworks en bibliotheken van derden:
     </Entry>
     <Entry key="AboutWindow_Title">
         Versie &amp; licentie informatie
@@ -199,10 +199,10 @@
         Toepassing "%%NAME%%" kon niet worden gevonden op het systeem! Zoek de map met het hoofdprogramma "%%EXECUTABLE%%".
     </Entry>
     <Entry key="LockScreen_ApplicationIntegrityMessage">
-        U gebruikt een onofficiële SEB versie! Zorg ervoor dat u een officiële Safe Exam Browser gebruikt. Om SEB te ontgrendelen, moet u het juiste ontgrendelwachtwoord invoeren.
+        U gebruikt een onofficiële SEB versie! Zorg ervoor dat u een officiële DataProof Exam gebruikt. Om SEB te ontgrendelen, moet u het juiste ontgrendelwachtwoord invoeren.
     </Entry>
     <Entry key="LockScreen_ApplicationSuspensionMessage">
-        Safe Exam Browser is onderbroken! Om SEB te ontgrendelen, moet u het juiste ontgrendelwachtwoord invoeren.
+        DataProof Exam is onderbroken! Om SEB te ontgrendelen, moet u het juiste ontgrendelwachtwoord invoeren.
     </Entry>
     <Entry key="LockScreen_ApplicationsAllowOption">
         Sta tijdelijk de applicaties toe die op de zwarte lijst staan. Dit geldt alleen voor de huidige instanties en sessie!
@@ -211,7 +211,7 @@
         De onderstaande applicaties op de zwarte lijst zijn gestart en konden niet automatisch worden afgesloten! Om SEB te ontgrendelen, selecteert u een van de beschikbare opties en voert u het juiste ontgrendelingswachtwoord in.
     </Entry>
     <Entry key="LockScreen_ApplicationsTerminateOption">
-        Beëindig de Safe Exam Browser. WAARSCHUWING: er is geen mogelijkheid om gegevens op te slaan of verdere acties uit te voeren, de browser wordt onmiddellijk afgesloten!
+        Beëindig de DataProof Exam. WAARSCHUWING: er is geen mogelijkheid om gegevens op te slaan of verdere acties uit te voeren, de browser wordt onmiddellijk afgesloten!
     </Entry>
     <Entry key="LockScreen_CursorContinueOption">
         Tijdelijk de cursorconfiguratie toestaan. Dit geldt alleen voor de huidige sessie!
@@ -220,7 +220,7 @@
         Er is een verboden cursorconfiguratie gedetecteerd. Om SEB te ontgrendelen, selecteert u een van de beschikbare opties en voert u het juiste ontgrendelwachtwoord in.
     </Entry>
     <Entry key="LockScreen_CursorTerminateOption">
-        Beëindig de Safe Exam Browser. WAARSCHUWING: er is geen mogelijkheid om gegevens op te slaan of verdere acties uit te voeren, de browser wordt onmiddellijk afgesloten!
+        Beëindig de DataProof Exam. WAARSCHUWING: er is geen mogelijkheid om gegevens op te slaan of verdere acties uit te voeren, de browser wordt onmiddellijk afgesloten!
     </Entry>
     <Entry key="LockScreen_DisplayConfigurationContinueOption">
         Tijdelijk de weergaveconfiguratie toestaan. Dit geldt alleen voor de huidige sessie!
@@ -229,7 +229,7 @@
         Er is een verboden weergaveconfiguratie gedetecteerd. Om SEB te ontgrendelen, selecteert u een van de beschikbare opties en voert u het juiste ontgrendelingswachtwoord in.
     </Entry>
     <Entry key="LockScreen_DisplayConfigurationTerminateOption">
-        Beëindig de Safe Exam Browser. WAARSCHUWING: er is geen mogelijkheid om gegevens op te slaan of verdere acties uit te voeren, de browser wordt onmiddellijk afgesloten!
+        Beëindig de DataProof Exam. WAARSCHUWING: er is geen mogelijkheid om gegevens op te slaan of verdere acties uit te voeren, de browser wordt onmiddellijk afgesloten!
     </Entry>
     <Entry key="LockScreen_EaseOfAccessContinueOption">
         Tijdelijk de eenvoudige toegangsconfiguratie toestaan. Dit geldt alleen voor de huidige sessie!
@@ -238,10 +238,10 @@
         Er is een verboden toegangsvriendelijke configuratie voor het Windows Beveiligingsscherm gedetecteerd. Om SEB te ontgrendelen, selecteert u een van de beschikbare opties en voert u het juiste ontgrendelwachtwoord in.
     </Entry>
     <Entry key="LockScreen_EaseOfAccessTerminateOption">
-        Beëindig de Safe Exam Browser. WAARSCHUWING: er is geen mogelijkheid om gegevens op te slaan of verdere acties uit te voeren, de browser wordt onmiddellijk afgesloten!
+        Beëindig de DataProof Exam. WAARSCHUWING: er is geen mogelijkheid om gegevens op te slaan of verdere acties uit te voeren, de browser wordt onmiddellijk afgesloten!
     </Entry>
     <Entry key="LockScreen_RuntimeIntegrityMessage">
-        De integriteit van Safe Exam Browser is aangetast! Om SEB te ontgrendelen, moet u het juiste ontgrendelwachtwoord invoeren.
+        De integriteit van DataProof Exam is aangetast! Om SEB te ontgrendelen, moet u het juiste ontgrendelwachtwoord invoeren.
     </Entry>
     <Entry key="LockScreen_SessionIntegrityMessage">
         De laatste sessie met de huidige actieve configuratie of start URL is niet goed afgesloten! Voer het juiste wachtwoord in om SEB te ontgrendelen.
@@ -253,7 +253,7 @@
         Er is een verboden toestand van de sticky keys gedetecteerd. Om SEB te ontgrendelen, selecteert u een van de beschikbare opties en voert u het juiste ontgrendelwachtwoord in.
     </Entry>
     <Entry key="LockScreen_StickyKeysTerminateOption">
-        Beëindig de Safe Exam Browser. WAARSCHUWING: er is geen mogelijkheid om gegevens op te slaan of verdere acties uit te voeren, de browser wordt onmiddellijk afgesloten!
+        Beëindig de DataProof Exam. WAARSCHUWING: er is geen mogelijkheid om gegevens op te slaan of verdere acties uit te voeren, de browser wordt onmiddellijk afgesloten!
     </Entry>
     <Entry key="LockScreen_Title">
         SEB VERGRENDELD
@@ -262,13 +262,13 @@
         Ontgrendelen
     </Entry>
     <Entry key="LockScreen_UserSessionContinueOption">
-        Ontgrendel Safe Exam Browser.
+        Ontgrendel DataProof Exam.
     </Entry>
     <Entry key="LockScreen_UserSessionMessage">
         De actieve gebruiker is gewijzigd of de computer is vergrendeld! Om SEB te ontgrendelen, selecteert u een van de beschikbare opties en voert u het juiste ontgrendelwachtwoord in.
     </Entry>
     <Entry key="LockScreen_UserSessionTerminateOption">
-        Beëindig de Safe Exam Browser. WAARSCHUWING: er is geen mogelijkheid om gegevens op te slaan of verdere acties uit te voeren, de browser wordt onmiddellijk afgesloten!
+        Beëindig de DataProof Exam. WAARSCHUWING: er is geen mogelijkheid om gegevens op te slaan of verdere acties uit te voeren, de browser wordt onmiddellijk afgesloten!
     </Entry>
     <Entry key="LockScreen_UserSwitchMessage">
         De actieve gebruiker is gewijzigd! Om SEB te ontgrendelen, selecteert u een van de beschikbare opties en voert u het juiste ontgrendelwachtwoord in.

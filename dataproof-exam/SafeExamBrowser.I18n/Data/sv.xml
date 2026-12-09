@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <Text>
     <Entry key="AboutWindow_LicenseInfo">
-        Denna applikation är föremål för villkoren i Mozilla Public License, version 2.0. Safe Exam Browser använder följande ramverk och tredjepartsbibliotek:
+        Denna applikation är föremål för villkoren i Mozilla Public License, version 2.0. DataProof Exam (based on Safe Exam Browser, ETH Zürich) använder följande ramverk och tredjepartsbibliotek:
     </Entry>
     <Entry key="AboutWindow_Title">
         Version &amp; licensinformation
@@ -184,10 +184,10 @@
         Applikationen "%%NAME%%" gick inte att hitta. Lokalisera mappen som innehåller programmets fil "%%EXECUTABLE%%".
     </Entry>
     <Entry key="LockScreen_ApplicationIntegrityMessage">
-        Du använder en icke officiell version av SEB. Säkerställ att du använder en officiell version av Safe Exam Browser. För att låsa upp SEB, ange rätt lösenord.
+        Du använder en icke officiell version av SEB. Säkerställ att du använder en officiell version av DataProof Exam. För att låsa upp SEB, ange rätt lösenord.
     </Entry>
     <Entry key="LockScreen_ApplicationSuspensionMessage">
-        Safe Exam Browser har pausats! Ange rätt lösenord för att låsa upp SEB.
+        DataProof Exam har pausats! Ange rätt lösenord för att låsa upp SEB.
     </Entry>
     <Entry key="LockScreen_ApplicationsAllowOption">
         Tillåt blockerade applikationer temporärt. Detta gäller endast på den nuvarande instansen och den pågående sessionen.
@@ -196,7 +196,7 @@
         De blockerade applikationerna som listas nedan startades, men gick inte att avsluta automatiskt. För att låsa upp SEB, välj ett av de tillgängliga alternativen och ange rätt lösenord.
     </Entry>
     <Entry key="LockScreen_ApplicationsTerminateOption">
-        Avsluta Safe Exam Browser. VARNING: Det kommer inte att finnas någon möjlighet att spara data eller utföra ytterligare åtgärder, avstängningen kommer att ske omedelbart!
+        Avsluta DataProof Exam. VARNING: Det kommer inte att finnas någon möjlighet att spara data eller utföra ytterligare åtgärder, avstängningen kommer att ske omedelbart!
     </Entry>
     <Entry key="LockScreen_CursorContinueOption">
         Tillåt konfiguration av pekaren temporärt. Detta gäller endast den pågende sessionen.
@@ -205,7 +205,7 @@
         En otillåten konfiguration av pekaren har upptäckts. För att låsa upp SEB, välj ett av de tillgängliga alternativen och ange rätt lösenord.
     </Entry>
     <Entry key="LockScreen_CursorTerminateOption">
-        Avsluta Safe Exam Browser. VARNING: Det kommer inte att finnas någon möjlighet att spara data eller utföra ytterligare åtgärder, avstängningen kommer att ske omedelbart!
+        Avsluta DataProof Exam. VARNING: Det kommer inte att finnas någon möjlighet att spara data eller utföra ytterligare åtgärder, avstängningen kommer att ske omedelbart!
     </Entry>
     <Entry key="LockScreen_DisplayConfigurationContinueOption">
         Tillåt konfiguration av bildskärm temporärt. Detta gäller endast den pågående sessionen.
@@ -214,7 +214,7 @@
         En otillåten bildskärmskonfiguration har upptäckts. För att låsa upp SEB, välj ett av de tillgängliga alternativen och ange rätt lösenord.
     </Entry>
     <Entry key="LockScreen_DisplayConfigurationTerminateOption">
-        Avsluta Safe Exam Browser. VARNING: Det kommer inte att finnas någon möjlighet att spara data eller utföra ytterligare åtgärder, avstängningen kommer att ske omedelbart!
+        Avsluta DataProof Exam. VARNING: Det kommer inte att finnas någon möjlighet att spara data eller utföra ytterligare åtgärder, avstängningen kommer att ske omedelbart!
     </Entry>
     <Entry key="LockScreen_EaseOfAccessContinueOption">
         Tillåt konfiguration av funktioner för tillgänglighet temporärt. Detta gäller endast den pågående sessionen.
@@ -223,10 +223,10 @@
         En otillåten konfiguration av hjälpmedel på Windows säkerhetsskärm har upptäckts. För att låsa upp SEB, välj ett av de tillgängliga alternativen och ange rätt lösenord.
     </Entry>
     <Entry key="LockScreen_EaseOfAccessTerminateOption">
-        Avsluta Safe Exam Browser. VARNING: Det kommer inte att finnas någon möjlighet att spara data eller utföra ytterligare åtgärder, avstängningen kommer att ske omedelbart!
+        Avsluta DataProof Exam. VARNING: Det kommer inte att finnas någon möjlighet att spara data eller utföra ytterligare åtgärder, avstängningen kommer att ske omedelbart!
     </Entry>
     <Entry key="LockScreen_RuntimeIntegrityMessage">
-        Safe Exam Browsers integritet under körning har äventyrats! Ange rätt lösenord för att låsa upp SEB.
+        DataProof Exams integritet under körning har äventyrats! Ange rätt lösenord för att låsa upp SEB.
     </Entry>
     <Entry key="LockScreen_SessionIntegrityMessage">
         Den senaste sessionen med den nu aktiva inställningen blev inte korrekt avslutad. Ange rätt lösenord för att låsa upp SEB.
@@ -238,7 +238,7 @@
         En otillåten inställning för tröga tangenter har upptäckts. För att låsa upp SEB, välj ett av de tillgängliga alternativen och ange rätt lösenord.
     </Entry>
     <Entry key="LockScreen_StickyKeysTerminateOption">
-        Avsluta Safe Exam Browser. VARNING: Det kommer inte att finnas någon möjlighet att spara data eller utföra ytterligare åtgärder, avstängningen kommer att ske omedelbart!
+        Avsluta DataProof Exam. VARNING: Det kommer inte att finnas någon möjlighet att spara data eller utföra ytterligare åtgärder, avstängningen kommer att ske omedelbart!
     </Entry>
     <Entry key="LockScreen_Title">
         SEB är låst
@@ -247,13 +247,13 @@
         Lås upp
     </Entry>
     <Entry key="LockScreen_UserSessionContinueOption">
-        Lås upp Safe Exam Browser.
+        Lås upp DataProof Exam.
     </Entry>
     <Entry key="LockScreen_UserSessionMessage">
         Den aktiva användaren är ändrad eller datorn är låst. För att låsa upp SEB, välj ett av de tillgängliga alternativen och ange rätt lösenord.
     </Entry>
     <Entry key="LockScreen_UserSessionTerminateOption">
-        Avsluta Safe Exam Browser. VARNING: Det kommer inte att finnas någon möjlighet att spara data eller utföra ytterligare åtgärder, avstängningen kommer att ske omedelbart!
+        Avsluta DataProof Exam. VARNING: Det kommer inte att finnas någon möjlighet att spara data eller utföra ytterligare åtgärder, avstängningen kommer att ske omedelbart!
     </Entry>
     <Entry key="LockScreen_UserSwitchMessage">
         Den aktiva användaren är ändrad eller datorn är låst. För att låsa upp SEB, välj ett av de tillgängliga alternativen och ange rätt lösenord.

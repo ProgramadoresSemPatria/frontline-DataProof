@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <Text>
     <Entry key="AboutWindow_LicenseInfo">
-        Questa applicazione è soggetta ai termini della Mozilla Public License, versione 2.0. Safe Exam Browser utilizza i seguenti framework e librerie di terze parti:
+        Questa applicazione è soggetta ai termini della Mozilla Public License, versione 2.0. DataProof Exam (based on Safe Exam Browser, ETH Zürich) utilizza i seguenti framework e librerie di terze parti:
     </Entry>
     <Entry key="AboutWindow_Title">
         Versione &amp; Informazioni sulla licenza
@@ -184,10 +184,10 @@
         L'applicazione "%%NAME%%" non è stata trovata nel sistema! Individua la cartella contenente l'eseguibile principale "%%EXECUTABLE%%".
     </Entry>
     <Entry key="LockScreen_ApplicationIntegrityMessage">
-        Stai usando una versione SEB non ufficiale! Assicurati di utilizzare un Safe Exam Browser ufficiale. Per sbloccare SEB, inserisci la password di sblocco corretta.
+        Stai usando una versione SEB non ufficiale! Assicurati di utilizzare un DataProof Exam ufficiale. Per sbloccare SEB, inserisci la password di sblocco corretta.
     </Entry>
     <Entry key="LockScreen_ApplicationSuspensionMessage">
-        Safe Exam Browser è stato sospeso! Per sbloccare SEB, inserisci la password di sblocco corretta.
+        DataProof Exam è stato sospeso! Per sbloccare SEB, inserisci la password di sblocco corretta.
     </Entry>
     <Entry key="LockScreen_ApplicationsAllowOption">
         Consenti temporaneamente le applicazioni nella lista nera. Ciò si applica solo alle istanze e alla sessione attualmente in esecuzione!
@@ -196,7 +196,7 @@
         Le applicazioni nella lista nera elencate di seguito sono state avviate e non è stato possibile terminare automaticamente! Per sbloccare SEB, seleziona una delle opzioni disponibili e inserisci la password di sblocco corretta.
     </Entry>
     <Entry key="LockScreen_ApplicationsTerminateOption">
-        Terminare Safe Exam Browser. ATTENZIONE: Non sarà possibile salvare i dati o eseguire ulteriori azioni, la chiusura verrà avviata immediatamente!
+        Terminare DataProof Exam. ATTENZIONE: Non sarà possibile salvare i dati o eseguire ulteriori azioni, la chiusura verrà avviata immediatamente!
     </Entry>
     <Entry key="LockScreen_CursorContinueOption">
         Consente temporaneamente la configurazione del cursore. Questo vale solo per la sessione in corso!
@@ -205,7 +205,7 @@
         È stata rilevata una configurazione del cursore non consentita. Per sbloccare SEB, seleziona una delle opzioni disponibili e inserisci la password di sblocco corretta.
     </Entry>
     <Entry key="LockScreen_CursorTerminateOption">
-        Terminare Safe Exam Browser. ATTENZIONE: Non sarà possibile salvare i dati o eseguire ulteriori azioni, la chiusura verrà avviata immediatamente!
+        Terminare DataProof Exam. ATTENZIONE: Non sarà possibile salvare i dati o eseguire ulteriori azioni, la chiusura verrà avviata immediatamente!
     </Entry>
     <Entry key="LockScreen_DisplayConfigurationContinueOption">
         Consenti temporaneamente la configurazione del display. Questo vale solo per la sessione attualmente in esecuzione!
@@ -214,7 +214,7 @@
         È stata rilevata una configurazione di visualizzazione vietata. Per sbloccare SEB, seleziona una delle opzioni disponibili e inserisci la password di sblocco corretta.
     </Entry>
     <Entry key="LockScreen_DisplayConfigurationTerminateOption">
-        Terminare Safe Exam Browser. ATTENZIONE: Non sarà possibile salvare i dati o eseguire ulteriori azioni, la chiusura verrà avviata immediatamente!
+        Terminare DataProof Exam. ATTENZIONE: Non sarà possibile salvare i dati o eseguire ulteriori azioni, la chiusura verrà avviata immediatamente!
     </Entry>
     <Entry key="LockScreen_EaseOfAccessContinueOption">
         Consente temporaneamente la configurazione della facilità di accesso. Questo vale solo per la sessione in corso!
@@ -223,10 +223,10 @@
         È stata rilevata una configurazione di facilità di accesso non consentita per la schermata di sicurezza di Windows. Per sbloccare SEB, seleziona una delle opzioni disponibili e inserisci la password di sblocco corretta.
     </Entry>
     <Entry key="LockScreen_EaseOfAccessTerminateOption">
-        Terminare Safe Exam Browser. ATTENZIONE: Non sarà possibile salvare i dati o eseguire ulteriori azioni, la chiusura verrà avviata immediatamente!
+        Terminare DataProof Exam. ATTENZIONE: Non sarà possibile salvare i dati o eseguire ulteriori azioni, la chiusura verrà avviata immediatamente!
     </Entry>
     <Entry key="LockScreen_RuntimeIntegrityMessage">
-        L'integrità di esecuzione di Safe Exam Browser è stata compromessa! Per sbloccare SEB, inserisci la password di sblocco corretta.
+        L'integrità di esecuzione di DataProof Exam è stata compromessa! Per sbloccare SEB, inserisci la password di sblocco corretta.
     </Entry>
     <Entry key="LockScreen_SessionIntegrityMessage">
         L'ultima sessione con la configurazione o l'URL di avvio attualmente attiva non è stata terminata correttamente! Per sbloccare SEB, inserisci la password di sblocco corretta.
@@ -238,7 +238,7 @@
         È stato rilevato uno stato non consentito dei tasti adesivi. Per sbloccare SEB, selezionare una delle opzioni disponibili e inserire la password di sblocco corretta.
     </Entry>
     <Entry key="LockScreen_StickyKeysTerminateOption">
-        Terminare Safe Exam Browser. ATTENZIONE: Non sarà possibile salvare i dati o eseguire ulteriori azioni, la chiusura verrà avviata immediatamente!
+        Terminare DataProof Exam. ATTENZIONE: Non sarà possibile salvare i dati o eseguire ulteriori azioni, la chiusura verrà avviata immediatamente!
     </Entry>
     <Entry key="LockScreen_Title">
         SEB BLOCCATO
@@ -247,13 +247,13 @@
         Sbloccare
     </Entry>
     <Entry key="LockScreen_UserSessionContinueOption">
-        Sbloccare Safe Exam Browser.
+        Sbloccare DataProof Exam.
     </Entry>
     <Entry key="LockScreen_UserSessionMessage">
         L'utente attivo è cambiato o il computer è stato bloccato! Per sbloccare SEB, seleziona una delle opzioni disponibili e inserisci la password di sblocco corretta.
     </Entry>
     <Entry key="LockScreen_UserSessionTerminateOption">
-        Terminare Safe Exam Browser. ATTENZIONE: Non sarà possibile salvare i dati o eseguire ulteriori azioni, la chiusura verrà avviata immediatamente!
+        Terminare DataProof Exam. ATTENZIONE: Non sarà possibile salvare i dati o eseguire ulteriori azioni, la chiusura verrà avviata immediatamente!
     </Entry>
     <Entry key="LockScreen_UserSwitchMessage">
         L'utente attivo è cambiato! Per sbloccare SEB, seleziona una delle opzioni disponibili e inserisci la password di sblocco corretta.

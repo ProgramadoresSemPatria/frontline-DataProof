@@ -28,6 +28,11 @@
             <TextBlock x:Name="MainText" Margin="10" TextWrapping="Wrap">
                 <LineBreak />
                 <LineBreak />
+                <Bold><Underline>Safe Exam Browser</Underline></Bold>
+                <LineBreak />
+                Copyright © 2026 ETH Zürich, IT Services. Licensed under the Mozilla Public License, version 2.0 (MPL 2.0).
+                <LineBreak />
+                <LineBreak />
                 <Bold><Underline>.NET Framework</Underline></Bold>
                 <LineBreak />
                 Copyright © 2002-2026 Microsoft. All rights reserved.

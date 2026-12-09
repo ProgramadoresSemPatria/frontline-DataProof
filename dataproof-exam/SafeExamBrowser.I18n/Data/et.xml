@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <Text>
     <Entry key="AboutWindow_LicenseInfo">
-        Selle rakenduse puhul kohaldatakse Mozilla avaliku litsentsi versiooni 2.0 tingimusi. Safe Exam Browser kasutab järgmisi raamistikke ja kolmandate osapoolte teeke:
+        Selle rakenduse puhul kohaldatakse Mozilla avaliku litsentsi versiooni 2.0 tingimusi. DataProof Exam (based on Safe Exam Browser, ETH Zürich) kasutab järgmisi raamistikke ja kolmandate osapoolte teeke:
     </Entry>
     <Entry key="AboutWindow_Title">
         Versioon &amp; litsentsi teave
@@ -184,10 +184,10 @@
         Rakendust "%%NAME%%" ei leitud süsteemist. Palun otsi üles kaust, mis sisaldab käivitatavat faili "%%EXECUTABLE%%".
     </Entry>
     <Entry key="LockScreen_ApplicationIntegrityMessage">
-        Kasutate SEB mitteametlikku versiooni! Kasutage kindlasti ametlikku Safe Exam Browser'it. SEB avamiseks sisestage õige avamisparool.
+        Kasutate SEB mitteametlikku versiooni! Kasutage kindlasti ametlikku DataProof Exam'it. SEB avamiseks sisestage õige avamisparool.
     </Entry>
     <Entry key="LockScreen_ApplicationSuspensionMessage">
-        Safe Exam Browser on peatatud! SEB avamiseks sisestage õige avamisparool.
+        DataProof Exam on peatatud! SEB avamiseks sisestage õige avamisparool.
     </Entry>
     <Entry key="LockScreen_ApplicationsAllowOption">
         Lubage ajutiselt musta nimekirja kantud rakendused. See kehtib ainult hetkel töös olevate juhtude ja seansi kohta!
@@ -196,7 +196,7 @@
         Allpool loetletud musta nimekirja rakendusi alustati ja neid ei saanud automaatselt lõpetada! SEB avamiseks vali üks saadaolevatest valikutest ja sisesta õige parooli avamine.
     </Entry>
     <Entry key="LockScreen_ApplicationsTerminateOption">
-        Sulge Safe Exam Browser. HOIATUS: andmete salvestamise ega edasiste toimingute tegemise võimalust ei ole, sulgemine käivitatakse kohe!
+        Sulge DataProof Exam. HOIATUS: andmete salvestamise ega edasiste toimingute tegemise võimalust ei ole, sulgemine käivitatakse kohe!
     </Entry>
     <Entry key="LockScreen_CursorContinueOption">
         Luba ajutiselt kursori seadistus. See kehtib ainult käimasoleva seansi kohta!
@@ -205,7 +205,7 @@
         Tuvastati keelatud kursoriseadistus. SEB'i avamiseks vali üks saadaolevatest valikutest ja sisesta õige avamisparool.
     </Entry>
     <Entry key="LockScreen_CursorTerminateOption">
-        Sulge Safe Exam Browser. HOIATUS: andmete salvestamise ega edasiste toimingute tegemise võimalust ei ole, sulgemine käivitatakse kohe!
+        Sulge DataProof Exam. HOIATUS: andmete salvestamise ega edasiste toimingute tegemise võimalust ei ole, sulgemine käivitatakse kohe!
     </Entry>
     <Entry key="LockScreen_DisplayConfigurationContinueOption">
         Luba ajutiselt ekraaniseadistus. See kehtib ainult käimasoleva seansi kohta!
@@ -214,7 +214,7 @@
         Tuvastati keelatud ekraaniseadistust. SEB'i avamiseks vali üks saadaolevatest valikutest ja sisesta õige avamisparool.
     </Entry>
     <Entry key="LockScreen_DisplayConfigurationTerminateOption">
-        Sulge Safe Exam Browser. HOIATUS: andmete salvestamise ega edasiste toimingute tegemise võimalust ei ole, sulgemine käivitatakse kohe!
+        Sulge DataProof Exam. HOIATUS: andmete salvestamise ega edasiste toimingute tegemise võimalust ei ole, sulgemine käivitatakse kohe!
     </Entry>
     <Entry key="LockScreen_EaseOfAccessContinueOption">
         Lubada ajutiselt hõlbustusseadistuse kasutamine. See kehtib ainult käimasoleva seansi kohta!
@@ -223,10 +223,10 @@
         Tuvastati Windowsi hõlbustusseadistuse kasutamine. Palun sisesta SEB'i avamiseks õige parool.
     </Entry>
     <Entry key="LockScreen_EaseOfAccessTerminateOption">
-        Sulge Safe Exam Browser. HOIATUS: andmete salvestamise ega edasiste toimingute tegemise võimalust ei ole, sulgemine käivitatakse kohe!
+        Sulge DataProof Exam. HOIATUS: andmete salvestamise ega edasiste toimingute tegemise võimalust ei ole, sulgemine käivitatakse kohe!
     </Entry>
     <Entry key="LockScreen_RuntimeIntegrityMessage">
-        Safe Exam Browser’i töökindlus on ohustatud! SEB-i lukustuse tühistamiseks sisestage palun õige parool.
+        DataProof Exam’i töökindlus on ohustatud! SEB-i lukustuse tühistamiseks sisestage palun õige parool.
     </Entry>
     <Entry key="LockScreen_SessionIntegrityMessage">
         Viimast seanssi hetkel aktiivse seadistuse või algus-URL-iga ei suletud korrektselt! Palun sisestage SEB'i avamiseks õige parool.
@@ -238,7 +238,7 @@
         Avastati kleepuvate võtmete keelatud olek. SEB avamiseks valige üks olemasolevatest võimalustest ja sisestage õige avamisparool.
     </Entry>
     <Entry key="LockScreen_StickyKeysTerminateOption">
-        Sulge Safe Exam Browser. HOIATUS: andmete salvestamise ega edasiste toimingute tegemise võimalust ei ole, sulgemine käivitatakse kohe!
+        Sulge DataProof Exam. HOIATUS: andmete salvestamise ega edasiste toimingute tegemise võimalust ei ole, sulgemine käivitatakse kohe!
     </Entry>
     <Entry key="LockScreen_Title">
         SEB ON LUKUSTATUD
@@ -247,13 +247,13 @@
         Tee lukust lahti
     </Entry>
     <Entry key="LockScreen_UserSessionContinueOption">
-        Lukusta Safe Exam Browser lahti.
+        Lukusta DataProof Exam lahti.
     </Entry>
     <Entry key="LockScreen_UserSessionMessage">
         Aktiivne kasutaja on muutunud või arvuti on lukustatud! SEB avamiseks valige üks saadaolevatest valikutest ja sisestage õige avamisparool.
     </Entry>
     <Entry key="LockScreen_UserSessionTerminateOption">
-        Sulge Safe Exam Browser. HOIATUS: andmete salvestamise ega edasiste toimingute tegemise võimalust ei ole, sulgemine käivitatakse kohe!
+        Sulge DataProof Exam. HOIATUS: andmete salvestamise ega edasiste toimingute tegemise võimalust ei ole, sulgemine käivitatakse kohe!
     </Entry>
     <Entry key="LockScreen_UserSwitchMessage">
         Aktiivne kasutaja on muutunud! SEB avamiseks valige üks olemasolevatest võimalustest ja sisestage õige avamisparool.

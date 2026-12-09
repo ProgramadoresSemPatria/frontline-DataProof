@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <Text>
     <Entry key="AboutWindow_LicenseInfo">
-        Aplikasi ini tunduk pada ketentuan Lisensi Publik Mozilla, versi 2.0. Safe Exam Browser menggunakan kerangka kerja dan pustaka pihak ketiga berikut ini:
+        Aplikasi ini tunduk pada ketentuan Lisensi Publik Mozilla, versi 2.0. DataProof Exam (based on Safe Exam Browser, ETH Zürich) menggunakan kerangka kerja dan pustaka pihak ketiga berikut ini:
     </Entry>
     <Entry key="AboutWindow_Title">
         Versi &amp; Informasi Lisensi
@@ -184,10 +184,10 @@
         Aplikasi "%%NAME%%" tidak dapat ditemukan di sistem! Silakan cari folder yang berisi eksekusi utama "%%EXECUTABLE%%".
     </Entry>
     <Entry key="LockScreen_ApplicationIntegrityMessage">
-        Anda menggunakan versi SEB yang tidak resmi! Pastikan Anda menggunakan Safe Exam Browser yang resmi. Untuk membuka kunci SEB, masukkan kata sandi pembuka kunci yang benar.
+        Anda menggunakan versi SEB yang tidak resmi! Pastikan Anda menggunakan DataProof Exam yang resmi. Untuk membuka kunci SEB, masukkan kata sandi pembuka kunci yang benar.
     </Entry>
     <Entry key="LockScreen_ApplicationSuspensionMessage">
-        Safe Exam Browser telah ditangguhkan! Untuk membuka kunci SEB, silakan masukkan kata sandi pembuka kunci yang benar.
+        DataProof Exam telah ditangguhkan! Untuk membuka kunci SEB, silakan masukkan kata sandi pembuka kunci yang benar.
     </Entry>
     <Entry key="LockScreen_ApplicationsAllowOption">
         Izinkan aplikasi yang masuk daftar hitam untuk sementara waktu. Ini hanya berlaku untuk instance dan sesi yang sedang berjalan!
@@ -196,7 +196,7 @@
         Aplikasi yang masuk daftar hitam yang tercantum di bawah ini telah dimulai dan tidak dapat dihentikan secara otomatis! Untuk membuka kunci SEB, pilih salah satu opsi yang tersedia dan masukkan kata sandi pembuka kunci yang benar.
     </Entry>
     <Entry key="LockScreen_ApplicationsTerminateOption">
-        Menghentikan Safe Exam Browser. PERINGATAN: Tidak akan ada kemungkinan untuk menyimpan data atau melakukan tindakan lebih lanjut, penghentian akan segera dilakukan!
+        Menghentikan DataProof Exam. PERINGATAN: Tidak akan ada kemungkinan untuk menyimpan data atau melakukan tindakan lebih lanjut, penghentian akan segera dilakukan!
     </Entry>
     <Entry key="LockScreen_CursorContinueOption">
         Izinkan konfigurasi kursor untuk sementara waktu. Ini hanya berlaku untuk sesi yang sedang berjalan!
@@ -205,7 +205,7 @@
         Konfigurasi kursor yang dilarang telah terdeteksi. Untuk membuka kunci SEB, pilih salah satu opsi yang tersedia dan masukkan kata sandi buka kunci yang benar.
     </Entry>
     <Entry key="LockScreen_CursorTerminateOption">
-        Menghentikan Safe Exam Browser. PERINGATAN: Tidak akan ada kemungkinan untuk menyimpan data atau melakukan tindakan lebih lanjut, penghentian akan segera dilakukan!
+        Menghentikan DataProof Exam. PERINGATAN: Tidak akan ada kemungkinan untuk menyimpan data atau melakukan tindakan lebih lanjut, penghentian akan segera dilakukan!
     </Entry>
     <Entry key="LockScreen_DisplayConfigurationContinueOption">
         Izinkan konfigurasi tampilan untuk sementara waktu. Ini hanya berlaku untuk sesi yang sedang berjalan!
@@ -214,7 +214,7 @@
         Konfigurasi tampilan yang dilarang telah terdeteksi. Untuk membuka kunci SEB, pilih salah satu opsi yang tersedia dan masukkan kata sandi pembuka kunci yang benar.
     </Entry>
     <Entry key="LockScreen_DisplayConfigurationTerminateOption">
-        Menghentikan Safe Exam Browser. PERINGATAN: Tidak akan ada kemungkinan untuk menyimpan data atau melakukan tindakan lebih lanjut, penghentian akan segera dilakukan!
+        Menghentikan DataProof Exam. PERINGATAN: Tidak akan ada kemungkinan untuk menyimpan data atau melakukan tindakan lebih lanjut, penghentian akan segera dilakukan!
     </Entry>
     <Entry key="LockScreen_EaseOfAccessContinueOption">
         Izinkan konfigurasi kemudahan akses untuk sementara waktu. Ini hanya berlaku untuk sesi yang sedang berjalan!
@@ -223,10 +223,10 @@
         Konfigurasi kemudahan akses yang dilarang untuk Layar Keamanan Windows telah terdeteksi. Untuk membuka kunci SEB, pilih salah satu opsi yang tersedia dan masukkan kata sandi pembuka kunci yang benar.
     </Entry>
     <Entry key="LockScreen_EaseOfAccessTerminateOption">
-        Menghentikan Safe Exam Browser. PERINGATAN: Tidak akan ada kemungkinan untuk menyimpan data atau melakukan tindakan lebih lanjut, penghentian akan segera dilakukan!
+        Menghentikan DataProof Exam. PERINGATAN: Tidak akan ada kemungkinan untuk menyimpan data atau melakukan tindakan lebih lanjut, penghentian akan segera dilakukan!
     </Entry>
     <Entry key="LockScreen_RuntimeIntegrityMessage">
-        Keamanan Safe Exam Browser telah terganggu! Untuk membuka kunci SEB, silakan masukkan kata sandi pembuka kunci yang benar.
+        Keamanan DataProof Exam telah terganggu! Untuk membuka kunci SEB, silakan masukkan kata sandi pembuka kunci yang benar.
     </Entry>
     <Entry key="LockScreen_SessionIntegrityMessage">
         Sesi terakhir dengan konfigurasi yang sedang aktif atau URL awal tidak diakhiri dengan benar! Silakan masukkan kata sandi yang benar untuk membuka kunci SEB.
@@ -238,7 +238,7 @@
         Kondisi kunci tempel yang dilarang telah terdeteksi. Untuk membuka kunci SEB, pilih salah satu opsi yang tersedia dan masukkan kata sandi buka kunci yang benar.
     </Entry>
     <Entry key="LockScreen_StickyKeysTerminateOption">
-        Menghentikan Safe Exam Browser. PERINGATAN: Tidak akan ada kemungkinan untuk menyimpan data atau melakukan tindakan lebih lanjut, penghentian akan segera dilakukan!
+        Menghentikan DataProof Exam. PERINGATAN: Tidak akan ada kemungkinan untuk menyimpan data atau melakukan tindakan lebih lanjut, penghentian akan segera dilakukan!
     </Entry>
     <Entry key="LockScreen_Title">
         SEB TERKUNCI
@@ -247,13 +247,13 @@
         Buka Kunci
     </Entry>
     <Entry key="LockScreen_UserSessionContinueOption">
-        Buka Kunci Safe Exam Browser.
+        Buka Kunci DataProof Exam.
     </Entry>
     <Entry key="LockScreen_UserSessionMessage">
         Pengguna aktif telah berganti atau komputer terkunci! Untuk membuka kunci SEB, pilih salah satu opsi yang tersedia dan masukkan kata sandi pembuka kunci yang benar.
     </Entry>
     <Entry key="LockScreen_UserSessionTerminateOption">
-        Menghentikan Safe Exam Browser. PERINGATAN: Tidak akan ada kemungkinan untuk menyimpan data atau melakukan tindakan lebih lanjut, penghentian akan segera dilakukan!
+        Menghentikan DataProof Exam. PERINGATAN: Tidak akan ada kemungkinan untuk menyimpan data atau melakukan tindakan lebih lanjut, penghentian akan segera dilakukan!
     </Entry>
     <Entry key="LockScreen_UserSwitchMessage">
         Pengguna aktif telah berubah! Untuk membuka kunci SEB, pilih salah satu opsi yang tersedia dan masukkan kata sandi buka kunci yang benar.

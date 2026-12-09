@@ -85,6 +85,8 @@ Plano detalhado em `docs/hackathon.md`. Prioridade sobre as demais tarefas duran
 | P47 | Telemetria/batimento e impressão digital do equipamento | média | eventos no registro da tentativa; mesma máquina em 2 contas gera alerta |
 | P48 | Assinatura, instalador, atualização automática e guia do aluno | alta | instalação limpa sem aviso de app não confiável no Windows e no macOS |
 
+Progresso P44 / H9 (E2 — Dia 2): `em andamento` — fork Windows importado em `dataproof-exam/` com rebranding DataProof Exam (ícones `.ico`, `SplashScreen.png`, `Logo.png`, `AssemblyInfo.cs`, janelas WPF Desktop/Mobile, 14 idiomas I18n, `SEBUIStrings*.resx`, instalador WiX e créditos MPL 2.0 / ETH Zürich preservados); pendentes build x64, testes unitários `.NET` e prints do app em execução.
+
 ## Decisões abertas (bloqueiam P01)
 
 1. Confirmar uso permitido de IA no desafio, com declaração e defesa.
