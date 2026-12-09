@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
+import { actAsSeb } from './seb';
 
 const shot = (page: Page, name: string) => page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-${name}.png`, fullPage: true });
 const uniq = () => randomBytes(4).toString('hex');
@@ -16,12 +17,14 @@ async function signUp(page: Page, name: string) {
 const eventTypes = async (page: Page, url: string) => Object.keys((await (await page.request.get(url)).json()).counts);
 
 test('modo prova: consentimento, tela cheia, pausa, colar e sessão única', async ({ page }) => {
+  await actAsSeb(page);
   await signUp(page, 'Aluna');
   await page.locator('[data-track="data-engineer"]').getByRole('button', { name: 'Iniciar tentativa' }).click();
   await expect(page).toHaveURL(/\/tentativas\/[a-f0-9]{24}$/);
   const desafio = `${new URL(page.url()).pathname}/desafio`;
   const eventsUrl = `${new URL(page.url()).pathname}/eventos`;
-  await page.goto(desafio);
+  await page.goto(`${new URL(page.url()).pathname}/instrucoes`);
+  await page.getByRole('link', { name: 'Iniciar prova' }).click();
 
   // 1. Sem consentimento: nada de prova nem conteúdo.
   await expect(page.getByRole('region', { name: 'Consentimento' })).toBeVisible();
@@ -63,6 +66,7 @@ test('modo prova: consentimento, tela cheia, pausa, colar e sessão única', asy
 
   // 5. Segunda aba no mesmo navegador: a primeira é bloqueada.
   const second = await page.context().newPage();
+  await actAsSeb(second);
   await second.goto(desafio);
   await second.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();
   await expect(second.getByText('Baixar vendas.csv')).toBeVisible();

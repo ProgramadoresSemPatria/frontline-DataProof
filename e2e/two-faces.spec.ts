@@ -1,11 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 import { MongoClient, ObjectId } from 'mongodb';
+import { actAsSeb } from './seb';
 
 type Ev = { type: string };
 
 // Câmera falsa com uma foto de duas pessoas fictícias (gerada por IA): prova que o limiar 0,75 ainda acha rostos reais.
 test('foto com duas pessoas gera dois_rostos e foto, sem sem_rosto', async ({ page }) => {
+  await actAsSeb(page);
   await page.goto('/cadastro');
   await page.getByLabel('Nome').fill('Dora');
   await page.getByLabel('E-mail').fill(`dora-${randomBytes(4).toString('hex')}@example.test`);
@@ -15,7 +17,8 @@ test('foto com duas pessoas gera dois_rostos e foto, sem sem_rosto', async ({ pa
   await page.locator('[data-track="data-engineer"]').getByRole('button', { name: 'Iniciar tentativa' }).click();
   await expect(page).toHaveURL(/\/tentativas\/[a-f0-9]{24}$/);
   const path = new URL(page.url()).pathname;
-  await page.goto(`${path}/desafio`);
+  await page.goto(`${path}/instrucoes`);
+  await page.getByRole('link', { name: 'Iniciar prova' }).click();
   await page.getByLabel(/Li e aceito/).check();
   await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
   await page.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();

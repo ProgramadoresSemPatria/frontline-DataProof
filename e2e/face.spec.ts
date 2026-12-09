@@ -1,9 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
+import { actAsSeb } from './seb';
 
 const shot = (page: Page, name: string) => page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-${name}.png`, fullPage: true });
 
 test('câmera sem rosto gera alerta, foto e aparece nos painéis', async ({ page, browser }) => {
+  await actAsSeb(page);
   await page.goto('/cadastro');
   await page.getByLabel('Nome').fill('Camila');
   await page.getByLabel('E-mail').fill(`camila-${randomBytes(4).toString('hex')}@example.test`);
@@ -14,7 +16,8 @@ test('câmera sem rosto gera alerta, foto e aparece nos painéis', async ({ page
   await expect(page).toHaveURL(/\/tentativas\/[a-f0-9]{24}$/);
   const path = new URL(page.url()).pathname;
   const attemptId = path.split('/').pop()!;
-  await page.goto(`${path}/desafio`);
+  await page.goto(`${path}/instrucoes`);
+  await page.getByRole('link', { name: 'Iniciar prova' }).click();
   await page.getByLabel(/Li e aceito/).check();
   await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
   await page.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();
