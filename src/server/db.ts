@@ -5,13 +5,29 @@ import type { AttemptState } from '@/domain/attempt';
 import type { Evaluation } from '@/domain/data-engineer/evaluate';
 import type { GeneratedExam } from '@/domain/question-generator';
 import type { DataEngineerQuestionBank } from '@/domain/data-engineer/question-bank-contract';
+import type { CandidateAnswers } from '@/domain/contracts';
 import type { TrackId } from '@/domain/tracks';
 import { RETENTION_DAYS, type IntegrityEventType } from '@/domain/integrity';
 
 export type Role = 'student' | 'admin';
 export type UserDoc = { _id: ObjectId; email: string; name: string; passwordHash: string; role: Role; createdAt: Date };
 /** `consent`: aceite LGPD versionado; `examSession`: sessão de prova atual (só uma por vez). */
-export type AttemptDoc = { _id: ObjectId; userId: ObjectId; trackId: TrackId; trackVersion: number; state: AttemptState; active: boolean; createdAt: Date; updatedAt: Date; consent?: { version: string; acceptedAt: Date }; examSession?: { id: string; seenAt: Date }; integrityQuota?: { events?: number; photos?: number }; privateExam?: GeneratedExam };
+export type AttemptDoc = {
+  _id: ObjectId;
+  userId: ObjectId;
+  trackId: TrackId;
+  trackVersion: number;
+  state: AttemptState;
+  active: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+  consent?: { version: string; acceptedAt: Date };
+  examSession?: { id: string; seenAt: Date };
+  integrityQuota?: { events?: number; photos?: number };
+  privateExam?: GeneratedExam;
+  candidateAnswers?: CandidateAnswers;
+  submittedAt?: Date;
+};
 export type VideoDoc = { _id: ObjectId; trackId: TrackId; blockId: string; title: string; youtubeId: string; status: 'active' | 'unavailable'; addedBy: ObjectId; createdAt: Date };
 /** Marca autodeclarada: registra progresso, nunca pontos. */
 export type VideoProgressDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; videoId: ObjectId; watchedAt: Date };
