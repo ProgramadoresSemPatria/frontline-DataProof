@@ -77,6 +77,8 @@ Plano detalhado em `docs/hackathon.md`. Prioridade sobre as demais tarefas duran
 
 P43 parcial: resultado, contestação e revisão humana implementados com E2E. A decisão automática permanece bloqueada até haver nota de qualidade técnica e política de aprovação definida.
 
+P41 parcial: defesa em áudio, transcrição, rubrica e consentimento versionado estão implementados. O servidor mede a duração do áudio com `ffprobe`; se ambas as transcrições expirarem antes da avaliação, uma pessoa pode autorizar nova defesa sem atribuir nota sem evidência. Falta validar a nova gravação com o provedor real após a reabertura e testar com microfone humano.
+
 ## DataProof Exam — app próprio (decisão 0006)
 
 | # | Task | Prioridade | Prova |
