@@ -21,6 +21,19 @@ export type DefenseEvaluation = z.infer<typeof defenseEvaluationSchema> & {
   evaluatedAt: Date;
 };
 
+/** Trechos literais curtos que o modelo pode citar; preservam o texto transcrito. */
+export function defenseQuoteOptions(transcripts: readonly string[]): string[] {
+  const options = transcripts.flatMap(text => text.split(/[.!?\n]+/).flatMap(sentence => {
+    const parts: string[] = [];
+    for (let start = 0; start < sentence.length; start += 150) {
+      const part = sentence.slice(start, start + 150).trim();
+      if (part) parts.push(part);
+    }
+    return parts;
+  }).slice(0, 15));
+  return [...new Set(options)];
+}
+
 /** A IA justifica cada critério com fala realmente transcrita; a soma é calculada pelo servidor. */
 export function parseDefenseEvaluation(raw: unknown, transcripts: readonly string[]) {
   if (transcripts.length !== 2 || transcripts.some(text => !text.trim())) throw new Error('Defesa incompleta');

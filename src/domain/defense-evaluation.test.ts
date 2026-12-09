@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseDefenseEvaluation } from './defense-evaluation';
+import { defenseQuoteOptions, parseDefenseEvaluation } from './defense-evaluation';
 
 const transcripts = [
   'Removi duplicatas por order_id e mantive a primeira linha válida.',
@@ -14,6 +14,11 @@ function evaluation(scores: [number, number, number], quotes = ['order_id', 'pri
 }
 
 describe('evals da defesa com saídas simuladas do modelo', () => {
+  it('oferece só trechos literais das duas respostas ao modelo', () => {
+    const options = defenseQuoteOptions(transcripts);
+    expect(options.length).toBeGreaterThanOrEqual(2);
+    expect(options.every(quote => transcripts.some(text => text.includes(quote)))).toBe(true);
+  });
   it('defesa boa recebe 15 pontos com evidências reais', () => {
     expect(parseDefenseEvaluation(evaluation([5, 5, 5]), transcripts).points).toBe(15);
   });

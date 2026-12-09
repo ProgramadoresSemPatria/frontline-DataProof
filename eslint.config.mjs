@@ -13,6 +13,8 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "public/mediapipe/wasm/**",
+    "test-results/**",
+    "playwright-report/**",
   ]),
 ]);
 
