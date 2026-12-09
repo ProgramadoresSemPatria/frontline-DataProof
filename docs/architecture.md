@@ -26,6 +26,7 @@ Sem coleção `sessions`: a sessão é um cookie assinado (JWT via `jose`, chave
 | `videoProgress` | marcações de vídeo assistido por tentativa (autodeclarado, sem pontos) |
 | `attempts` | tentativa de certificação: aluno, trilha/versão, estado, histórico de transições |
 | `submissions` | saídas entregues + avaliação por critério (evidências, versão do avaliador), vinculadas à tentativa |
+| `questionBanks` | banco privado versionado de questões e rubricas, consultado apenas pelo servidor |
 | `credentials` | (futuro, P18) credencial emitida, hash, status, datas |
 
 Trilhas e blocos ficam versionados em código (`src/domain/tracks.ts`).
@@ -44,7 +45,10 @@ Trilhas e blocos ficam versionados em código (`src/domain/tracks.ts`).
 - `src/domain/contracts.ts` valida modelos de questões de análise e prática, rubricas, parâmetros, seleção por perfil, perguntas públicas e respostas enviadas pelo candidato. Campos extras são recusados.
 - `src/domain/question-generator.ts` recebe uma semente opaca fornecida pelo servidor e gera a mesma prova para a mesma semente, independentemente da ordem dos modelos de entrada. A seleção e o embaralhamento usam fluxos determinísticos separados por questão.
 - A prova interna inclui respostas corretas, rubricas e valores dos parâmetros. `toPublicExam` constrói explicitamente a projeção enviada ao navegador, sem esses campos; respostas do candidato não aceitam nota ou campos de correção controlados pelo cliente.
-- A2 implementa contratos e gerador no domínio. O banco real de questões e a integração com rotas/telas pertencem às tarefas posteriores A4/A5.
+- A2 implementa contratos e gerador no domínio. A A4 carrega o banco privado Data Engineer na coleção MongoDB `questionBanks` por `npm run db:seed:question-bank`; a fonte JSON fica em `.private`, fora do Git, e é usada apenas para importar. O servidor gera e persiste uma variante privada por tentativa; a tela recebe somente `toPublicExam`. O deploy precisa carregar o documento no MongoDB configurado antes de iniciar tentativas; não há fallback com banco público. Ver decisão [0008](decisions/0008-banco-privado-data-engineer-mongodb.md).
+- `npm run db:seed:question-bank` importa a fonte privada para a coleção `questionBanks`. A primeira carga não substitui dados; para atualizar um documento existente, a pessoa responsável revisa a alteração e executa explicitamente `npm run db:seed:question-bank -- --replace`.
+- `npm run validate:question-bank` lê o documento privado do MongoDB, gera uma prova reproduzível e confirma que a projeção pública não contém gabarito, rubrica ou parâmetros internos.
+- A avaliação Data Engineer não inclui chaves esperadas de data/loja nas evidências; `toPublicEvaluation` também sanitiza avaliações antigas antes da exibição.
 
 ## Componentes
 
