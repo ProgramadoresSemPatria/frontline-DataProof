@@ -9,7 +9,7 @@ Primeiro incremento, **não é o MVP completo**. Este PR entrega:
 - Fundação: autenticação (papéis aluno/admin, sessão em cookie assinado) e modelos no MongoDB.
 - Catálogo com 3 trilhas; só **Data Engineer** está `available` (as outras, `in-preparation`).
 - Progresso de vídeos autodeclarado, sem pontos. Vídeos são cadastrados por admin com links conferidos; o repositório não traz links do YouTube.
-- Nota com três componentes e pesos definidos: funcionamento do desafio 50, qualidade técnica 15, defesa com IA 15 (normalizada para 0–100). Nota de corte 75 e mínimos ainda são **proposta** (P01). Não há testes por bloco ([decisão 0004](docs/decisions/0004-nota-sem-testes-por-bloco.md)).
+- Nota aprovada com três componentes: funcionamento do desafio 50, qualidade técnica 15, defesa com IA 15 (normalizada para 0–100), corte 75 e mínimo de 50% em cada componente. Não há testes por bloco ([decisão 0004](docs/decisions/0004-nota-sem-testes-por-bloco.md)).
 - Desafio Data Engineer com variante de dados por tentativa e avaliador das saídas enviadas.
 - Máquina de estados da tentativa, incluindo falha de infraestrutura recuperável.
 
