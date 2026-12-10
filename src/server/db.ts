@@ -1,5 +1,6 @@
 import 'server-only';
-import { MongoClient, type Binary, type Db, type ObjectId } from 'mongodb';
+import { attachDatabasePool } from '@vercel/functions';
+import { MongoClient, type Binary, type Db, type MongoClientOptions, type ObjectId } from 'mongodb';
 import { env } from './env';
 import type { AttemptState } from '@/domain/attempt';
 import type { Evaluation } from '@/domain/data-engineer/evaluate';
@@ -42,15 +43,38 @@ export type DataEngineerQuestionBankDoc = DataEngineerQuestionBank & { _id: 'dat
 
 const g = globalThis as unknown as { __mongo?: Promise<MongoClient> };
 
-export async function db(): Promise<Db> {
+// Opções calibradas para Vercel Fluid Compute e MongoDB Atlas (libera conexões ociosas antes da suspensão).
+const MONGO_OPTIONS: MongoClientOptions = {
+  maxPoolSize: 10,
+  minPoolSize: 0,
+  maxIdleTimeMS: 10_000,
+  serverSelectionTimeoutMS: 5_000,
+  connectTimeoutMS: 10_000,
+};
+
+function getClient(): Promise<MongoClient> {
   // Falha de conexão não fica guardada: a próxima chamada tenta de novo.
-  g.__mongo ??= new MongoClient(env().MONGODB_URI).connect().catch((error) => {
-    g.__mongo = undefined;
-    throw error;
-  });
-  const d = (await g.__mongo).db(env().MONGODB_DB);
+  if (!g.__mongo) {
+    const client = new MongoClient(env().MONGODB_URI, MONGO_OPTIONS);
+    attachDatabasePool(client);
+    g.__mongo = client.connect().catch(async (error) => {
+      g.__mongo = undefined;
+      await client.close().catch(() => {});
+      throw error;
+    });
+  }
+  return g.__mongo;
+}
+
+export async function db(): Promise<Db> {
+  const d = (await getClient()).db(env().MONGODB_DB);
   await ensureIndexes(d);
   return d;
+}
+
+/** Verifica rapidamente a conectividade com o MongoDB (usado por /api/health). */
+export async function pingDb(): Promise<void> {
+  await (await getClient()).db(env().MONGODB_DB).command({ ping: 1 });
 }
 
 /** Fecha a conexão compartilhada em comandos de manutenção e validação. */
