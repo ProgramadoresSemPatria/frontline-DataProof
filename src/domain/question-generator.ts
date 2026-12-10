@@ -38,6 +38,7 @@ export type GeneratedExam = {
   schemaVersion: 1;
   profile: GenerateExamInput['profile'];
   questionBankVersion: string;
+  qualityRubric?: Rubric;
   questions: GeneratedQuestion[];
 };
 
