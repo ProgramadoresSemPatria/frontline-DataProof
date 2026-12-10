@@ -17,3 +17,16 @@ Branch: `frente-c/antifraude-navegador`. Plano: `C-antifraude-navegador.md`. Sta
 | C10 | `segundo_monitor` via `screen.isExtended` (início e evento `change`) | baixa | lint/typecheck; sem E2E (headless não tem 2º monitor) | feita, não verificada |
 | C11 | Microfone: `fala_continua` (≥ 10 s acima de RMS 0,04) e `microfone_indisponivel`; só nível, nada gravado | média | unitários (`voiceStep`) + E2E existentes verdes com o bipe do áudio falso | feita |
 | C12 | Retenção 90 dias: índices TTL em `integrityEvents.at` e `integrityPhotos.at` (`RETENTION_DAYS`) | média | E2E + consulta dos índices (`expireAfterSeconds: 7776000`) | feita |
+
+## Frente D — certificado verificável
+
+Branch: `frente-d/certificado-verificavel`.
+
+| # | Task | Prioridade | Prova exigida | Status |
+|---|---|---|---|---|
+| D17 | Definir formato mínimo e limites de conformidade Open Badge 3.0 | P0 | fontes oficiais e exemplo validado externamente | feita |
+| D18 | Emitir credencial assinada apenas após aprovação, sem duplicar | P0 | testes de emissão, chave e concorrência | em andamento (falta integrar B) |
+| D19 | Revogar com motivo e preservar histórico de chaves | P0 | testes de revogação e rotação | em andamento |
+| D20 | Verificar publicamente assinatura e estado atual | P0 | original, adulterado, revogado e chave antiga | feita |
+| D21 | Exibir certificado e QR com link público | P1 | E2E desktop/mobile e prints conferidos | feita |
+| D22 | Oferecer PDF imprimível, PNG do QR e atalho LinkedIn | P1 | E2E desktop/mobile e prints conferidos | em andamento |

@@ -24,12 +24,12 @@ Etapas: 1 Avaliação · 2 Fundação · 3 Trabalho real · 4 Credencial · 5 En
 | P14 | Testes Data Engineer | 3 | P04, P10, P11 | parcial (PR inicial) | Saídas, tipos, qualidade, consultas e reexecução contra dados reservados |
 | P15 | Revisão e defesa com IA | 3 | P05, P11 | pendente | Saída estruturada por critério; indisponibilidade retomável |
 | P16 | Resultado e revisão humana | 3 | P15, P28 | pendente | Cálculo determinístico testado; revisão com motivo e histórico |
-| P17 | Validar desenho Open Badge 3.0 | 4 | P16 | pendente | Exemplo validado por ferramenta independente |
-| P18 | Emissão assinada | 4 | P17 | pendente | Emissão só para aprovada, idempotente; chave fora do MongoDB |
-| P19 | Ciclo de vida (revogação, rotação) | 4 | P18 | pendente | Auditoria; credenciais antigas verificáveis após rotação |
-| P20 | Verificação pública | 4 | P18, P19 | pendente | Estados distintos (válido, adulterado, revogado…); sem dados privados |
-| P21 | Compartilhamento | 4 | P20 | pendente | URL, QR, PDF, imagem, dados LinkedIn apontando para verificação |
-| P22 | Testar certificação | 4 | P18–P21 | pendente | Original, alterado e revogado com resultados distintos |
+| P17 | Validar desenho Open Badge 3.0 | 4 | P16 | concluída | Exemplo validado por ferramenta independente |
+| P18 | Emissão assinada | 4 | P17 | em andamento | Emissão só para aprovada, idempotente; chave fora do MongoDB |
+| P19 | Ciclo de vida (revogação, rotação) | 4 | P18 | em andamento | Revogação local e chave histórica implementadas; falta fechar E2E administrativo e lista de status portátil |
+| P20 | Verificação pública | 4 | P18, P19 | concluída (ambiente de teste) | Assinatura, validade e estado atual testados; origem HTTPS real pendente |
+| P21 | Compartilhamento | 4 | P20 | em andamento | URL, QR, JSON, PDF imprimível, PNG e LinkedIn em teste |
+| P22 | Testar certificação | 4 | P18–P21 | em andamento | Original, alterado e revogado testados em Mongo real; jornada de aprovação B ainda pendente |
 | P23 | Testar jornadas das três trilhas | 5 | P12–P16, P22 | pendente | Aprovação e reprovação por trilha; falha de infra; emissão duplicada |
 | P24 | Demonstração e operação | 5 | P23, P36 | pendente | Roteiro, contas demo, custos, retenção, registro de uso de IA |
 | P25 | Blocos das trilhas e vídeos | C | P01 | pendente | Objetivos, pré-requisitos e links do YouTube conferidos |
