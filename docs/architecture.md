@@ -27,6 +27,8 @@ Sem coleção `sessions`: a sessão é um cookie assinado (JWT via `jose`, chave
 | `attempts` | tentativa de certificação: aluno, trilha/versão, estado, histórico de transições, variante privada da prova e respostas do candidato; envio final registra `submittedAt` e encerra a tentativa |
 | `submissions` | saídas entregues + avaliação por critério (evidências, versão do avaliador), vinculadas à tentativa |
 | `questionBanks` | banco privado versionado de questões e rubricas, consultado apenas pelo servidor |
+| `aiCorrections` | correção privada A7 por tentativa, com notas por critério, versões e consumo de tokens |
+| `aiBudget` | contador atômico das chamadas automáticas A7 |
 | `credentials` | (futuro, P18) credencial emitida, hash, status, datas |
 
 Trilhas e blocos ficam versionados em código (`src/domain/tracks.ts`).
@@ -49,6 +51,7 @@ Trilhas e blocos ficam versionados em código (`src/domain/tracks.ts`).
 - `npm run db:seed:question-bank` importa a fonte privada para a coleção `questionBanks`. A primeira carga não substitui dados; para atualizar um documento existente, a pessoa responsável revisa a alteração e executa explicitamente `npm run db:seed:question-bank -- --replace`.
 - `npm run validate:question-bank` lê o documento privado do MongoDB, gera uma prova reproduzível e confirma que a projeção pública não contém gabarito, rubrica ou parâmetros internos.
 - A5 salva automaticamente as respostas validadas do candidato no próprio documento de `attempts`. O envio final grava as respostas e `submittedAt` numa atualização condicionada ao estado `in_progress`, transiciona a tentativa para `submitted` e desativa sua condição de ativa. O navegador recebe somente enunciados e respostas públicas; gabarito, rubricas, parâmetros e penalidade configurada permanecem no servidor. Código é armazenado como texto e não é executado nesta etapa.
+- A7 corrige práticas e qualidade no servidor com rubricas privadas e JSON validado; a alternativa de análise mantém correção determinística e a IA confere a justificativa. O envio só chama a API quando `A7_AI_ENABLED=1`. A resposta do candidato é tratada como dado não confiável e nunca é executada no servidor. A defesa e a nota final dependem da Frente B. Veja [Correção por IA](ai-grading.md).
 - A avaliação Data Engineer não inclui chaves esperadas de data/loja nas evidências; `toPublicEvaluation` também sanitiza avaliações antigas antes da exibição.
 
 ## Componentes
@@ -61,7 +64,7 @@ flowchart LR
   SRV --> DB[(MongoDB)]
   SRV -. futuro P10/P11 .-> Q[Fila de execuções]
   Q -. futuro .-> RUN[Executor isolado do código do candidato]
-  SRV -. futuro P15/P29 .-> AI[Serviço de IA: defesa, revisão, entrevista]
+  SRV -. A7 opt-in .-> AI[Serviço de IA: prática e qualidade]
   SRV -. futuro P18 .-> KMS[Chave de assinatura fora do banco]
   V[Verificação pública] -. futuro P20 .-> SRV
 ```
