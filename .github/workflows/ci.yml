@@ -27,7 +27,7 @@ jobs:
           echo "SESSION_SECRET=$(openssl rand -base64 48 | tr -d '\n')" >> "$GITHUB_ENV"
           echo "VARIANT_SECRET=$(openssl rand -base64 48 | tr -d '\n')" >> "$GITHUB_ENV"
       - run: npm ci
-      - run: sudo apt-get install -y ffmpeg
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
@@ -58,7 +58,7 @@ jobs:
           echo "VARIANT_SECRET=$(openssl rand -base64 48 | tr -d '\n')" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: sudo apt-get install -y ffmpeg
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
         if: always()
