@@ -1,9 +1,10 @@
 import { z } from 'zod';
-import { QuestionBankSchema } from '../contracts';
+import { QuestionBankSchema, RubricSchema } from '../contracts';
 
 /** Metadados e templates privados carregados exclusivamente pelo servidor. */
 export const DataEngineerQuestionBankSchema = z.object({
   version: z.string().trim().min(1).max(120),
+  qualityRubric: RubricSchema.optional(),
   templates: QuestionBankSchema,
 }).strict().superRefine(({ templates }, context) => {
   const profileTemplates = templates.filter((template) => template.profile === 'data-engineer');
