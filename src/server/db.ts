@@ -7,6 +7,7 @@ import type { Evaluation } from '@/domain/data-engineer/evaluate';
 import type { GeneratedExam } from '@/domain/question-generator';
 import type { DataEngineerQuestionBank } from '@/domain/data-engineer/question-bank-contract';
 import type { CandidateAnswers } from '@/domain/contracts';
+import type { GradedCorrection } from '@/domain/ai-correction';
 import type { TrackId } from '@/domain/tracks';
 import type { SignedBadge } from '@/domain/credential';
 import type { PublicCredentialKey } from './credential-crypto';
@@ -42,6 +43,19 @@ export type IntegrityEventDoc = { _id: ObjectId; attemptId: ObjectId; userId: Ob
 /** Foto pequena (JPEG) tirada só no momento de um alerta de rosto. */
 export type IntegrityPhotoDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; type: IntegrityEventType; at: Date; data: Binary };
 export type DataEngineerQuestionBankDoc = DataEngineerQuestionBank & { _id: 'data-engineer'; updatedAt: Date };
+/** Resultado reservado da correção A7; _id igual ao da tentativa impede cobrança duplicada. */
+export type AiCorrectionDoc = {
+  _id: ObjectId;
+  userId: ObjectId;
+  status: 'pending' | 'completed' | 'error';
+  model: string;
+  promptVersion: string;
+  grade?: GradedCorrection;
+  usage?: { inputTokens: number; outputTokens: number };
+  createdAt: Date;
+  updatedAt: Date;
+};
+export type AiBudgetDoc = { _id: 'a7'; requests: number };
 export type CredentialDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; credential: SignedBadge;
   publicKey: PublicCredentialKey; policyVersion: string; status: 'active' | 'revoked'; createdAt: Date;
   revokedAt?: Date; revokedBy?: ObjectId; revocationReason?: string };
@@ -99,6 +113,8 @@ export const col = {
   integrityEvents: (d: Db) => d.collection<IntegrityEventDoc>('integrityEvents'),
   integrityPhotos: (d: Db) => d.collection<IntegrityPhotoDoc>('integrityPhotos'),
   questionBanks: (d: Db) => d.collection<DataEngineerQuestionBankDoc>('questionBanks'),
+  aiCorrections: (d: Db) => d.collection<AiCorrectionDoc>('aiCorrections'),
+  aiBudget: (d: Db) => d.collection<AiBudgetDoc>('aiBudget'),
   credentials: (d: Db) => d.collection<CredentialDoc>('credentials'),
 };
 
