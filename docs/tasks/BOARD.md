@@ -30,3 +30,9 @@ Branch: `frente-d/certificado-verificavel`.
 | D20 | Verificar publicamente assinatura e estado atual | P0 | original, adulterado, revogado e chave antiga | feita |
 | D21 | Exibir certificado e QR com link público | P1 | E2E desktop/mobile e prints conferidos | feita |
 | D22 | Oferecer PDF imprimível, PNG do QR e atalho LinkedIn | P1 | E2E desktop/mobile e prints conferidos | em andamento |
+
+## Prova — navegação por questão
+
+| # | Task | Prioridade | Prova exigida | Status |
+|---|---|---|---|---|
+| Q1 | Exibir uma questão por vez, com anterior/próxima e envio final seguro | P1 | E2E desktop/mobile, prints e respostas preservadas | feita |

@@ -1,5 +1,5 @@
 'use client';
-import { useActionState, useRef, useState, type ReactNode } from 'react';
+import { useActionState, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { CandidateAnswer, PublicExam, PublicQuestion } from '@/domain/contracts';
 import type { FormState } from '@/app/action-state';
 import { saveCandidateAnswersAction, submitCandidateAnswersAction } from '@/app/exam-answer-actions';
@@ -42,6 +42,21 @@ export function ExamAnswers({
   const revision = useRef(0);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>(initialAnswers.length ? 'saved' : 'waiting');
   const [submitState, submitAction, submitting] = useActionState(submittedAction, undefined);
+  const [activeQuestion, setActiveQuestion] = useState(0);
+  const questionFocus = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    if (canEdit) questionFocus.current?.scrollIntoView({ block: 'start' });
+  }, [canEdit]);
+
+  function goToQuestion(index: number) {
+    if (index < 0 || index >= exam.questions.length) return;
+    setActiveQuestion(index);
+    requestAnimationFrame(() => {
+      questionFocus.current?.focus({ preventScroll: true });
+      questionFocus.current?.scrollIntoView({ block: 'start' });
+    });
+  }
 
   function updateAnswer(answer: CandidateAnswer) {
     const next = latestAnswers.current.map((current) => current.questionId === answer.questionId ? answer : current);
@@ -80,8 +95,9 @@ export function ExamAnswers({
     >
       <input type="hidden" name="attemptId" value={attemptId} />
       <input type="hidden" name="candidateAnswers" value={JSON.stringify(answers)} />
-      <ol>
-        {exam.questions.map((question) => {
+      {canEdit && <p ref={questionFocus} tabIndex={-1} className="small muted" aria-live="polite">Questão {activeQuestion + 1} de {exam.questions.length}</p>}
+      <ol start={canEdit ? activeQuestion + 1 : undefined}>
+        {(canEdit ? exam.questions.slice(activeQuestion, activeQuestion + 1) : exam.questions).map((question) => {
           const answer = answers.find((candidateAnswer) => candidateAnswer.questionId === question.id);
           return (
             <QuestionContent key={question.id} question={question}>
@@ -146,6 +162,11 @@ export function ExamAnswers({
         })}
       </ol>
 
+      {canEdit && <div className="row" role="group" aria-label="Navegação entre questões">
+        <button type="button" className="ghost" disabled={activeQuestion === 0 || submitting} onClick={() => goToQuestion(activeQuestion - 1)}>Questão anterior</button>
+        {activeQuestion < exam.questions.length - 1 && <button type="button" disabled={submitting} onClick={() => goToQuestion(activeQuestion + 1)}>Próxima questão</button>}
+      </div>}
+
       {canEdit && <>
         <p className="small muted" role={saveStatus === 'error' ? 'alert' : 'status'} aria-live="polite">
           {saveStatus === 'saving' && 'Salvando respostas…'}
@@ -155,7 +176,7 @@ export function ExamAnswers({
         </p>
         <p className="notice small">O envio encerra a tentativa e bloqueia novas alterações. Questões sem resposta serão registradas como omitidas.</p>
         {submitState?.error && <p className="error" role="alert">{submitState.error}</p>}
-        <button type="submit" disabled={submitting}>{submitting ? 'Enviando…' : 'Enviar prova final'}</button>
+        {activeQuestion === exam.questions.length - 1 && <button type="submit" disabled={submitting}>{submitting ? 'Enviando…' : 'Enviar prova final'}</button>}
       </>}
       {submitState?.ok && <p className="small" role="status">{submitState.ok}</p>}
     </form>
