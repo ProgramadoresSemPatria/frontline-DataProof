@@ -27,6 +27,7 @@ jobs:
           echo "SESSION_SECRET=$(openssl rand -base64 48 | tr -d '\n')" >> "$GITHUB_ENV"
           echo "VARIANT_SECRET=$(openssl rand -base64 48 | tr -d '\n')" >> "$GITHUB_ENV"
       - run: npm ci
+      - run: sudo apt-get install -y ffmpeg
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
