@@ -1,0 +1,44 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/credentials/v2",
+    "https://purl.imsglobal.org/spec/ob/v3p0/context-3.0.3.json"
+  ],
+  "id": "https://example.test/credentials/synthetic-1",
+  "type": [
+    "VerifiableCredential",
+    "OpenBadgeCredential"
+  ],
+  "issuer": {
+    "id": "did:key:z6MkoAYSa3fqRgKnpXuo4bYHwRw744CBJuKGNxWpVjHbUrjt",
+    "type": [
+      "Profile"
+    ],
+    "name": "DataProof Synthetic Test"
+  },
+  "validFrom": "2026-12-09T00:00:00Z",
+  "credentialSubject": {
+    "id": "urn:uuid:11111111-1111-4111-8111-111111111111",
+    "type": [
+      "AchievementSubject"
+    ],
+    "achievement": {
+      "id": "https://example.test/achievements/synthetic-data-engineer",
+      "type": [
+        "Achievement"
+      ],
+      "name": "Synthetic Data Engineer",
+      "description": "Synthetic test badge",
+      "criteria": {
+        "narrative": "Synthetic approved test fixture"
+      }
+    }
+  },
+  "proof": {
+    "type": "DataIntegrityProof",
+    "created": "2026-12-10T01:07:56Z",
+    "verificationMethod": "did:key:z6MkoAYSa3fqRgKnpXuo4bYHwRw744CBJuKGNxWpVjHbUrjt#z6MkoAYSa3fqRgKnpXuo4bYHwRw744CBJuKGNxWpVjHbUrjt",
+    "cryptosuite": "eddsa-rdfc-2022",
+    "proofPurpose": "assertionMethod",
+    "proofValue": "z2B9nM6m7VhafWZwpAQXJBH35ouHSyJcEReT5RXojkFCMo76TomCQzHZZ3qGP2JgLCCqe9QYgZG6UgFx9TR66ioMq"
+  }
+}
