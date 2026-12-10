@@ -197,3 +197,30 @@ test('recupera resposta salva sem marcador e sinaliza avaliação após expiraç
   await expect(page.getByRole('button', { name: 'Tentar avaliação novamente' })).toHaveCount(0);
   await shot(page, '22-defesa-transcricao-expirada');
 });
+
+test('outra conta não consulta nem envia transcrição da tentativa', async ({ page, browser }) => {
+  await page.goto('/cadastro');
+  await page.getByLabel('Nome').fill('Titular da defesa');
+  await page.getByLabel('E-mail').fill(`titular-${randomBytes(4).toString('hex')}@example.test`);
+  await page.getByLabel('Senha').fill('senha-de-teste-123');
+  await page.getByRole('button', { name: 'Criar conta' }).click();
+  await page.locator('[data-track="data-engineer"]').getByRole('button', { name: 'Iniciar tentativa' }).click();
+  await expect(page).toHaveURL(/\/tentativas\/[a-f0-9]{24}$/);
+  const attemptId = new URL(page.url()).pathname.split('/').pop();
+
+  const other = await (await browser.newContext()).newPage();
+  try {
+    await other.goto('/cadastro');
+    await other.getByLabel('Nome').fill('Outra conta');
+    await other.getByLabel('E-mail').fill(`outra-defesa-${randomBytes(4).toString('hex')}@example.test`);
+    await other.getByLabel('Senha').fill('senha-de-teste-123');
+    await other.getByRole('button', { name: 'Criar conta' }).click();
+    await expect(other).toHaveURL(/\/trilhas$/);
+    const endpoint = `/tentativas/${attemptId}/defesa/transcricao`;
+    expect((await other.request.get(endpoint)).status()).toBe(404);
+    expect((await other.request.post(endpoint, {
+      multipart: { questionIndex: '0', audio: { name: 'resposta.ogg', mimeType: 'audio/ogg', buffer: Buffer.from('OggSdummy') } },
+    })).status()).toBe(404);
+    await shot(other, '25-isolamento-transcricao');
+  } finally { await other.context().close(); }
+});
