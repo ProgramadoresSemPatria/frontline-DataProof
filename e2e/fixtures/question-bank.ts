@@ -31,5 +31,5 @@ export function createSyntheticDataEngineerQuestionBank() {
     rubric,
   }));
 
-  return { version: 'data-engineer-v1', templates: [...analysis, ...practice] };
+  return { version: 'data-engineer-v1', qualityRubric: rubric, templates: [...analysis, ...practice] };
 }
