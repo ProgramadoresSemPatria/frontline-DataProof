@@ -6,7 +6,7 @@ import Editor, { loader } from '@monaco-editor/react';
 loader.config({ paths: { vs: '/browser-runtime/monaco/vs' } });
 
 type Example = { id: string; description: string; input: string; expectedOutput: string };
-type Language = 'python' | 'sql';
+type Language = 'python' | 'sql' | 'typescript' | 'ai-python';
 type RunResult = { id: string; passed: boolean; output: string };
 type WorkerMessage = { type: 'status' | 'result'; runId: string; message?: string; results?: RunResult[]; output?: string; error?: string };
 
@@ -60,8 +60,9 @@ export function ExecutionEditor({
   }
 
   function createWorker() {
-    const path = `/browser-runtime/workers/${language}.worker.js`;
-    const worker = new Worker(path, language === 'python' ? { type: 'module', name: `exam-${questionId}` } : { name: `exam-${questionId}` });
+    const workerPath = { python: 'python', sql: 'sql', typescript: 'typescript', 'ai-python': 'ai-python' }[language];
+    const moduleWorker = language === 'python' || language === 'ai-python';
+    const worker = new Worker(`/browser-runtime/workers/${workerPath}.worker.js`, moduleWorker ? { type: 'module', name: `exam-${questionId}` } : { name: `exam-${questionId}` });
     workerRef.current = worker;
     worker.onmessage = ({ data }: MessageEvent<WorkerMessage>) => {
       if (data.type === 'status') {
@@ -107,7 +108,7 @@ export function ExecutionEditor({
     setRunning(true);
     setError('');
     setResults(null);
-    setStatus(language === 'python' ? 'Carregando Python e pandas no navegador…' : 'Carregando SQLite no navegador…');
+    setStatus(language === 'python' || language === 'ai-python' ? 'Carregando Python no navegador…' : language === 'sql' ? 'Carregando SQLite no navegador…' : 'Preparando TypeScript no navegador…');
     const worker = workerRef.current ?? createWorker();
     const runId = crypto.randomUUID();
     timers.current.loading = setTimeout(() => {
@@ -166,7 +167,7 @@ export function ExecutionEditor({
           }}
         />
       </div>
-      <p className="small muted">{language === 'python' ? 'Defina solve(dados) e retorne uma lista de dicionários. O código pode usar pandas.' : 'Escreva uma consulta SQL para a tabela clean_orders.'}</p>
+      <p className="small muted">{language === 'python' ? 'Defina solve(dados) e retorne uma lista de dicionários. O código pode usar pandas.' : language === 'sql' ? 'Escreva uma consulta SQL para a tabela clean_orders.' : language === 'typescript' ? 'Defina handle(request) e retorne um objeto com status e body. O teste usa requisições simuladas.' : 'Defina solve(pergunta, documentos, llm). O LLM é simulado com respostas fixas e não usa rede.'}</p>
     </section>
   );
 }
