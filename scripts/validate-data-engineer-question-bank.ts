@@ -18,6 +18,7 @@ async function main() {
     const leakedField = privateFieldNames.find((field) => publicExam.includes(field));
     const leakedRubricText = bank.templates
       .flatMap((template) => template.rubric.criteria.map((criterion) => criterion.description))
+      .concat(bank.qualityRubric?.criteria.map((criterion) => criterion.description) ?? [])
       .find((description) => publicExam.includes(description));
     if (leakedField || leakedRubricText) throw new Error('A projeção pública contém conteúdo reservado do banco.');
 
