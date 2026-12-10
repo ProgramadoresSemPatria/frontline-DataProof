@@ -10,12 +10,12 @@ import { loadDataEngineerQuestionBank } from './data-engineer-question-bank';
 /** Gera uma prova determinística por tentativa, mantendo gabaritos e rubricas no Mongo do servidor. */
 export async function generatePrivateDataEngineerExam(attemptId: string): Promise<GeneratedExam> {
   const bank = await loadDataEngineerQuestionBank();
-  return generateExam({
+  return { ...generateExam({
     seed: deriveSeed(env().VARIANT_SECRET, `${attemptId}:${bank.version}`),
     profile: 'data-engineer',
     questionBankVersion: bank.version,
     templates: bank.templates,
-  });
+  }), qualityRubric: bank.qualityRubric };
 }
 
 /** Persiste a prova uma única vez e devolve somente a projeção pública ao chamador. */
