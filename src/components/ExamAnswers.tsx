@@ -128,11 +128,11 @@ export function ExamAnswers({
               {question.kind === 'practice' && answer?.kind === 'practice' && (
                 <div className="answer-field">
                   <span>Resposta em código (até 50.000 caracteres)</span>
-                  {(question.language === 'python' || question.language === 'sql') ? (
+                  {(question.language === 'python' || question.language === 'sql' || question.language === 'typescript') ? (
                     <ExecutionEditor
                       questionId={question.id}
                       attemptId={attemptId}
-                      language={question.language}
+                      language={exam.profile === 'ai-engineer' ? 'ai-python' : question.language}
                       examples={question.visibleExamples}
                       value={answer.code}
                       disabled={!canEdit || submitting}
