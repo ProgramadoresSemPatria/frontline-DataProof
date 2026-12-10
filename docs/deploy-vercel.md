@@ -126,3 +126,30 @@ Nenhuma alteração de código é necessária para trocar de conta:
    ```bash
    vercel logs --deployment https://<sua-url-vercel>
    ```
+
+## 6. Provisionar bancos privados de questões no MongoDB de produção
+
+Os bancos de questões não são baixados automaticamente pelo app nem fazem parte do bundle da Vercel. A carga é feita uma vez diretamente na coleção `questionBanks` do Mongo definido por `MONGODB_URI` e `MONGODB_DB`; depois disso, as funções leem os documentos no Mongo. Isso evita depender da máquina de quem fez o deploy.
+
+1. Receba as fontes aprovadas por um canal privado e coloque-as em `.private/` na cópia local do projeto. Não as commite. Os arquivos esperados são `full-stack-question-bank.json` e `ai-engineer-question-bank.json`.
+2. Vincule esta cópia ao projeto correto da Vercel e obtenha as variáveis de produção para `.env.local` por meio autenticado, sem imprimir nem compartilhar os valores:
+   ```bash
+   vercel link
+   vercel env pull .env.local --environment=production
+   ```
+3. Confirme que `.env.local` aponta para o Mongo de produção correto e que `MONGODB_DB` é o banco esperado. Valide as fontes privadas antes da carga:
+   ```bash
+   npm run validate:profile-question-banks
+   ```
+4. Carregue cada perfil. A primeira carga insere documentos ausentes; uma repetição idêntica é idempotente. Se já existir conteúdo diferente, o comando falha sem substituí-lo:
+   ```bash
+   npm run db:seed:profile-question-bank -- full-stack
+   npm run db:seed:profile-question-bank -- ai-engineer
+   ```
+5. Leia de volta os dois documentos no mesmo Mongo e confira versões e contagens sem imprimir conteúdo reservado:
+   ```bash
+   npm run validate:profile-question-banks:db
+   ```
+6. A opção `--replace` substitui explicitamente o documento daquele perfil. Use-a somente após revisão e aprovação de uma nova versão.
+
+As fontes privadas de produção foram aprovadas pelo responsável e ficam fora do Git. O comando não substitui um documento diferente sem `--replace`; use essa opção somente para uma nova versão revisada. A ativação dos perfis no fluxo da aplicação é a A9, separada desta carga.
