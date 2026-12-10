@@ -36,3 +36,28 @@ export const DataEngineerQuestionBankSchema = z.object({
 });
 
 export type DataEngineerQuestionBank = z.infer<typeof DataEngineerQuestionBankSchema>;
+
+/** Contrato reservado para os bancos ainda não expostos no fluxo público. */
+export const ProfileQuestionBankSchema = z.object({
+  profile: z.enum(['full-stack', 'ai-engineer']),
+  version: z.string().trim().min(1).max(120),
+  qualityRubric: RubricSchema,
+  templates: QuestionBankSchema,
+}).strict().superRefine(({ profile, templates }, context) => {
+  const own = templates.filter(template => template.profile === profile);
+  if (own.length !== templates.length) context.addIssue({ code: 'custom', path: ['templates'], message: 'O banco só pode conter questões do perfil declarado.' });
+  if (own.filter(template => template.kind === 'analysis').length < 8) context.addIssue({ code: 'custom', path: ['templates'], message: 'O banco precisa de 8 questões de análise.' });
+  if (own.filter(template => template.kind === 'practice').length < 3) context.addIssue({ code: 'custom', path: ['templates'], message: 'O banco precisa de 3 questões práticas.' });
+  if (own.some(template => template.kind === 'practice' && template.language !== (profile === 'full-stack' ? 'typescript' : 'python'))) {
+    context.addIssue({ code: 'custom', path: ['templates'], message: 'A linguagem das práticas não corresponde ao perfil.' });
+  }
+});
+
+export type ProfileQuestionBank = z.infer<typeof ProfileQuestionBankSchema>;
+
+/** Production sources must not be marked as demo drafts. */
+export function assertProductionProfileBankVersion(version: string) {
+  if (version.includes('-demo-draft-')) {
+    throw new Error('Fonte de demonstração bloqueada. Rascunhos não podem ser carregados no Mongo de produção.');
+  }
+}
