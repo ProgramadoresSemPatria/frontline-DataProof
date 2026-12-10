@@ -103,7 +103,11 @@ test('jornada Data Engineer: cadastro, vídeos, desafio e isolamento', async ({ 
     const editorCanvas = editorSurface.locator('.monaco-editor .view-lines');
     const language = await editorSurface.getAttribute('data-language');
     const questionId = (await editorSurface.getAttribute('data-testid'))?.replace('editor-', '');
-    const candidateCode = language === 'sql'
+    // CI usa banco sintetico com exemplos identidade (1 -> 1, 2 -> 2).
+    // A fonte privada local usa as solucoes do desafio real abaixo.
+    const candidateCode = questionId?.startsWith('e2e-practice-')
+      ? 'solve=lambda dados: dados'
+      : language === 'sql'
       ? 'SELECT order_date AS date, store_id, SUM(total_cents) AS revenue_cents, COUNT(*) AS orders FROM clean_orders GROUP BY order_date, store_id ORDER BY date, store_id;'
       : questionId === 'de-pratica-normalizar-validar-deduplicar'
         ? `solve=lambda dados: list({row['order_id']: {**{key: str(value).strip() for key, value in row.items()}, 'store_id': str(row['store_id']).strip().upper(), 'product_sku': str(row['product_sku']).strip().upper()} for row in dados if row.get('order_id')}.values())`
