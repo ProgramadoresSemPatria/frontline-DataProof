@@ -2,9 +2,10 @@ import { expect, test } from '@playwright/test';
 
 type WorkerResult = { type: string; runId: string; results?: { id: string; passed: boolean }[]; error?: string };
 
-async function executeInWorker(page: import('@playwright/test').Page, language: 'python' | 'sql', runId: string, code: string, examples: object[]) {
+async function executeInWorker(page: import('@playwright/test').Page, language: 'python' | 'sql' | 'typescript' | 'ai-python', runId: string, code: string, examples: object[]) {
   return page.evaluate(({ language, runId, code, examples }) => new Promise<WorkerResult>((resolve, reject) => {
-    const worker = new Worker(`/browser-runtime/workers/${language}.worker.js`, language === 'python' ? { type: 'module' } : undefined);
+    const workerPath = language === 'ai-python' ? 'ai-python' : language;
+    const worker = new Worker(`/browser-runtime/workers/${workerPath}.worker.js`, language === 'python' || language === 'ai-python' ? { type: 'module' } : undefined);
     const timeout = setTimeout(() => { worker.terminate(); reject(new Error('Worker não respondeu dentro de 90 segundos.')); }, 90_000);
     worker.onmessage = ({ data }: MessageEvent<WorkerResult>) => {
       if (data.type !== 'result') return;
@@ -44,4 +45,23 @@ test('workers locais executam Python e SQL, mostram resultado e bloqueiam rede',
   ]);
   expect(sql.error).toBeUndefined();
   expect(sql.results?.every(result => result.passed)).toBe(true);
+
+  const typescript = await executeInWorker(page, 'typescript', 'typescript-handler', 'export function handle(request: { method: string; userId: string }) { return { status: 200, body: { owner: request.userId, method: request.method } }; }', [
+    { id: 'owner', input: '{"method":"GET","userId":"candidate-1"}', expectedOutput: '{"status":200,"body":{"owner":"candidate-1","method":"GET"}}' },
+    { id: 'post', input: '{"method":"POST","userId":"candidate-2"}', expectedOutput: '{"status":200,"body":{"owner":"candidate-2","method":"POST"}}' },
+  ]);
+  expect(typescript.error).toBeUndefined();
+  expect(typescript.results?.every(result => result.passed)).toBe(true);
+  const typescriptNetwork = await executeInWorker(page, 'typescript', 'typescript-no-network', 'export function handle() { return fetch("https://example.invalid"); }', [
+    { id: 'network-denied', input: '{}', expectedOutput: 'null' },
+  ]);
+  expect(typescriptNetwork.error).toContain('não permite acesso à rede');
+  expect(externalRequests).toEqual([]);
+
+  const ai = await executeInWorker(page, 'ai-python', 'ai-rag-fake-llm', 'def solve(pergunta, documentos, llm):\n    if "produto" not in pergunta.lower():\n        return {"answer": "Não encontrei informação suficiente.", "sources": []}\n    return {"answer": llm, "sources": [documentos[0]["id"]]}', [
+    { id: 'grounded', input: '{"question":"Qual produto?","documents":[{"id":"doc-1"}],"fakeResponse":"Produto A"}', expectedOutput: '{"answer":"Produto A","sources":["doc-1"]}' },
+    { id: 'no-answer', input: '{"question":"Qual o preço?","documents":[],"fakeResponse":""}', expectedOutput: '{"answer":"Não encontrei informação suficiente.","sources":[]}' },
+  ]);
+  expect(ai.error).toBeUndefined();
+  expect(ai.results?.every(result => result.passed)).toBe(true);
 });

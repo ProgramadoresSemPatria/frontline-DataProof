@@ -5,8 +5,9 @@ import { dirname } from 'node:path';
 import { MongoClient } from 'mongodb';
 import { seedAdmin } from '../scripts/seed-admin';
 import { persistDataEngineerQuestionBank, seedDataEngineerQuestionBank } from '../scripts/data-engineer-question-bank-seed';
+import { persistProfileQuestionBank } from '../scripts/profile-question-bank-seed';
 import { TWO_FACES_Y4M } from '../playwright.config';
-import { createSyntheticDataEngineerQuestionBank } from './fixtures/question-bank';
+import { createSyntheticDataEngineerQuestionBank, createSyntheticProfileQuestionBank } from './fixtures/question-bank';
 
 /** Vídeo .y4m (formato da câmera falsa do Chrome) a partir da foto com dois rostos. Requer ffmpeg no PATH. */
 function twoFacesVideo() {
@@ -37,5 +38,8 @@ export default async function globalSetup() {
     await persistDataEngineerQuestionBank({ uri, dbName, bank: createSyntheticDataEngineerQuestionBank() });
   } else {
     throw new Error(`Fonte privada ausente em "${sourcePath}". Importe-a no MongoDB antes do E2E.`);
+  }
+  for (const profile of ['full-stack', 'ai-engineer'] as const) {
+    await persistProfileQuestionBank({ uri, dbName, profile, bank: createSyntheticProfileQuestionBank(profile) });
   }
 }

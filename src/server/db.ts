@@ -5,7 +5,7 @@ import { env } from './env';
 import type { AttemptState } from '@/domain/attempt';
 import type { Evaluation } from '@/domain/data-engineer/evaluate';
 import type { GeneratedExam } from '@/domain/question-generator';
-import type { DataEngineerQuestionBank } from '@/domain/data-engineer/question-bank-contract';
+import type { DataEngineerQuestionBank, ProfileQuestionBank } from '@/domain/data-engineer/question-bank-contract';
 import type { CandidateAnswers } from '@/domain/contracts';
 import type { GradedCorrection } from '@/domain/ai-correction';
 import type { TrackId } from '@/domain/tracks';
@@ -43,6 +43,7 @@ export type IntegrityEventDoc = { _id: ObjectId; attemptId: ObjectId; userId: Ob
 /** Foto pequena (JPEG) tirada só no momento de um alerta de rosto. */
 export type IntegrityPhotoDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; type: IntegrityEventType; at: Date; data: Binary };
 export type DataEngineerQuestionBankDoc = DataEngineerQuestionBank & { _id: 'data-engineer'; updatedAt: Date };
+export type ProfileQuestionBankDoc = ProfileQuestionBank & { _id: 'full-stack' | 'ai-engineer'; updatedAt: Date };
 /** Resultado reservado da correção A7; _id igual ao da tentativa impede cobrança duplicada. */
 export type AiCorrectionDoc = {
   _id: ObjectId;
@@ -112,7 +113,7 @@ export const col = {
   submissions: (d: Db) => d.collection<SubmissionDoc>('submissions'),
   integrityEvents: (d: Db) => d.collection<IntegrityEventDoc>('integrityEvents'),
   integrityPhotos: (d: Db) => d.collection<IntegrityPhotoDoc>('integrityPhotos'),
-  questionBanks: (d: Db) => d.collection<DataEngineerQuestionBankDoc>('questionBanks'),
+  questionBanks: (d: Db) => d.collection<DataEngineerQuestionBankDoc | ProfileQuestionBankDoc>('questionBanks'),
   aiCorrections: (d: Db) => d.collection<AiCorrectionDoc>('aiCorrections'),
   aiBudget: (d: Db) => d.collection<AiBudgetDoc>('aiBudget'),
   credentials: (d: Db) => d.collection<CredentialDoc>('credentials'),

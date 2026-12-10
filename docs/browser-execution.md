@@ -4,6 +4,8 @@
 
 - Python define `solve(dados)`, recebe cada exemplo visível como lista de dicionários e retorna uma lista de dicionários. Pyodide e pandas rodam em um Web Worker.
 - SQL é executado por sql.js contra uma tabela SQLite local chamada `clean_orders`.
+- Full Stack usa o compilador TypeScript local para transpilar `handle(request)` e executa os exemplos simulados em worker.
+- AI Engineer usa Pyodide e `solve(pergunta, documentos, llm)`. O terceiro argumento é uma resposta fixa do exemplo visível, sem cliente externo nem rede.
 - O editor usa Monaco. O código e os exemplos são executados no navegador; o servidor recebe o código como resposta para salvamento automático e envio da prova, mas não o executa. Os eventos de execução não incluem o código-fonte nem as saídas.
 - Cada execução compara a resposta com os exemplos visíveis. Esse retorno é apenas informativo e não determina a nota.
 
