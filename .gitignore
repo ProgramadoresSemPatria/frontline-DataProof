@@ -57,3 +57,6 @@ next-env.d.ts
 
 # WASM do MediaPipe (copiado de node_modules por scripts/copy-mediapipe.mjs)
 /public/mediapipe/wasm/
+
+# Runtimes locais usados pelo editor e workers do exame
+/public/browser-runtime/

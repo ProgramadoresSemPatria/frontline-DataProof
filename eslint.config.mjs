@@ -13,6 +13,7 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "public/mediapipe/wasm/**",
+    "public/browser-runtime/**",
   ]),
 ]);
 

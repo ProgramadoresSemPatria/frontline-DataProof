@@ -3,6 +3,7 @@ import { useActionState, useRef, useState, type ReactNode } from 'react';
 import type { CandidateAnswer, PublicExam, PublicQuestion } from '@/domain/contracts';
 import type { FormState } from '@/app/action-state';
 import { saveCandidateAnswersAction, submitCandidateAnswersAction } from '@/app/exam-answer-actions';
+import { ExecutionEditor } from './ExecutionEditor';
 
 type SaveStatus = 'waiting' | 'saving' | 'saved' | 'error';
 
@@ -125,17 +126,20 @@ export function ExamAnswers({
                 </label>
               )}
               {question.kind === 'practice' && answer?.kind === 'practice' && (
-                <label className="answer-field">
-                  Resposta em código (até 50.000 caracteres)
-                  <textarea
-                    aria-label={`Código da questão ${question.id}`}
-                    value={answer.code}
-                    maxLength={50_000}
-                    spellCheck={false}
-                    readOnly={!canEdit || submitting}
-                    onChange={(event) => updateAnswer({ ...answer, code: event.target.value })}
-                  />
-                </label>
+                <div className="answer-field">
+                  <span>Resposta em código (até 50.000 caracteres)</span>
+                  {(question.language === 'python' || question.language === 'sql') ? (
+                    <ExecutionEditor
+                      questionId={question.id}
+                      attemptId={attemptId}
+                      language={question.language}
+                      examples={question.visibleExamples}
+                      value={answer.code}
+                      disabled={!canEdit || submitting}
+                      onChange={(code) => updateAnswer({ ...answer, code: code.slice(0, 50_000) })}
+                    />
+                  ) : <p className="notice small">Este executor ainda não está disponível para a linguagem {question.language}.</p>}
+                </div>
               )}
             </QuestionContent>
           );

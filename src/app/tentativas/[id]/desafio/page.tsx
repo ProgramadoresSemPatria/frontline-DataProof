@@ -69,7 +69,7 @@ export default async function Desafio({ params }: PageProps<'/tentativas/[id]/de
     <p className="small"><Link href={`/tentativas/${id}`}>← Voltar à trilha</Link></p>
     <h1>Desafio: pipeline de vendas</h1>
     <p className="muted">Limpe o lote, remova duplicatas, calcule a receita diária por loja e prove que reexecutar o mesmo lote não duplica registros. O enunciado completo está em <a href="https://github.com/ProgramadoresSemPatria/frontline-DataProof/blob/main/challenges/data-engineer/README.md" target="_blank" rel="noreferrer">challenges/data-engineer</a>.</p>
-    <p className="notice small">As respostas das questões são salvas automaticamente e o envio final encerra a tentativa. As saídas CSV continuam disponíveis para avaliação preliminar; execução isolada do código, revisão técnica e defesa ainda serão implementadas. Uso de IA permitido com declaração (regra proposta).</p>
+    <p className="notice small">As respostas das questões são salvas automaticamente e o envio final encerra a tentativa. As saídas CSV continuam disponíveis para avaliação preliminar. O editor executa Python/pandas e SQL/SQLite em um worker local no navegador; os testes visíveis são informativos e não alteram a nota. Revisão técnica e defesa ainda serão implementadas. Uso de IA permitido com declaração (regra proposta).</p>
     {!exam ? content : !hasConsent(attempt.consent) ? <ConsentCard attemptId={id} /> : <ExamMode attemptId={id}>{content}</ExamMode>}
   </main></>);
 }
