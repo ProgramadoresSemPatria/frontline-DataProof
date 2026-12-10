@@ -38,3 +38,13 @@ ul.plain{list-style:none;padding:0;margin:0}ul.plain li{padding:8px 0;border-bot
 .exam-status p,.exam-status ul{margin:2px 0}
 .exam-status video{width:120px;border-radius:6px;background:#000;flex:none}
 .table-scroll{overflow-x:auto}
+.execution-panel{display:grid;gap:8px;width:100%;font-weight:400}
+.execution-toolbar{align-items:center}
+.execution-toolbar .muted{flex:1 1 240px}
+.execution-toolbar button.ghost{border-color:var(--line)}
+.code-editor{width:100%;min-width:0;height:260px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.execution-results,.execution-error{width:100%;margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);white-space:pre-wrap;overflow-wrap:anywhere}
+.execution-results p{margin:0 0 8px}
+.execution-results pre,.execution-error{max-height:220px;overflow:auto}
+.execution-error{color:var(--bad)}
+@media(max-width:600px){.code-editor{height:220px}.execution-toolbar{align-items:stretch}.execution-toolbar button{flex:1}}
