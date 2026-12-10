@@ -2,6 +2,9 @@
 import { revalidatePath } from 'next/cache';
 import { NotFoundError, PolicyError, saveCandidateAnswers, submitCandidateAnswers } from '@/server/exam-submission';
 import { requireUser } from '@/server/session';
+import { ObjectId } from 'mongodb';
+import { env } from '@/server/env';
+import { correctSubmittedAttempt } from '@/server/ai-correction';
 import type { FormState } from '@/app/action-state';
 
 function readAnswerForm(form: FormData) {
@@ -39,6 +42,7 @@ export async function submitCandidateAnswersAction(_: FormState, form: FormData)
   try {
     const { attemptId, answers } = readAnswerForm(form);
     await submitCandidateAnswers(session, attemptId, answers);
+    if (env().A7_AI_ENABLED === '1') await correctSubmittedAttempt(new ObjectId(attemptId));
     revalidatePath(`/tentativas/${attemptId}/desafio`);
     return { ok: 'Prova enviada com sucesso.' };
   } catch (error) {

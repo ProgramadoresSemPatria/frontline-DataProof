@@ -10,7 +10,7 @@ export async function loadDataEngineerQuestionBank() {
   }
 
   try {
-    return DataEngineerQuestionBankSchema.parse({ version: document.version, templates: document.templates });
+    return DataEngineerQuestionBankSchema.parse({ version: document.version, templates: document.templates, qualityRubric: document.qualityRubric });
   } catch {
     throw new Error('Banco privado Data Engineer no MongoDB não corresponde ao contrato esperado.');
   }

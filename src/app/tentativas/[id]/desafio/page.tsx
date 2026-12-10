@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Header } from '@/components/Header';
 import { ActionForm } from '@/components/ActionForm';
-import { DEFAULT_POLICY } from '@/domain/scoring';
 import { requireUser } from '@/server/session';
 import { NotFoundError, getOwnAttempt } from '@/server/learning';
 import { MAX_SUBMISSIONS, latestSubmission, submissionCount } from '@/server/challenge';
@@ -13,6 +12,7 @@ import { isOpen } from '@/server/integrity';
 import { uploadOutputs } from '@/app/submission-actions';
 import { acceptConsent } from '@/app/consent-actions';
 import { ensureDataEngineerExam } from '@/server/data-engineer-exam';
+import { getAiCorrection } from '@/server/ai-correction';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,10 +26,11 @@ export default async function Desafio({ params }: PageProps<'/tentativas/[id]/de
   const session = await requireUser();
   const attempt = await getOwnAttempt(session, id).catch(e => { if (e instanceof NotFoundError) notFound(); throw e; });
   if (attempt.trackId !== 'data-engineer') notFound();
-  const [last, count, publicExam] = await Promise.all([
+  const [last, count, publicExam, aiCorrection] = await Promise.all([
     latestSubmission(attempt._id),
     submissionCount(attempt._id),
     ensureDataEngineerExam(attempt),
+    getAiCorrection(attempt._id),
   ]);
   const own = attempt.userId.equals(session.userId);
   // Modo prova só para o próprio aluno com a tentativa aberta; o admin vê o conteúdo direto.
@@ -49,6 +50,15 @@ export default async function Desafio({ params }: PageProps<'/tentativas/[id]/de
         <p className="small" role="status">Prova enviada em {attempt.submittedAt.toLocaleString('pt-BR')}.</p>
       )}
     </section>
+    {own && attempt.state === 'submitted' && <section className="card" aria-label="Correção da prova">
+      <h3>Correção da prova</h3>
+      {aiCorrection?.status === 'completed' && aiCorrection.grade ? <>
+        <p>Análise: <b>{aiCorrection.grade.analysisPoints} de 20</b> · Prática: <b>{aiCorrection.grade.practicePoints} de 30</b> · Qualidade: <b>{aiCorrection.grade.qualityPoints} de 15</b>.</p>
+        <p className="small muted">Correção registrada com modelo {aiCorrection.model} e prompt {aiCorrection.promptVersion}. A defesa ainda não foi avaliada; não há nota final.</p>
+      </> : aiCorrection?.status === 'error'
+        ? <p className="small" role="status">A correção por IA não foi concluída. Suas respostas foram preservadas para revisão, sem reprovação automática.</p>
+        : <p className="small" role="status">A correção por IA está pendente. Suas respostas foram preservadas.</p>}
+    </section>}
     <section className="card"><h3>1. Baixe o lote da sua tentativa</h3><p className="small muted">Cada tentativa recebe dados diferentes, com dificuldade equivalente.</p><a className="btn" href={`/tentativas/${id}/desafio/lote`} download>Baixar vendas.csv</a></section>
     {own && attempt.state === 'in_progress' && <section className="card"><h3>2. Envie as saídas</h3><p className="small muted">Envios: {count} de {MAX_SUBMISSIONS}. Cada arquivo até 2 MB.</p>
       <ActionForm action={uploadOutputs} submit="Avaliar saídas">
@@ -56,20 +66,19 @@ export default async function Desafio({ params }: PageProps<'/tentativas/[id]/de
         {FILES.map(([name, label]) => <label key={name}>{label}<input type="file" name={name} accept=".csv,text/csv" required /></label>)}
       </ActionForm></section>}
     {last && (<section className="card" aria-label="Avaliação das saídas">
-      <div className="spread"><h3>Última avaliação</h3><span className="muted small">{last.createdAt.toLocaleString('pt-BR')} · avaliador {last.evaluatorVersion}</span></div>
+      <div className="spread"><h3>Última avaliação preliminar das saídas</h3><span className="muted small">{last.createdAt.toLocaleString('pt-BR')} · avaliador {last.evaluatorVersion}</span></div>
       <p><b>Funcionamento: {Math.round(last.evaluation.functionality * 100)}%</b></p>
       <table><thead><tr><th>Critério</th><th>Resultado</th><th>Evidência</th></tr></thead><tbody>
         {last.evaluation.criteria.map(c => <tr key={c.id}><td>{c.label}{last.evaluation.critical.some(k => k.id === c.id) && <> <span className="tag warn">crítico</span></>}</td><td><span className={`tag ${c.passed ? 'ok' : 'bad'}`}>{c.passed ? 'OK' : `${Math.round(c.score * 100)}%`}</span></td><td className="small">{c.evidence}</td></tr>)}
       </tbody></table>
-      <p className="small">Funcionamento vale {DEFAULT_POLICY.weights.functionality} dos {DEFAULT_POLICY.weights.functionality + DEFAULT_POLICY.weights.quality + DEFAULT_POLICY.weights.defense} pontos: {Math.round(last.evaluation.functionality * DEFAULT_POLICY.weights.functionality * 100) / 100} obtidos.</p>
-      <p className="small muted">Qualidade técnica ({DEFAULT_POLICY.weights.quality}) e defesa com IA ({DEFAULT_POLICY.weights.defense}) ainda não são avaliadas nesta versão, então ainda não há nota final.</p>
+      <p className="small muted">Esta avaliação das saídas é evidência técnica preliminar e não compõe a nota da prova. A correção da prática e da qualidade usa a rubrica privada após o envio final.</p>
     </section>)}
   </>);
   return (<><Header /><main>
     <p className="small"><Link href={`/tentativas/${id}`}>← Voltar à trilha</Link></p>
     <h1>Desafio: pipeline de vendas</h1>
     <p className="muted">Limpe o lote, remova duplicatas, calcule a receita diária por loja e prove que reexecutar o mesmo lote não duplica registros. O enunciado completo está em <a href="https://github.com/ProgramadoresSemPatria/frontline-DataProof/blob/main/challenges/data-engineer/README.md" target="_blank" rel="noreferrer">challenges/data-engineer</a>.</p>
-    <p className="notice small">As respostas das questões são salvas automaticamente e o envio final encerra a tentativa. As saídas CSV continuam disponíveis para avaliação preliminar. O editor executa Python/pandas e SQL/SQLite em um worker local no navegador; os testes visíveis são informativos e não alteram a nota. Revisão técnica e defesa ainda serão implementadas. Uso de IA permitido com declaração (regra proposta).</p>
+    <p className="notice small">As respostas das questões são salvas automaticamente e o envio final encerra a tentativa. As saídas CSV continuam disponíveis para avaliação preliminar. O editor executa Python/pandas e SQL/SQLite em um worker local no navegador; os testes visíveis são informativos e não alteram a nota. A correção por IA é aplicada após o envio quando habilitada; a defesa ainda será implementada. Uso de IA permitido com declaração (regra proposta).</p>
     {!exam ? content : !hasConsent(attempt.consent) ? <ConsentCard attemptId={id} /> : <ExamMode attemptId={id}>{content}</ExamMode>}
   </main></>);
 }

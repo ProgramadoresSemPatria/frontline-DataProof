@@ -52,10 +52,10 @@ export async function persistDataEngineerQuestionBank({
 
   const client = await new MongoClient(uri).connect();
   try {
-    const collection = client.db(dbName).collection<{ _id: string; version: string; templates: unknown[]; updatedAt: Date }>('questionBanks');
+    const collection = client.db(dbName).collection<{ _id: string; version: string; templates: unknown[]; qualityRubric?: unknown; updatedAt: Date }>('questionBanks');
     const existing = await collection.findOne({ _id: BANK_ID });
     const sameContent = existing && isDeepStrictEqual(
-      { version: existing.version, templates: existing.templates },
+      { version: existing.version, templates: existing.templates, qualityRubric: existing.qualityRubric },
       bank,
     );
 

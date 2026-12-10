@@ -130,9 +130,17 @@ test('jornada Data Engineer: cadastro, vídeos, desafio e isolamento', async ({ 
   const validCode = candidateSolutions.get(pythonQuestionId);
   if (!validCode) throw new Error('A questão Python não manteve o código válido de referência para testar reinício.');
   const pythonCanvas = pythonEditorSurface.locator('.monaco-editor .view-lines');
-  await pythonCanvas.click({ position: { x: 2, y: 6 }, force: true });
-  await page.keyboard.press('Control+A');
-  await page.keyboard.insertText(infiniteCode);
+  const replacePythonCode = async (code: string) => {
+    await pythonCanvas.click({ position: { x: 2, y: 6 }, force: true });
+    await pythonEditorSurface.getByRole('textbox', { name: `Código da questão ${pythonQuestionId}` }).focus();
+    await page.keyboard.press('Control+A');
+    await page.keyboard.insertText(code);
+    await expect.poll(async () => {
+      const answers = JSON.parse(await questionBank.locator('input[name="candidateAnswers"]').inputValue()) as { questionId: string; code?: string }[];
+      return answers.find(answer => answer.questionId === pythonQuestionId)?.code;
+    }).toBe(code);
+  };
+  await replacePythonCode(infiniteCode);
   await expect(pythonQuestion.getByRole('button', { name: 'Executar' })).toBeEnabled({ timeout: 2_000 });
   candidateSolutions.set(pythonQuestionId, infiniteCode);
   await pythonQuestion.getByRole('button', { name: 'Executar' }).click();
@@ -141,16 +149,12 @@ test('jornada Data Engineer: cadastro, vídeos, desafio e isolamento', async ({ 
   await expect(pythonQuestion.getByText('Execução interrompida.')).toBeVisible();
 
   // Parar encerra o Worker; a próxima execução deve criar outro e funcionar normalmente.
-  await pythonCanvas.click({ position: { x: 2, y: 6 }, force: true });
-  await page.keyboard.press('Control+A');
-  await page.keyboard.insertText(validCode);
+  await replacePythonCode(validCode);
   await pythonQuestion.getByRole('button', { name: 'Executar' }).click();
   await expect(pythonQuestion.getByText('2 de 2 passaram')).toBeVisible({ timeout: 30_000 });
 
   // Verifica o limite automático de 10 s, sem depender do botão Parar.
-  await pythonCanvas.click({ position: { x: 2, y: 6 }, force: true });
-  await page.keyboard.press('Control+A');
-  await page.keyboard.insertText(infiniteCode);
+  await replacePythonCode(infiniteCode);
   candidateSolutions.set(pythonQuestionId, infiniteCode);
   await pythonQuestion.getByRole('button', { name: 'Executar' }).click();
   await expect(pythonQuestion.getByRole('alert')).toContainText('Tempo limite de 10 segundos atingido', { timeout: 30_000 });
@@ -194,7 +198,7 @@ test('jornada Data Engineer: cadastro, vídeos, desafio e isolamento', async ({ 
   await upload(clean);
   const evaluation = page.getByRole('region', { name: 'Avaliação das saídas' });
   await expect(evaluation.getByText('Funcionamento: 100%')).toBeVisible();
-  await expect(evaluation.getByText(/50 obtidos/)).toBeVisible();
+  await expect(evaluation.getByText(/não compõe a nota da prova/)).toBeVisible();
   await shot(page, '07-desafio-avaliado');
   // Reexecução que duplica registros: o critério crítico de idempotência falha.
   const duplicated = clean + clean.split('\n').slice(1, 4).join('\n') + '\n';
@@ -216,6 +220,9 @@ test('jornada Data Engineer: cadastro, vídeos, desafio e isolamento', async ({ 
   await other.close();
   await page.getByRole('button', { name: 'Enviar prova final' }).click();
   await expect(page.getByText('Prova enviada em')).toBeVisible();
+  const aiCorrection = page.getByRole('region', { name: 'Correção da prova' });
+  await expect(aiCorrection.getByText(/Prática:/)).toBeVisible();
+  expect(await page.content()).not.toContain('qualityRubric');
   await expect(page.getByRole('button', { name: 'Enviar prova final' })).toHaveCount(0);
   await expect(page.getByLabel('Execução 1: clean.csv')).toHaveCount(0);
   await page.getByText('Prova enviada em').scrollIntoViewIfNeeded();
