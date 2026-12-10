@@ -22,7 +22,7 @@ Etapas: 1 Avaliação · 2 Fundação · 3 Trabalho real · 4 Credencial · 5 En
 | P12 | Testes Full Stack | 3 | P02, P10, P11 | pendente | Referência passa; falhas conhecidas reprovam nos critérios certos |
 | P13 | Testes AI Engineer | 3 | P03, P10, P11 | pendente | Métricas, versão do avaliador; ambíguos vão para revisão |
 | P14 | Testes Data Engineer | 3 | P04, P10, P11 | parcial (PR inicial) | Saídas, tipos, qualidade, consultas e reexecução contra dados reservados |
-| P15 | Revisão e defesa com IA | 3 | P05, P11 | pendente | Saída estruturada por critério; indisponibilidade retomável |
+| P15 | Revisão e defesa com IA | 3 | P05, P11 | parcial (A7: correção DE; defesa pendente) | Saída estruturada por critério; indisponibilidade retomável |
 | P16 | Resultado e revisão humana | 3 | P15, P28 | pendente | Cálculo determinístico testado; revisão com motivo e histórico |
 | P17 | Validar desenho Open Badge 3.0 | 4 | P16 | concluída | Exemplo validado por ferramenta independente |
 | P18 | Emissão assinada | 4 | P17 | em andamento | Emissão só para aprovada, idempotente; chave fora do MongoDB |
