@@ -9,6 +9,8 @@ import type { DataEngineerQuestionBank } from '@/domain/data-engineer/question-b
 import type { CandidateAnswers } from '@/domain/contracts';
 import type { TrackId } from '@/domain/tracks';
 import type { SignedBadge } from '@/domain/credential';
+import type { Decision } from '@/domain/decision';
+import type { ScoreResult } from '@/domain/scoring';
 import type { PublicCredentialKey } from './credential-crypto';
 import { RETENTION_DAYS, type IntegrityEventType } from '@/domain/integrity';
 
@@ -45,6 +47,12 @@ export type DataEngineerQuestionBankDoc = DataEngineerQuestionBank & { _id: 'dat
 export type CredentialDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; credential: SignedBadge;
   publicKey: PublicCredentialKey; policyVersion: string; status: 'active' | 'revoked'; createdAt: Date;
   revokedAt?: Date; revokedBy?: ObjectId; revocationReason?: string };
+/** Contrato persistido pela frente B; a emissão consulta o registro, nunca a resposta do cliente. */
+export type DecisionDoc = { _id: ObjectId; attemptId: ObjectId; submissionId: ObjectId; userId: ObjectId;
+  decision: Decision; score: ScoreResult; signals: string[]; integrityIndex: number; createdAt: Date };
+export type AppealDoc = { _id: ObjectId; attemptId: ObjectId; decisionId: ObjectId;
+  review?: { outcome: Decision['outcome'] | 'nova_defesa'; reviewedAt: Date };
+  createdAt: Date };
 
 const g = globalThis as unknown as { __mongo?: Promise<MongoClient> };
 
@@ -100,6 +108,8 @@ export const col = {
   integrityPhotos: (d: Db) => d.collection<IntegrityPhotoDoc>('integrityPhotos'),
   questionBanks: (d: Db) => d.collection<DataEngineerQuestionBankDoc>('questionBanks'),
   credentials: (d: Db) => d.collection<CredentialDoc>('credentials'),
+  decisions: (d: Db) => d.collection<DecisionDoc>('decisions'),
+  appeals: (d: Db) => d.collection<AppealDoc>('appeals'),
 };
 
 let indexed: Promise<void> | null = null;
@@ -115,6 +125,7 @@ function ensureIndexes(d: Db) {
     await col.integrityEvents(d).createIndex({ attemptId: 1, at: 1 });
     await col.integrityPhotos(d).createIndex({ attemptId: 1, at: 1 });
     await col.credentials(d).createIndex({ attemptId: 1 }, { unique: true });
+    await col.decisions(d).createIndex({ attemptId: 1 }, { unique: true });
     await col.credentials(d).createIndex({ 'credential.id': 1 }, { unique: true });
     // Retenção (LGPD): o próprio MongoDB apaga eventos e fotos após RETENTION_DAYS (índice TTL só em `at`).
     const ttl = { expireAfterSeconds: RETENTION_DAYS * 24 * 60 * 60 };

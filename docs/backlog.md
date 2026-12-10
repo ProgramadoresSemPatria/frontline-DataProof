@@ -28,7 +28,7 @@ Etapas: 1 Avaliação · 2 Fundação · 3 Trabalho real · 4 Credencial · 5 En
 | P18 | Emissão assinada | 4 | P17 | em andamento | Emissão só para aprovada, idempotente; chave fora do MongoDB |
 | P19 | Ciclo de vida (revogação, rotação) | 4 | P18 | em andamento | Revogação local e chave histórica implementadas; falta fechar E2E administrativo e lista de status portátil |
 | P20 | Verificação pública | 4 | P18, P19 | concluída (ambiente de teste) | Assinatura, validade e estado atual testados; origem HTTPS real pendente |
-| P21 | Compartilhamento | 4 | P20 | em andamento | URL, QR, JSON, PDF imprimível, PNG e LinkedIn em teste |
+| P21 | Compartilhamento | 4 | P20 | concluída (ambiente de teste) | URL, QR, JSON, PNG e LinkedIn verificados; PDF A4 paisagem de uma página conferido em desktop/mobile |
 | P22 | Testar certificação | 4 | P18–P21 | em andamento | Original, alterado e revogado testados em Mongo real; jornada de aprovação B ainda pendente |
 | P23 | Testar jornadas das três trilhas | 5 | P12–P16, P22 | pendente | Aprovação e reprovação por trilha; falha de infra; emissão duplicada |
 | P24 | Demonstração e operação | 5 | P23, P36 | pendente | Roteiro, contas demo, custos, retenção, registro de uso de IA |

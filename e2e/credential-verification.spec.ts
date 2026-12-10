@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 import { MongoClient, ObjectId } from 'mongodb';
 // @ts-expect-error A biblioteca não publica tipos TypeScript.
 import * as Ed25519Multikey from '@digitalbazaar/ed25519-multikey';
@@ -74,7 +75,12 @@ test('mostra estados assinado, revogado e adulterado com QR só para os íntegro
       await expect(page.getByTestId('credential-status')).toHaveText(label);
       await expect(page.getByRole('img', { name: /QR code/ })).toHaveCount(hasQr ? 1 : 0);
       if (hasQr) {
-        await expect(page.getByRole('link', { name: 'Baixar QR em PNG' })).toHaveAttribute('download', `dataproof-qr-${record._id}.png`);
+        const qrLink = page.getByRole('link', { name: 'Baixar QR em PNG' });
+        await expect(qrLink).toHaveAttribute('download', `dataproof-qr-${record._id}.png`);
+        const [download] = await Promise.all([page.waitForEvent('download'), qrLink.click()]);
+        expect(download.suggestedFilename()).toBe(`dataproof-qr-${record._id}.png`);
+        const png = await readFile(await download.path());
+        expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
         await expect(page.getByRole('button', { name: 'Imprimir ou salvar em PDF' })).toBeVisible();
         if (label === 'Credencial válida') {
           const linkedin = new URL(await page.getByRole('link', { name: 'Adicionar ao LinkedIn' }).getAttribute('href') ?? '');
@@ -85,6 +91,12 @@ test('mostra estados assinado, revogado e adulterado com QR só para os íntegro
           await expect(page.locator('html')).toHaveAttribute('data-print-called', 'true');
           await page.emulateMedia({ media: 'print' });
           await expect(page.getByRole('button', { name: 'Imprimir ou salvar em PDF' })).toBeHidden();
+          const pdf = await page.pdf({ path: `e2e/screenshots/${test.info().project.name}-certificado.pdf`,
+            printBackground: true, preferCSSPageSize: true });
+          const pdfText = pdf.toString('latin1');
+          expect(pdfText.startsWith('%PDF-')).toBe(true);
+          expect(pdfText).toMatch(/\/MediaBox\s*\[0\s+0\s+84[01]\.[0-9]+\s+59[45]\.[0-9]+\]/);
+          expect(pdfText.match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
           await page.emulateMedia({ media: 'screen' });
         } else await expect(page.getByRole('link', { name: 'Adicionar ao LinkedIn' })).toHaveCount(0);
       } else {

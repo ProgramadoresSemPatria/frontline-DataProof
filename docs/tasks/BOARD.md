@@ -25,8 +25,9 @@ Branch: `frente-d/certificado-verificavel`.
 | # | Task | Prioridade | Prova exigida | Status |
 |---|---|---|---|---|
 | D17 | Definir formato mínimo e limites de conformidade Open Badge 3.0 | P0 | fontes oficiais e exemplo validado externamente | feita |
-| D18 | Emitir credencial assinada apenas após aprovação, sem duplicar | P0 | testes de emissão, chave e concorrência | em andamento (falta integrar B) |
+| D18 | Emitir credencial assinada apenas após decisão B aprovada, sem duplicar | P0 | unitários, E2E emissão e concorrência | em andamento (ponte e tela testadas; falta integrar fluxo B e emissão real) |
 | D19 | Revogar com motivo e preservar histórico de chaves | P0 | testes de revogação e rotação | em andamento |
 | D20 | Verificar publicamente assinatura e estado atual | P0 | original, adulterado, revogado e chave antiga | feita |
 | D21 | Exibir certificado e QR com link público | P1 | E2E desktop/mobile e prints conferidos | feita |
-| D22 | Oferecer PDF imprimível, PNG do QR e atalho LinkedIn | P1 | E2E desktop/mobile e prints conferidos | em andamento |
+| D22 | Oferecer PDF imprimível, PNG do QR e atalho LinkedIn | P1 | E2E desktop/mobile e prints conferidos | feita |
+| D23 | Apresentar certificado DataProof em tela e PDF paisagem | P1 | E2E desktop/mobile, prints e PDF conferidos | feita |

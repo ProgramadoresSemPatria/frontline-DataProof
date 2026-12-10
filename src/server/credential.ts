@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { buildBadge } from '@/domain/credential';
 import { DEFAULT_POLICY } from '@/domain/scoring';
 import { getTrack } from '@/domain/tracks';
-import { col, db, type CredentialDoc } from './db';
+import { col, db, type AppealDoc, type AttemptDoc, type CredentialDoc, type DecisionDoc, type SubmissionDoc } from './db';
 import { signBadge, type SerializedSigningKey } from './credential-crypto';
 import { getOwnAttempt, PolicyError } from './learning';
 import type { Session } from './session';
@@ -16,6 +16,17 @@ const signingKeySchema = z.object({
 }).strict();
 
 export type CredentialIssueConfig = { baseUrl: string; issuerName: string; signingKey: SerializedSigningKey };
+
+/** A revisão humana pode corrigir a decisão da IA, mas não dispensar a nota mínima. */
+export function canIssueCredential(attempt: AttemptDoc, decision: DecisionDoc | null,
+  submission: SubmissionDoc | null, appeal: AppealDoc | null): boolean {
+  if (!attempt.submittedAt || ['created', 'in_progress', 'infra_failure', 'failed'].includes(attempt.state)) return false;
+  if (DEFAULT_POLICY.status !== 'approved' || !decision || !submission ||
+      !decision.score.passed || decision.score.policyStatus !== 'approved' ||
+      decision.score.policyVersion !== DEFAULT_POLICY.version ||
+      !decision.submissionId.equals(submission._id)) return false;
+  return (appeal ? appeal.review?.outcome : decision.decision.outcome) === 'aprovar';
+}
 
 /** Chave privada só vem do ambiente e nunca é salva ou enviada ao cliente. */
 export function credentialIssueConfig(): CredentialIssueConfig {
@@ -33,14 +44,19 @@ export function credentialIssueConfig(): CredentialIssueConfig {
   return { baseUrl: base.origin, issuerName, signingKey: signingKeySchema.parse(parsedKey) };
 }
 
-/** Serviço interno: ainda sem rota de emissão até a decisão da frente B entrar na main. */
+/** Serviço interno: consome a decisão persistida pela frente B, sem confiar no estado isolado da tentativa. */
 export async function issueApprovedCredential(session: Session, attemptId: string, config: CredentialIssueConfig): Promise<CredentialDoc> {
   const attempt = await getOwnAttempt(session, attemptId);
   if (!attempt.userId.equals(session.userId)) throw new PolicyError('Só o titular pode emitir a própria credencial.');
-  if (attempt.state !== 'approved' || DEFAULT_POLICY.status !== 'approved') {
-    throw new PolicyError('A tentativa e a política de nota precisam estar aprovadas.');
-  }
   const database = await db();
+  const decision = await col.decisions(database).findOne({ attemptId: attempt._id, userId: session.userId });
+  const latestSubmission = await col.submissions(database).find({ attemptId: attempt._id, userId: session.userId })
+    .sort({ createdAt: -1 }).limit(1).next();
+  const appeal = decision ? await col.appeals(database).find({ attemptId: attempt._id, decisionId: decision._id })
+    .sort({ createdAt: -1 }).limit(1).next() : null;
+  if (!canIssueCredential(attempt, decision, latestSubmission, appeal)) {
+    throw new PolicyError('A entrega final, a decisão e a nota precisam estar aprovadas.');
+  }
   const credentials = col.credentials(database);
   const existing = await credentials.findOne({ attemptId: attempt._id });
   if (existing) return existing;
