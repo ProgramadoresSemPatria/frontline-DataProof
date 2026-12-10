@@ -22,7 +22,7 @@ export default async function Tentativa({ params }: PageProps<'/tentativas/[id]'
       <section className="card"><h3>Como a nota é calculada</h3><ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{(Object.keys(DEFAULT_POLICY.weights) as Component[]).map(c => <li key={c}>{COMPONENT_LABEL[c]}: peso {DEFAULT_POLICY.weights[c]}</li>)}</ul><p className="muted small">Os blocos e vídeos são para estudo e não valem pontos.</p></section>
       <section className="card"><h3>Desafio prático</h3><p className="small">{s.track.challenge}</p><Link className="btn" href={`/tentativas/${id}/desafio`}>Abrir desafio</Link><p><Link href={`/tentativas/${id}/resultado`}>Ver resultado e contestação</Link></p></section>
     </div>
-    <p className="notice small">Pesos definidos; nota de corte ({DEFAULT_POLICY.passScore}) e mínimos ainda em proposta. Nenhum certificado é emitido nesta versão.</p>
+    <p className="notice small">Política de nota aprovada: corte de {DEFAULT_POLICY.passScore}/100 e mínimo de 50% em cada componente. Nenhum certificado é emitido nesta versão.</p>
     <h2>Blocos</h2>
     {s.blocks.map((b, i) => (
       <section key={b.id} className="card" data-block={b.id}>

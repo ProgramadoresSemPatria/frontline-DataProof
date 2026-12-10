@@ -6,7 +6,7 @@ const unique = () => randomBytes(4).toString('hex');
 const shot = (page: Page, name: string) => page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-${name}.png`, fullPage: true });
 
 async function signUp(page: Page, name: string) {
-  const email = `${name.toLowerCase()}-${unique()}@example.test`;
+  const email = `${name.toLowerCase().replace(/\s+/g, '-')}-${unique()}@example.test`;
   await page.goto('/cadastro');
   await page.getByLabel('Nome').fill(name);
   await page.getByLabel('E-mail').fill(email);
@@ -46,6 +46,10 @@ test('anulação, contestação e revisão humana com acesso isolado', async ({ 
   await page.getByRole('button', { name: 'Enviar contestação' }).click();
   await expect(page.getByRole('heading', { name: 'Contestação em revisão' })).toBeVisible();
   await shot(page, '23-contestacao-enviada');
+  const appealClient = await new MongoClient(process.env.MONGODB_URI!).connect();
+  const appeal = await appealClient.db(process.env.MONGODB_DB).collection('appeals').findOne({ attemptId });
+  await appealClient.close();
+  if (!appeal) throw new Error('Contestação não persistida.');
 
   const other = await (await browser.newContext()).newPage();
   await signUp(other, 'Outra');
@@ -63,7 +67,7 @@ test('anulação, contestação e revisão humana com acesso isolado', async ({ 
   await admin.goto('/admin/contestacoes');
   await expect(admin.getByRole('heading', { name: 'Contestações para revisão' })).toBeVisible();
   await shot(admin, '24-admin-fila');
-  await admin.getByRole('link', { name: 'Revisar contestação' }).click();
+  await admin.locator(`a[href="/admin/contestacoes/${appeal._id}"]`).click();
   await expect(admin.getByRole('heading', { name: 'Revisão humana' })).toBeVisible();
   await shot(admin, '24-admin-revisao');
   await admin.getByLabel('Resultado após revisão').selectOption('aprovar');
@@ -76,4 +80,37 @@ test('anulação, contestação e revisão humana com acesso isolado', async ({ 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Resultado após revisão humana: Aprovada' })).toBeVisible();
   await shot(page, '26-resultado-revisado');
+});
+
+test('revisão não oferece aprovação quando a nota falhou', async ({ page, browser }) => {
+  await signUp(page, 'Nota baixa');
+  await page.locator('[data-track="data-engineer"]').getByRole('button', { name: 'Iniciar tentativa' }).click();
+  await expect(page).toHaveURL(/\/tentativas\/[a-f0-9]{24}$/);
+  const attemptId = new ObjectId(new URL(page.url()).pathname.split('/').pop());
+  const admin = await (await browser.newContext()).newPage();
+  const adminEmail = await signUp(admin, 'Admin');
+  const client = await new MongoClient(process.env.MONGODB_URI!).connect();
+  const appealId = new ObjectId();
+  try {
+    const database = client.db(process.env.MONGODB_DB);
+    const attempt = await database.collection('attempts').findOne({ _id: attemptId });
+    const decisionId = new ObjectId();
+    await database.collection('users').updateOne({ email: adminEmail }, { $set: { role: 'admin' } });
+    await database.collection('decisions').insertOne({
+      _id: decisionId, attemptId, submissionId: new ObjectId(), userId: attempt!.userId,
+      decision: { outcome: 'reprovar', reason: 'Nota insuficiente no desafio.', evidence: [],
+        confidence: 0.9, model: 'modelo-de-teste', promptVersion: 'decisao-v1' },
+      score: { total: 45, points: { functionality: 30, quality: 5, defense: 1 }, maxPoints: 80,
+        passed: false, reasons: ['Nota abaixo do corte'], policyVersion: 'teste', policyStatus: 'approved' },
+      signals: [], integrityIndex: 100, createdAt: new Date(),
+    });
+    await database.collection('appeals').insertOne({ _id: appealId, decisionId, attemptId,
+      userId: attempt!.userId, reason: 'Peço revisão humana da avaliação final da minha tentativa.', createdAt: new Date() });
+  } finally { await client.close(); }
+
+  await admin.goto(`/admin/contestacoes/${appealId}`);
+  await expect(admin.getByText('Esta revisão não pode aprovar a tentativa.')).toBeVisible();
+  await expect(admin.getByLabel('Resultado após revisão').locator('option[value="aprovar"]')).toHaveCount(0);
+  await shot(admin, '24-admin-nota-reprovada');
+  await admin.context().close();
 });

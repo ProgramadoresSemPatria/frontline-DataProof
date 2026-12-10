@@ -2,7 +2,9 @@ import 'server-only';
 import { ObjectId } from 'mongodb';
 import { col, db, type AttemptDoc } from './db';
 import type { Session } from './session';
+import { isCurrentAdmin } from './session';
 import { getTrack, type TrackId } from '@/domain/tracks';
+import { generatePrivateDataEngineerExam } from './data-engineer-exam';
 
 export class NotFoundError extends Error {}
 export class PolicyError extends Error {}
@@ -14,7 +16,8 @@ export async function getOwnAttempt(session: Session, attemptId: string): Promis
   const id = toId(attemptId);
   if (!id) throw new NotFoundError();
   const d = await db();
-  const filter = session.role === 'admin' ? { _id: id } : { _id: id, userId: session.userId };
+  const filter = session.role === 'admin' && await isCurrentAdmin(session, d)
+    ? { _id: id } : { _id: id, userId: session.userId };
   const a = await col.attempts(d).findOne(filter);
   if (!a) throw new NotFoundError();
   return a;
@@ -30,17 +33,36 @@ export async function startAttempt(session: Session, trackId: TrackId) {
   if (!track || track.status !== 'available') throw new PolicyError('Trilha ainda em preparação.');
   const d = await db();
   const existing = await col.attempts(d).findOne({ userId: session.userId, trackId, active: true });
-  if (existing) return existing._id;
+  if (existing) {
+    await ensureAttemptExam(d, existing);
+    return existing._id;
+  }
   const now = new Date();
+  const attemptId = new ObjectId();
+  const privateExam = trackId === 'data-engineer'
+    ? await generatePrivateDataEngineerExam(attemptId.toHexString())
+    : undefined;
   try {
-    const r = await col.attempts(d).insertOne({ _id: new ObjectId(), userId: session.userId, trackId, trackVersion: track.version, state: 'in_progress', active: true, createdAt: now, updatedAt: now });
+    const r = await col.attempts(d).insertOne({ _id: attemptId, userId: session.userId, trackId, trackVersion: track.version, state: 'in_progress', active: true, createdAt: now, updatedAt: now, ...(privateExam ? { privateExam } : {}) });
     return r.insertedId;
   } catch (error) {
     // Corrida entre dois cliques: o índice único parcial garante uma só ativa.
     const again = await col.attempts(d).findOne({ userId: session.userId, trackId, active: true });
-    if (again) return again._id;
+    if (again) {
+      await ensureAttemptExam(d, again);
+      return again._id;
+    }
     throw error;
   }
+}
+
+async function ensureAttemptExam(d: Awaited<ReturnType<typeof db>>, attempt: AttemptDoc) {
+  if (attempt.trackId !== 'data-engineer' || attempt.privateExam) return;
+  const privateExam = await generatePrivateDataEngineerExam(attempt._id.toHexString());
+  await col.attempts(d).updateOne(
+    { _id: attempt._id, privateExam: { $exists: false } },
+    { $set: { privateExam, updatedAt: new Date() } },
+  );
 }
 
 export async function listVideos(trackId: TrackId) {

@@ -15,6 +15,7 @@ const eslintConfig = defineConfig([
     "public/mediapipe/wasm/**",
     "test-results/**",
     "playwright-report/**",
+    "public/browser-runtime/**",
   ]),
 ]);
 

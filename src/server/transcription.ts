@@ -10,6 +10,7 @@ import type { Session } from './session';
 import { audioDurationSeconds, MAX_ANSWER_SECONDS } from './audio-duration';
 
 export const TRANSCRIPT_RETENTION_DAYS = 7;
+export const TRANSCRIPTION_PROCESSING_LEASE_MS = 120_000;
 
 const responseSchema = z.object({ text: z.string().trim().min(1).max(20_000) });
 
@@ -56,7 +57,7 @@ export async function transcribeAnswer(session: Session, attemptId: string, ques
   try {
     const prior = attempt.defenseReopenedAt && await answers.findOne({ attemptId: attempt._id, questionIndex, createdAt: { $lt: attempt.defenseReopenedAt } });
     if (prior) {
-      const replacement = await answers.updateOne({ _id: prior._id, createdAt: { $lt: attempt.defenseReopenedAt } }, {
+      const replacement = await answers.updateOne({ _id: prior._id, createdAt: prior.createdAt }, {
         $set: { submissionId: claim.submissionId, userId: claim.userId, status: 'processing', createdAt: now, expiresAt: claim.expiresAt },
         $unset: { transcript: '' },
       });
@@ -65,15 +66,31 @@ export async function transcribeAnswer(session: Session, attemptId: string, ques
     } else await answers.insertOne(claim);
   } catch (error) {
     if (error instanceof MongoServerError && error.code === 11000) {
-      const completed = await answers.findOne({ attemptId: attempt._id, questionIndex, status: 'complete', expiresAt: { $gt: new Date() },
-        ...(attempt.defenseReopenedAt ? { createdAt: { $gte: attempt.defenseReopenedAt } } : {}) });
-      if (completed?.transcript) {
-        await col.attempts(d).updateOne({ _id: attempt._id }, { $addToSet: { defenseAnsweredIndices: questionIndex } });
-        return completed.transcript;
+      // Uma função interrompida não pode prender a resposta até o TTL de sete dias.
+      // A troca condicional dá a posse a apenas uma nova chamada; a antiga perde a posse.
+      let recoveredClaim = false;
+      const stale = await answers.findOne({ attemptId: attempt._id, questionIndex, status: 'processing',
+        createdAt: { $lte: new Date(now.getTime() - TRANSCRIPTION_PROCESSING_LEASE_MS) } });
+      if (stale) {
+        const recovered = await answers.updateOne({ _id: stale._id, status: 'processing', createdAt: stale.createdAt }, {
+          $set: { submissionId: claim.submissionId, userId: claim.userId, createdAt: now, expiresAt: claim.expiresAt },
+          $unset: { transcript: '' },
+        });
+        if (recovered.matchedCount) {
+          claim._id = stale._id;
+          recoveredClaim = true;
+        }
       }
-      throw new PolicyError('Esta pergunta já está sendo processada ou foi respondida.');
-    }
-    throw error;
+      if (!recoveredClaim) {
+        const completed = await answers.findOne({ attemptId: attempt._id, questionIndex, status: 'complete', expiresAt: { $gt: new Date() },
+          ...(attempt.defenseReopenedAt ? { createdAt: { $gte: attempt.defenseReopenedAt } } : {}) });
+        if (completed?.transcript) {
+          await col.attempts(d).updateOne({ _id: attempt._id }, { $addToSet: { defenseAnsweredIndices: questionIndex } });
+          return completed.transcript;
+        }
+        throw new PolicyError('Esta pergunta já está sendo processada ou foi respondida.');
+      }
+    } else throw error;
   }
   try {
     const key = process.env.OPENAI_API_KEY;
@@ -88,11 +105,13 @@ export async function transcribeAnswer(session: Session, attemptId: string, ques
     if (!response.ok) throw new Error(`Transcrição indisponível (${response.status}).`);
     const result = responseSchema.parse(await response.json());
     if (!hasRecognizableSpeech(result.text)) throw new PolicyError('Nenhuma fala foi reconhecida. Grave a resposta novamente.');
-    await answers.updateOne({ _id: claim._id, status: 'processing' }, { $set: { status: 'complete', transcript: result.text } });
+    const completed = await answers.updateOne({ _id: claim._id, status: 'processing', createdAt: now },
+      { $set: { status: 'complete', transcript: result.text } });
+    if (!completed.matchedCount) throw new PolicyError('O processamento da resposta expirou. Envie o áudio novamente.');
     await col.attempts(d).updateOne({ _id: attempt._id }, { $addToSet: { defenseAnsweredIndices: questionIndex } });
     return result.text;
   } catch (error) {
-    await answers.deleteOne({ _id: claim._id, status: 'processing' });
+    await answers.deleteOne({ _id: claim._id, status: 'processing', createdAt: now });
     throw error;
   }
 }

@@ -1,14 +1,14 @@
 /**
  * Nota final (P16). Três componentes com pesos 50 / 15 / 15 definidos pelo produto (sem testes por bloco).
  * A nota é normalizada para 0–100: total = pontos obtidos ÷ soma dos pesos × 100.
- * Nota de corte e mínimos ainda são PROPOSTA (P01): o resultado registra versão e estado da política.
+ * Corte 75 e mínimo de 50% por componente aprovados em 2026-12-08; resultados registram versão e estado da política.
  * Marcar vídeo assistido e a entrevista simulada nunca entram aqui.
  */
 export type Component = 'functionality' | 'quality' | 'defense';
 
 export type ScoringPolicy = {
   version: string;
-  /** `proposal` enquanto corte/mínimos não forem aprovados; resultados assim não emitem certificado. */
+  /** `proposal` para configurações ainda não aprovadas; resultados assim não habilitam certificado. */
   status: 'proposal' | 'approved';
   weights: Record<Component, number>;
   passScore: number;
@@ -17,8 +17,8 @@ export type ScoringPolicy = {
 };
 
 export const DEFAULT_POLICY: ScoringPolicy = {
-  version: '2026-12-pesos-50-15-15',
-  status: 'proposal',
+  version: '2026-12-politica-aprovada-v1',
+  status: 'approved',
   weights: { functionality: 50, quality: 15, defense: 15 },
   passScore: 75,
   minimumPerComponent: { functionality: 0.5, quality: 0.5, defense: 0.5 },

@@ -21,6 +21,10 @@ describe('integrityIndex', () => {
   it('sinal forte pesa mais que fraco', () => {
     expect(integrityIndex([{ type: 'dois_rostos' }])).toBeLessThan(integrityIndex([{ type: 'trocou_aba' }]));
   });
+  it('execução de código é registrada sem reduzir o índice de integridade', () => {
+    expect(eventPenalty({ type: 'execucao_codigo' })).toBe(0);
+    expect(integrityIndex([{ type: 'execucao_codigo' }])).toBe(100);
+  });
   it('duração aumenta a penalidade até o teto', () => {
     const p = (ms: number) => eventPenalty({ type: 'trocou_aba', durationMs: ms });
     expect(p(30_000)).toBeGreaterThan(p(0));

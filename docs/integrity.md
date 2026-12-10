@@ -78,6 +78,7 @@ Limites do SEB sozinho: não vê a pessoa nem o ambiente (identidade, segunda pe
 | **Saída da prova** | `fullscreenchange`, `visibilitychange`, `blur`: prova pausa, conteúdo some, tempo continua; volta exige tela cheia | `saiu_tela_cheia`, `trocou_aba`, `perdeu_foco` (com duração) |
 | **Copiar/colar** | Bloqueio de `paste`, `copy`, `cut`, `contextmenu` e arrastar na área da prova | `tentou_colar` |
 | **Digitação** | No editor de código: ritmo de digitação, rajadas de texto e blocos grandes surgindo de uma vez | `texto_em_bloco`, `ritmo_anomalo` |
+| **Execução de código** | Python/pandas e SQL/SQLite rodam em worker no navegador; código e saída não são enviados ao servidor | execucao_codigo (idioma, estado e contagem de testes; peso 0) |
 | **Webcam** | Fotos em horários aleatórios; detecção de rosto no navegador (modelo WASM, ex.: MediaPipe) sem enviar vídeo contínuo | `sem_rosto`, `dois_rostos`, `olhar_fora` |
 | **Microfone** | Web Audio + detecção de voz no navegador; só mede, não grava por padrão | `fala_continua`, `outra_voz` |
 | **Monitores** | `screen.isExtended` e Window Management API (com permissão) | `segundo_monitor` |

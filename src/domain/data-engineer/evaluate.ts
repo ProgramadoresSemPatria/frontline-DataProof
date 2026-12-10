@@ -162,16 +162,16 @@ function dailyRevenueCriterion(ref: ReturnType<typeof runReference>, revenue: Ta
   const received = rowsOf(revenue);
   const receivedByKey = new Map(received.map((row) => [revKey(row), row]));
   let matched = 0;
-  const wrong: string[] = [];
+  let divergentGroups = 0;
   for (const expected of ref.dailyRevenue) {
     const row = receivedByKey.get(`${expected.date}|${expected.store_id}`);
     if (row && row.revenue_cents === String(expected.revenue_cents) && row.orders === String(expected.orders)) matched++;
-    else wrong.push(`${expected.date}/${expected.store_id}`);
+    else divergentGroups++;
   }
 
   const denominator = Math.max(ref.dailyRevenue.length, received.length, 1);
   const evidence = `esperado ${ref.dailyRevenue.length} grupos, recebido ${received.length}; ${matched} corretos` +
-    (wrong.length ? `; divergentes: ${sample(wrong)}` : '');
+    (divergentGroups ? `; ${divergentGroups} grupos divergentes` : '');
   return criterion('receita_diaria', 'Receita diária por loja (centavos)', 2, matched / denominator, evidence);
 }
 
@@ -226,4 +226,14 @@ export function evaluateSubmission(csv: string, submission: Submission): Evaluat
     idempotencyCriterion(tables),
   ];
   return summarizeEvaluation(criteria);
+}
+
+/** Remove chaves de referência de avaliações antigas antes de exibi-las ao candidato. */
+export function toPublicEvaluation(evaluation: Evaluation): Evaluation {
+  return {
+    ...evaluation,
+    criteria: evaluation.criteria.map((item) => item.id === 'receita_diaria' && !item.passed
+      ? { ...item, evidence: 'Há divergências nos grupos da receita diária; revise as chaves e os valores enviados.' }
+      : item),
+  };
 }

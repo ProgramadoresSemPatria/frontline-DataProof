@@ -1,6 +1,12 @@
 import { z } from 'zod';
 import { computeScore, type CriticalCheck, type ScoringPolicy, type ScoreResult } from './scoring';
 import type { IntegrityEventType } from './integrity';
+import type { AttemptState } from './attempt';
+
+/** Só uma prova enviada e ainda em avaliação pode receber nova decisão. */
+export function canDecideAttempt(state: AttemptState, submittedAt?: Date): boolean {
+  return Boolean(submittedAt) && ['submitted', 'queued', 'evaluating', 'awaiting_defense', 'awaiting_review'].includes(state);
+}
 
 /** A revisão de qualidade ainda depende da frente A; ausência nunca vira zero por conveniência. */
 export const qualityAssessmentSchema = z.object({

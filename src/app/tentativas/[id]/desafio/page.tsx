@@ -7,10 +7,12 @@ import { requireUser } from '@/server/session';
 import { NotFoundError, getOwnAttempt } from '@/server/learning';
 import { MAX_SUBMISSIONS, latestSubmission, submissionCount } from '@/server/challenge';
 import { ExamMode } from '@/components/ExamMode';
+import { ExamAnswers } from '@/components/ExamAnswers';
 import { hasConsent, RETENTION_DAYS } from '@/domain/integrity';
 import { isOpen } from '@/server/integrity';
 import { uploadOutputs } from '@/app/submission-actions';
 import { acceptConsent } from '@/app/consent-actions';
+import { ensureDataEngineerExam } from '@/server/data-engineer-exam';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,13 +26,31 @@ export default async function Desafio({ params }: PageProps<'/tentativas/[id]/de
   const session = await requireUser();
   const attempt = await getOwnAttempt(session, id).catch(e => { if (e instanceof NotFoundError) notFound(); throw e; });
   if (attempt.trackId !== 'data-engineer') notFound();
-  const [last, count] = await Promise.all([latestSubmission(attempt._id), submissionCount(attempt._id)]);
+  const [last, count, publicExam] = await Promise.all([
+    latestSubmission(attempt._id),
+    submissionCount(attempt._id),
+    ensureDataEngineerExam(attempt),
+  ]);
   const own = attempt.userId.equals(session.userId);
   // Modo prova só para o próprio aluno com a tentativa aberta; o admin vê o conteúdo direto.
   const exam = own && isOpen(attempt);
   const content = (<>
+    <section className="card" aria-label="Questões da prova Data Engineer">
+      <div className="spread"><h2>Questões da prova</h2><span className="muted small">Banco {publicExam.questionBankVersion}</span></div>
+      <p className="small muted">Sua variante é fixa nesta tentativa. As respostas corretas e os critérios de avaliação ficam protegidos no servidor.</p>
+      <ExamAnswers
+        attemptId={id}
+        exam={publicExam}
+        initialAnswers={own ? attempt.candidateAnswers ?? [] : []}
+        canEdit={own && attempt.state === 'in_progress'}
+        showAnswers={own}
+      />
+      {own && attempt.state === 'submitted' && attempt.submittedAt && (
+        <p className="small" role="status">Prova enviada em {attempt.submittedAt.toLocaleString('pt-BR')}.</p>
+      )}
+    </section>
     <section className="card"><h3>1. Baixe o lote da sua tentativa</h3><p className="small muted">Cada tentativa recebe dados diferentes, com dificuldade equivalente.</p><a className="btn" href={`/tentativas/${id}/desafio/lote`} download>Baixar vendas.csv</a></section>
-    {own && <section className="card"><h3>2. Envie as saídas</h3><p className="small muted">Envios: {count} de {MAX_SUBMISSIONS}. Cada arquivo até 2 MB.</p>
+    {own && attempt.state === 'in_progress' && <section className="card"><h3>2. Envie as saídas</h3><p className="small muted">Envios: {count} de {MAX_SUBMISSIONS}. Cada arquivo até 2 MB.</p>
       <ActionForm action={uploadOutputs} submit="Avaliar saídas">
         <input type="hidden" name="attemptId" value={id} />
         {FILES.map(([name, label]) => <label key={name}>{label}<input type="file" name={name} accept=".csv,text/csv" required /></label>)}
@@ -50,7 +70,7 @@ export default async function Desafio({ params }: PageProps<'/tentativas/[id]/de
     <p className="small"><Link href={`/tentativas/${id}`}>← Voltar à trilha</Link></p>
     <h1>Desafio: pipeline de vendas</h1>
     <p className="muted">Limpe o lote, remova duplicatas, calcule a receita diária por loja e prove que reexecutar o mesmo lote não duplica registros. O enunciado completo está em <a href="https://github.com/ProgramadoresSemPatria/frontline-DataProof/blob/main/challenges/data-engineer/README.md" target="_blank" rel="noreferrer">challenges/data-engineer</a>.</p>
-    <p className="notice small">Nesta versão você envia as <b>saídas</b> do seu pipeline. A execução do código em ambiente isolado e a revisão técnica ainda serão implementadas. Após o envio, a defesa em áudio pode ser iniciada. Uso de IA permitido com declaração (regra proposta).</p>
+    <p className="notice small">As respostas das questões são salvas automaticamente. Envie as saídas CSV antes do envio final das questões, que encerra a tentativa e bloqueia novos arquivos. O editor executa Python/pandas e SQL/SQLite no navegador; os testes visíveis são informativos e não alteram a nota. A defesa em áudio fica disponível após o envio das saídas. A revisão técnica ainda depende de implementação. Uso de IA permitido com declaração (regra proposta).</p>
     {!exam ? content : !hasConsent(attempt.consent) ? <ConsentCard attemptId={id} /> : <ExamMode attemptId={id}>{content}</ExamMode>}
   </main></>);
 }

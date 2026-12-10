@@ -1,7 +1,7 @@
 import 'server-only';
 import { MongoServerError, ObjectId } from 'mongodb';
 import { anchorDecisionEvidence, checkDecision, decisionSchema, type Decision } from '@/domain/decision';
-import { decisionSignals, readyScore } from '@/domain/decision-readiness';
+import { canDecideAttempt, decisionSignals, readyScore } from '@/domain/decision-readiness';
 import { integrityIndex } from '@/domain/integrity';
 import { DEFAULT_POLICY } from '@/domain/scoring';
 import { col, db, type DecisionDoc } from './db';
@@ -16,6 +16,9 @@ const modelOutputSchema = decisionSchema.pick({ outcome: true, reason: true, evi
 export async function decideAttempt(session: Session, attemptId: string): Promise<DecisionDoc> {
   const attempt = await getOwnAttempt(session, attemptId);
   if (!attempt.userId.equals(session.userId)) throw new PolicyError('Só o aluno solicita a decisão da própria tentativa.');
+  if (!canDecideAttempt(attempt.state, attempt.submittedAt)) {
+    throw new PolicyError('Envie a prova final antes de solicitar a decisão; tentativas encerradas ou com falha não podem receber nova decisão.');
+  }
   const d = await db();
   const existing = await col.decisions(d).findOne({ attemptId: attempt._id });
   if (existing) return existing;

@@ -1,5 +1,6 @@
 import 'server-only';
-import { MongoClient, type Binary, type Db, type ObjectId } from 'mongodb';
+import { attachDatabasePool } from '@vercel/functions';
+import { MongoClient, type Binary, type Db, type MongoClientOptions, type ObjectId } from 'mongodb';
 import { env } from './env';
 import type { AttemptState } from '@/domain/attempt';
 import type { Evaluation } from '@/domain/data-engineer/evaluate';
@@ -7,13 +8,37 @@ import type { Decision, InterviewQuestions } from '@/domain/decision';
 import type { DefenseEvaluation } from '@/domain/defense-evaluation';
 import type { QualityAssessment } from '@/domain/decision-readiness';
 import type { ScoreResult } from '@/domain/scoring';
+import type { GeneratedExam } from '@/domain/question-generator';
+import type { DataEngineerQuestionBank } from '@/domain/data-engineer/question-bank-contract';
+import type { CandidateAnswers } from '@/domain/contracts';
 import type { TrackId } from '@/domain/tracks';
+import type { SignedBadge } from '@/domain/credential';
+import type { PublicCredentialKey } from './credential-crypto';
 import { RETENTION_DAYS, type IntegrityEventType } from '@/domain/integrity';
 
 export type Role = 'student' | 'admin';
 export type UserDoc = { _id: ObjectId; email: string; name: string; passwordHash: string; role: Role; createdAt: Date };
 /** `consent`: aceite LGPD versionado; `examSession`: sessão de prova atual (só uma por vez). */
-export type AttemptDoc = { _id: ObjectId; userId: ObjectId; trackId: TrackId; trackVersion: number; state: AttemptState; active: boolean; createdAt: Date; updatedAt: Date; consent?: { version: string; acceptedAt: Date }; examSession?: { id: string; seenAt: Date }; integrityQuota?: { events?: number; photos?: number }; defenseAnsweredIndices?: number[]; submissionReservation?: { id: ObjectId; expiresAt: Date }; defenseStartedAt?: Date; defenseReopenedAt?: Date };
+export type AttemptDoc = {
+  _id: ObjectId;
+  userId: ObjectId;
+  trackId: TrackId;
+  trackVersion: number;
+  state: AttemptState;
+  active: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+  consent?: { version: string; acceptedAt: Date };
+  examSession?: { id: string; seenAt: Date };
+  integrityQuota?: { events?: number; photos?: number };
+  privateExam?: GeneratedExam;
+  candidateAnswers?: CandidateAnswers;
+  submittedAt?: Date;
+  defenseAnsweredIndices?: number[];
+  submissionReservation?: { id: ObjectId; expiresAt: Date };
+  defenseStartedAt?: Date;
+  defenseReopenedAt?: Date;
+};
 export type VideoDoc = { _id: ObjectId; trackId: TrackId; blockId: string; title: string; youtubeId: string; status: 'active' | 'unavailable'; addedBy: ObjectId; createdAt: Date };
 /** Marca autodeclarada: registra progresso, nunca pontos. */
 export type VideoProgressDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; videoId: ObjectId; watchedAt: Date };
@@ -30,18 +55,53 @@ export type DefenseAnswerDoc = { _id: ObjectId; submissionId: ObjectId; attemptI
 export type IntegrityEventDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; type: IntegrityEventType; durationMs?: number; evidence?: string; origin: 'app' | 'navegador'; at: Date };
 /** Foto pequena (JPEG) tirada só no momento de um alerta de rosto. */
 export type IntegrityPhotoDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; type: IntegrityEventType; at: Date; data: Binary };
+export type DataEngineerQuestionBankDoc = DataEngineerQuestionBank & { _id: 'data-engineer'; updatedAt: Date };
+export type CredentialDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; credential: SignedBadge;
+  publicKey: PublicCredentialKey; policyVersion: string; status: 'active' | 'revoked'; createdAt: Date;
+  revokedAt?: Date; revokedBy?: ObjectId; revocationReason?: string };
 
 const g = globalThis as unknown as { __mongo?: Promise<MongoClient> };
 
-export async function db(): Promise<Db> {
+// Opções calibradas para Vercel Fluid Compute e MongoDB Atlas (libera conexões ociosas antes da suspensão).
+const MONGO_OPTIONS: MongoClientOptions = {
+  maxPoolSize: 10,
+  minPoolSize: 0,
+  maxIdleTimeMS: 10_000,
+  serverSelectionTimeoutMS: 5_000,
+  connectTimeoutMS: 10_000,
+};
+
+function getClient(): Promise<MongoClient> {
   // Falha de conexão não fica guardada: a próxima chamada tenta de novo.
-  g.__mongo ??= new MongoClient(env().MONGODB_URI).connect().catch((error) => {
-    g.__mongo = undefined;
-    throw error;
-  });
-  const d = (await g.__mongo).db(env().MONGODB_DB);
+  if (!g.__mongo) {
+    const client = new MongoClient(env().MONGODB_URI, MONGO_OPTIONS);
+    attachDatabasePool(client);
+    g.__mongo = client.connect().catch(async (error) => {
+      g.__mongo = undefined;
+      await client.close().catch(() => {});
+      throw error;
+    });
+  }
+  return g.__mongo;
+}
+
+export async function db(): Promise<Db> {
+  const d = (await getClient()).db(env().MONGODB_DB);
   await ensureIndexes(d);
   return d;
+}
+
+/** Verifica rapidamente a conectividade com o MongoDB (usado por /api/health). */
+export async function pingDb(): Promise<void> {
+  await (await getClient()).db(env().MONGODB_DB).command({ ping: 1 });
+}
+
+/** Fecha a conexão compartilhada em comandos de manutenção e validação. */
+export async function closeDb() {
+  const client = g.__mongo;
+  g.__mongo = undefined;
+  indexed = null;
+  if (client) await (await client).close();
 }
 
 export const col = {
@@ -55,6 +115,8 @@ export const col = {
   defenseAnswers: (d: Db) => d.collection<DefenseAnswerDoc>('defenseAnswers'),
   integrityEvents: (d: Db) => d.collection<IntegrityEventDoc>('integrityEvents'),
   integrityPhotos: (d: Db) => d.collection<IntegrityPhotoDoc>('integrityPhotos'),
+  questionBanks: (d: Db) => d.collection<DataEngineerQuestionBankDoc>('questionBanks'),
+  credentials: (d: Db) => d.collection<CredentialDoc>('credentials'),
 };
 
 let indexed: Promise<void> | null = null;
@@ -73,6 +135,8 @@ function ensureIndexes(d: Db) {
     await col.defenseAnswers(d).createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
     await col.integrityEvents(d).createIndex({ attemptId: 1, at: 1 });
     await col.integrityPhotos(d).createIndex({ attemptId: 1, at: 1 });
+    await col.credentials(d).createIndex({ attemptId: 1 }, { unique: true });
+    await col.credentials(d).createIndex({ 'credential.id': 1 }, { unique: true });
     // Retenção (LGPD): o próprio MongoDB apaga eventos e fotos após RETENTION_DAYS (índice TTL só em `at`).
     const ttl = { expireAfterSeconds: RETENTION_DAYS * 24 * 60 * 60 };
     await col.integrityEvents(d).createIndex({ at: 1 }, ttl);

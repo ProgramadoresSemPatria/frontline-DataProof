@@ -3,7 +3,7 @@ import { MongoServerError, ObjectId } from 'mongodb';
 import { z } from 'zod';
 import { col, db } from './db';
 import { getOwnAttempt, NotFoundError, PolicyError, toId } from './learning';
-import type { Session } from './session';
+import { isCurrentAdmin, type Session } from './session';
 
 export const appealReasonSchema = z.string().trim().min(20, 'Explique a contestação em ao menos 20 caracteres.').max(2000);
 export const reviewSchema = z.object({
@@ -63,15 +63,16 @@ export async function submitAppeal(session: Session, attemptId: string, rawReaso
 }
 
 export async function listPendingAppeals(session: Session) {
-  if (session.role !== 'admin') throw new PolicyError('Acesso restrito ao admin.');
-  return col.appeals(await db()).find({ review: { $exists: false } }).sort({ createdAt: 1 }).toArray();
+  const d = await db();
+  if (!await isCurrentAdmin(session, d)) throw new PolicyError('Acesso restrito ao admin.');
+  return col.appeals(d).find({ review: { $exists: false } }).sort({ createdAt: 1 }).toArray();
 }
 
 export async function getAppealForReview(session: Session, appealId: string) {
-  if (session.role !== 'admin') throw new PolicyError('Acesso restrito ao admin.');
   const id = toId(appealId);
   if (!id) throw new NotFoundError();
   const d = await db();
+  if (!await isCurrentAdmin(session, d)) throw new PolicyError('Acesso restrito ao admin.');
   const appeal = await col.appeals(d).findOne({ _id: id });
   if (!appeal) throw new NotFoundError();
   if (appeal.kind === 'expired_defense' && appeal.review?.outcome === 'nova_defesa') await reopenDefense(d, appeal.attemptId);
@@ -88,11 +89,11 @@ async function reopenDefense(d: Awaited<ReturnType<typeof db>>, attemptId: Objec
 }
 
 export async function reviewAppeal(session: Session, appealId: string, raw: unknown) {
-  if (session.role !== 'admin') throw new PolicyError('Acesso restrito ao admin.');
   const id = toId(appealId);
   if (!id) throw new NotFoundError();
   const value = reviewSchema.parse(raw);
   const d = await db();
+  if (!await isCurrentAdmin(session, d)) throw new PolicyError('Acesso restrito ao admin.');
   const appeal = await col.appeals(d).findOne({ _id: id });
   if (!appeal) throw new NotFoundError();
   if (appeal.kind === 'expired_defense' ? value.outcome !== 'nova_defesa' : value.outcome === 'nova_defesa') {
@@ -101,6 +102,11 @@ export async function reviewAppeal(session: Session, appealId: string, raw: unkn
   if (appeal.kind === 'expired_defense' && !appeal.review) {
     const attempt = await col.attempts(d).findOne({ _id: appeal.attemptId });
     if (!attempt || ![0, 1].every(index => attempt.defenseAnsweredIndices?.includes(index))) throw new PolicyError('Defesa já reaberta.');
+  }
+  if (value.outcome === 'aprovar') {
+    const decision = await col.decisions(d).findOne({ _id: appeal.decisionId });
+    if (!decision) throw new NotFoundError();
+    if (!decision.score.passed) throw new PolicyError('A revisão não pode aprovar uma nota abaixo dos critérios da política.');
   }
   const result = await col.appeals(d).updateOne({ _id: id, review: { $exists: false } }, {
     $set: { review: { ...value, reviewerId: session.userId, reviewedAt: new Date() } },

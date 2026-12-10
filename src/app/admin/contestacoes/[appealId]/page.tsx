@@ -26,10 +26,14 @@ export default async function Revisao({ params }: PageProps<'/admin/contestacoes
     <section className="card"><h2>Contestação do aluno</h2><p>{appeal.reason}</p></section>
     {appeal.review ? <section className="card" aria-label="Revisão concluída"><h2>Revisão concluída: {LABEL[appeal.review.outcome]}</h2><p>{appeal.review.reason}</p></section>
       : <section className="card" aria-label="Registrar revisão"><h2>Registrar revisão</h2>
+        {decision && !decision.score.passed && <p className="notice small">A nota não atingiu os critérios da política. Esta revisão não pode aprovar a tentativa.</p>}
         <ActionForm action={recordAppealReview} submit="Registrar revisão humana">
           <input type="hidden" name="appealId" value={appealId} />
-          <label>Resultado após revisão<select name="outcome" defaultValue={decision?.decision.outcome ?? 'nova_defesa'} required>
-            {Object.entries(LABEL).filter(([value]) => decision ? value !== 'nova_defesa' : value === 'nova_defesa').map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          <label>Resultado após revisão<select name="outcome" defaultValue="" required>
+            <option value="" disabled>Selecione um resultado</option>
+            {Object.entries(LABEL).filter(([value]) => decision
+              ? value !== 'nova_defesa' && (value !== 'aprovar' || decision.score.passed)
+              : value === 'nova_defesa').map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select></label>
           <label>Justificativa<textarea name="reason" minLength={20} maxLength={2000} required rows={5} /></label>
         </ActionForm>

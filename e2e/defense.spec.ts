@@ -145,7 +145,7 @@ test('transcrição retoma resposta salva e bloqueia novo áudio para o mesmo í
   expect(await earlyEvaluation.text()).toContain('Responda às duas perguntas');
   const earlyDecision = await page.request.post(`/tentativas/${attemptId}/decisao`);
   expect(earlyDecision.status()).toBe(409);
-  expect(await earlyDecision.text()).toContain('Política de nota ainda não aprovada');
+  expect(await earlyDecision.text()).toContain('Envie a prova final');
   await page.goto(`/tentativas/${attemptId}/defesa`);
   await expect(page.getByRole('button', { name: 'Começar resposta 2' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Começar resposta 1' })).toHaveCount(0);

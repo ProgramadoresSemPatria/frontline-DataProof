@@ -24,18 +24,18 @@ Etapas: 1 Avaliação · 2 Fundação · 3 Trabalho real · 4 Credencial · 5 En
 | P14 | Testes Data Engineer | 3 | P04, P10, P11 | parcial (PR inicial) | Saídas, tipos, qualidade, consultas e reexecução contra dados reservados |
 | P15 | Revisão e defesa com IA | 3 | P05, P11 | pendente | Saída estruturada por critério; indisponibilidade retomável |
 | P16 | Resultado e revisão humana | 3 | P15, P28 | pendente | Cálculo determinístico testado; revisão com motivo e histórico |
-| P17 | Validar desenho Open Badge 3.0 | 4 | P16 | pendente | Exemplo validado por ferramenta independente |
-| P18 | Emissão assinada | 4 | P17 | pendente | Emissão só para aprovada, idempotente; chave fora do MongoDB |
-| P19 | Ciclo de vida (revogação, rotação) | 4 | P18 | pendente | Auditoria; credenciais antigas verificáveis após rotação |
-| P20 | Verificação pública | 4 | P18, P19 | pendente | Estados distintos (válido, adulterado, revogado…); sem dados privados |
-| P21 | Compartilhamento | 4 | P20 | pendente | URL, QR, PDF, imagem, dados LinkedIn apontando para verificação |
-| P22 | Testar certificação | 4 | P18–P21 | pendente | Original, alterado e revogado com resultados distintos |
+| P17 | Validar desenho Open Badge 3.0 | 4 | P16 | concluída | Exemplo validado por ferramenta independente |
+| P18 | Emissão assinada | 4 | P17 | em andamento | Emissão só para aprovada, idempotente; chave fora do MongoDB |
+| P19 | Ciclo de vida (revogação, rotação) | 4 | P18 | em andamento | Revogação local e chave histórica implementadas; falta fechar E2E administrativo e lista de status portátil |
+| P20 | Verificação pública | 4 | P18, P19 | concluída (ambiente de teste) | Assinatura, validade e estado atual testados; origem HTTPS real pendente |
+| P21 | Compartilhamento | 4 | P20 | em andamento | URL, QR, JSON, PDF imprimível, PNG e LinkedIn em teste |
+| P22 | Testar certificação | 4 | P18–P21 | em andamento | Original, alterado e revogado testados em Mongo real; jornada de aprovação B ainda pendente |
 | P23 | Testar jornadas das três trilhas | 5 | P12–P16, P22 | pendente | Aprovação e reprovação por trilha; falha de infra; emissão duplicada |
 | P24 | Demonstração e operação | 5 | P23, P36 | pendente | Roteiro, contas demo, custos, retenção, registro de uso de IA |
 | P25 | Blocos das trilhas e vídeos | C | P01 | pendente | Objetivos, pré-requisitos e links do YouTube conferidos |
 | P26 | Progresso dos vídeos | C | P08, P25 | parcial (PR inicial) | Marcar/desfazer persistido; UI indica autodeclaração, sem pontos |
 | P27 | ~~Testes por bloco~~ | C | — | removida (decisão 0004) | — |
-| P28 | Fórmula da nota final (50/15/15, normalizada) | C | P01 | parcial (PR inicial) | Fórmula documentada com exemplos reproduzíveis; corte e mínimos aprovados |
+| P28 | Fórmula da nota final (50/15/15, normalizada) | C | P01 (política de nota aprovada; demais decisões de P01 seguem abertas) | concluída | Fórmula documentada com exemplos reproduzíveis; corte e mínimos aprovados |
 | P29 | Entrevista simulada com recrutador por IA | C | P16 | pendente | Identificada como IA; não altera nota nem elegibilidade |
 | P30 | Feedback profissional | C | P29 | pendente | Feedback com exemplos; privado; repetível |
 | P31 | Testar jornada educacional e entrevista | C | P26, P29, P30 | pendente | Três trilhas; nenhum ponto por vídeo |
@@ -45,7 +45,7 @@ Etapas: 1 Avaliação · 2 Fundação · 3 Trabalho real · 4 Credencial · 5 En
 | P35 | Revisão de integridade e contestação | I | P16, P19 | pendente | Motivo/evidência registrados; decisão da IA contestável com revisão humana |
 | P36 | Validar controles contra fraude e falsos positivos | I | P32–P35 | pendente | Simulações registradas; legítimos não punidos |
 
-Parciais deste PR inicial: P04 (especificação pública do desafio), P06 (telas básicas), P07, P08, P14 (avaliador de saídas, sem execução isolada), P26, P28 (fórmula com pesos definidos; corte e mínimos em proposta), P33 (variantes DE e correção no servidor).
+Parciais deste PR inicial: P04 (especificação pública do desafio), P06 (telas básicas), P07, P08, P14 (avaliador de saídas, sem execução isolada), P26, P33 (variantes DE e correção no servidor). P28 foi concluída após aprovação dos pesos, corte e mínimos; P01 segue pendente nos demais itens.
 
 ## Hackathon (1 semana) — P0 da demo
 
@@ -75,7 +75,7 @@ Plano detalhado em `docs/hackathon.md`. Prioridade sobre as demais tarefas duran
 | P42 | Similaridade entre envios da mesma trilha | média | teste: envios iguais geram alerta |
 | P43 | IA decide reprovar/anular com motivo e evidência; aluno contesta e uma pessoa revisa a contestação | alta | evals de falso positivo; E2E: anulação, aviso e contestação |
 
-P43 parcial: resultado, contestação e revisão humana implementados com E2E. A decisão automática permanece bloqueada até haver nota de qualidade técnica e política de aprovação definida.
+P43 parcial: resultado, contestação e revisão humana implementados com E2E. A política de nota foi aprovada; a decisão automática permanece bloqueada até haver nota de qualidade técnica e envio final das questões.
 
 P41 parcial: defesa em áudio, transcrição, rubrica e consentimento versionado estão implementados. O servidor mede a duração do áudio com `ffprobe`; se ambas as transcrições expirarem antes da avaliação, uma pessoa pode autorizar nova defesa sem atribuir nota sem evidência. Falta validar a nova gravação com o provedor real após a reabertura e testar com microfone humano.
 
@@ -93,7 +93,7 @@ P41 parcial: defesa em áudio, transcrição, rubrica e consentimento versionado
 
 1. Confirmar uso permitido de IA no desafio, com declaração e defesa.
 2. Confirmar defesa por texto e entrega por repositório na primeira versão.
-3. Fechar nota de corte, mínimos por componente, critérios críticos por trilha e regra de retentativas do desafio. (Pesos já definidos: 50/15/15, sem testes por bloco — decisão 0004.)
+3. Critérios críticos por trilha e regra de retentativas do desafio seguem pendentes. Pesos 50/15/15, corte 75 e mínimos de 50% por componente foram aprovados em 2026-12-08 (decisão 0004).
 4. Definir quem pode revisar avaliações e quem será o emissor real do certificado.
 5. Aprovar a decisão 0005 (integridade, câmera e retenção de imagens) com revisão de privacidade.
 6. Definir orçamento e prazo antes de escolher serviços pagos ou estimar entrega.

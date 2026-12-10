@@ -65,11 +65,11 @@ test('revisão humana reabre defesa expirada sem criar nota', async ({ page, bro
     const adminEmail = await signUp(admin, 'admin-revisao');
     await database.collection('users').updateOne({ email: adminEmail }, { $set: { role: 'admin' } });
     await admin.goto('/admin/contestacoes');
-    await expect(admin.getByText('Defesa sem avaliação: transcrições expiradas.')).toBeVisible();
+    await expect(admin.locator(`a[href="/admin/contestacoes/${requests[0]._id}"]`)).toBeVisible();
     await shot(admin, '30-admin-defesa-expirada-fila');
-    await admin.getByRole('link', { name: 'Revisar contestação' }).click();
+    await admin.locator(`a[href="/admin/contestacoes/${requests[0]._id}"]`).click();
     await expect(admin.getByRole('heading', { name: 'Defesa sem avaliação' })).toBeVisible();
-    await expect(admin.getByLabel('Resultado após revisão')).toHaveValue('nova_defesa');
+    await admin.getByLabel('Resultado após revisão').selectOption('nova_defesa');
     await shot(admin, '31-admin-defesa-expirada-revisao');
     await admin.getByLabel('Justificativa').fill('As transcrições expiraram antes da avaliação. Autorizo novas respostas para concluir a defesa.');
     await admin.getByRole('button', { name: 'Registrar revisão humana' }).click();
