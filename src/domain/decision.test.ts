@@ -49,7 +49,9 @@ describe('schemas da saída da IA', () => {
 
   it('entrevista: exatamente 2 perguntas, cada uma com trecho citado', () => {
     const question = { questionId: 'p1', text: 'Por que deduplicou pela chave X?', quote: 'drop_duplicates' };
-    expect(interviewQuestionsSchema.safeParse({ questions: [question, question] }).success).toBe(true);
+    const second = { ...question, questionId: 'p2', quote: 'merge' };
+    expect(interviewQuestionsSchema.safeParse({ questions: [question, second] }).success).toBe(true);
     expect(interviewQuestionsSchema.safeParse({ questions: [question] }).success).toBe(false);
+    expect(interviewQuestionsSchema.safeParse({ questions: [question, question] }).success).toBe(false);
   });
 });
