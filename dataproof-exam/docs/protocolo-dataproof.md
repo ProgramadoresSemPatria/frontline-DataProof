@@ -14,6 +14,10 @@ Ao iniciar o executável `SafeExamBrowser.exe` sem arquivo `.seb` externo, o Dat
   - Atalhos bloqueados: `Alt+F4`, `Alt+Esc`, `Alt+Tab`, `Ctrl+Esc`, `PrintScreen`, tecla `Windows` (`LWin`/`RWin`), `F12`, teclas injetadas
   - Navegador travado: `AllowDeveloperConsole = false`, `AllowWindowCapture = false`, `AllowPrint = false`, `AllowReconfiguration = false`, `AllowConfigurationDownloads = false`, `AllowDownloads = false`, `PopupPolicy = PopupPolicy.AllowSameHostAndWindow`
   - Filtro de URL (`ProcessMainRequests = true`): libera apenas correspondência exata de esquema, host e porta das origens autorizadas
+- **Chave do exame (`X-SafeExamBrowser-ConfigKeyHash`)**:
+  - `SendConfigurationKey = true` e `SendBrowserExamKey = false` (compatibilidade total com o SEB oficial / Plano B).
+  - `ConfigurationKey`: lida na precedência `DATAPROOF_CONFIG_KEY` (variável de ambiente) → `DataProofConfigKey` (propriedade MSBuild) → `DataProofProtocol.DEFAULT_DEV_CONFIGURATION_KEY` (chave canônica de dev local alinhada a `config/dataproof-plano-b-local.seb`).
+  - Contrato formal e vetores de teste para a Frente C (`C7`): ver [docs/contrato-chave-exame-c7.md](contrato-chave-exame-c7.md).
 - **Saída controlada (sem segredos no repositório)**:
   - `QuitUrl`: `{origem}/sair-prova` com confirmação (`ConfirmQuitUrl = true`)
   - `QuitPasswordHash`: lido opcionalmente de `DATAPROOF_QUIT_PASSWORD_HASH` (variável de ambiente) ou `DataProofQuitPasswordHash` (propriedade de build MSBuild), exigindo hash SHA-256 hexadecimal de 64 caracteres. Quando não informado em ambiente de desenvolvimento/demo, o app utiliza o diálogo nativo de confirmação de saída (`AllowTermination = true`).
@@ -25,13 +29,15 @@ Ao iniciar o executável `SafeExamBrowser.exe` sem arquivo `.seb` externo, o Dat
 | URL inicial da prova | `DATAPROOF_EXAM_URL` | `DataProofExamUrl` | `https://demo.dataproof.app/` |
 | Origens extras permitidas | `DATAPROOF_ALLOWED_ORIGINS` | `DataProofAllowedOrigins` | `https://demo.dataproof.app,http://192.168.0.10:3000` |
 | Hash SHA-256 da senha de saída | `DATAPROOF_QUIT_PASSWORD_HASH` | `DataProofQuitPasswordHash` | `<64 caracteres hexadecimais>` |
+| Chave de configuração do exame (Config Key) | `DATAPROOF_CONFIG_KEY` | `DataProofConfigKey` | `<64 caracteres hexadecimais>` |
 
 Exemplo de compilação com override sem alterar arquivos versionados:
 
 ```powershell
 msbuild SafeExamBrowser.sln /p:Configuration=Release /p:Platform=x64 `
   /p:DataProofExamUrl="https://demo.dataproof.app/" `
-  /p:DataProofQuitPasswordHash="<sha256-hex>"
+  /p:DataProofQuitPasswordHash="<sha256-hex>" `
+  /p:DataProofConfigKey="<config-key-64-hex>"
 ```
 
 ---

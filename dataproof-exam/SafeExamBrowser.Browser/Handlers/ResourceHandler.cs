@@ -90,8 +90,8 @@ namespace SafeExamBrowser.Browser.Handlers
 				return CefReturnValue.Cancel;
 			}
 
-			AppendCustomHeaders(webBrowser, request);
 			ReplaceSebScheme(request);
+			AppendCustomHeaders(webBrowser, request);
 
 			return base.OnBeforeResourceLoad(webBrowser, browser, frame, request, callback);
 		}
@@ -139,7 +139,9 @@ namespace SafeExamBrowser.Browser.Handlers
 			Uri.TryCreate(webBrowser.Address, UriKind.Absolute, out var pageUrl);
 			Uri.TryCreate(request.Url, UriKind.Absolute, out var requestUrl);
 
-			if (request.ResourceType == ResourceType.MainFrame || pageUrl?.Host?.Equals(requestUrl?.Host) == true)
+			var isSameHost = pageUrl != null && requestUrl != null && string.Equals(pageUrl.Host, requestUrl.Host, StringComparison.OrdinalIgnoreCase);
+
+			if (request.ResourceType == ResourceType.MainFrame || isSameHost)
 			{
 				var headers = new NameValueCollection(request.Headers);
 

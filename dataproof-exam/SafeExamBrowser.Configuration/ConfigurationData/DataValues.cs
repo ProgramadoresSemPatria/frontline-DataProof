@@ -256,10 +256,12 @@ namespace SafeExamBrowser.Configuration.ConfigurationData
 			settings.Browser.MainWindow.UrlPolicy = UrlPolicy.Never;
 			settings.Browser.PopupPolicy = PopupPolicy.AllowSameHostAndWindow;
 			settings.Browser.Proxy.Policy = ProxyPolicy.System;
+			// Chave do exame determinística enviada via X-SafeExamBrowser-ConfigKeyHash (compatível com SEB oficial / Plano B).
+			settings.Browser.ConfigurationKey = DataProofProtocol.GetConfigurationKey();
 			settings.Browser.QuitUrl = DataProofProtocol.GetQuitUrl(startUrl);
 			settings.Browser.ResetOnQuitUrl = false;
 			settings.Browser.SendBrowserExamKey = false;
-			settings.Browser.SendConfigurationKey = false;
+			settings.Browser.SendConfigurationKey = true;
 			settings.Browser.ShowFileSystemElementPath = true;
 			settings.Browser.StartUrl = startUrl;
 			settings.Browser.UseCustomUserAgent = false;
