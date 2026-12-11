@@ -20,7 +20,7 @@ export default async function globalSetup() {
   const uri = process.env.MONGODB_URI;
   if (!uri || !process.env.SESSION_SECRET || !process.env.VARIANT_SECRET) throw new Error('E2E precisa de MONGODB_URI, SESSION_SECRET e VARIANT_SECRET');
   // Banco fixo e isolado: nunca reutiliza MONGODB_DB, que pode apontar para dados reais.
-  const dbName = 'dataproof_e2e';
+  const dbName = process.env.E2E_MONGODB_DB?.trim() || 'dataproof_e2e';
   process.env.MONGODB_DB = dbName;
   twoFacesVideo();
   const client = await new MongoClient(uri).connect();
