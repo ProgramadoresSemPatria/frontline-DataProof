@@ -1,5 +1,6 @@
 import 'server-only';
 import { Binary, ObjectId } from 'mongodb';
+import { transition } from '@/domain/attempt';
 import { col, db, type AttemptDoc, type IntegrityEventDoc } from './db';
 import type { Session } from './session';
 import { getOwnAttempt, PolicyError } from './learning';
@@ -32,11 +33,51 @@ async function ownOpenAttempt(session: Session, attemptId: string) {
 
 /** Só o próprio aluno registra eventos, e só com a tentativa aberta. */
 export async function recordEvents(session: Session, attemptId: string, events: ClientEvent[], origin: IntegrityEventDoc['origin']) {
+  const tabSwitch = events.find(e => e.type === 'trocou_aba');
+  if (tabSwitch) {
+    const otherEvents = events.filter(e => e.type !== 'trocou_aba');
+    if (otherEvents.length) await recordEvents(session, attemptId, otherEvents, origin);
+    await disqualifyOnTabSwitch(session, attemptId, tabSwitch.durationMs);
+    return;
+  }
   const attempt = await ownOpenAttempt(session, attemptId);
   await reserveQuota(attempt._id, 'events', events.length, MAX_EVENTS_PER_ATTEMPT);
   const at = new Date();
   const docs = events.map(e => ({ _id: new ObjectId(), attemptId: attempt._id, userId: session.userId, type: e.type, durationMs: e.durationMs, evidence: e.evidence, origin, at }));
   await col.integrityEvents(await db()).insertMany(docs, { ignoreUndefined: true });
+}
+
+/** Desclassifica por troca real de aba. Estado e registro canônico são gravados atomicamente na tentativa. */
+export async function disqualifyOnTabSwitch(session: Session, attemptId: string, durationMs?: number) {
+  const attempt = await getOwnAttempt(session, attemptId);
+  if (!attempt.userId.equals(session.userId)) throw new PolicyError('Só o aluno age na própria tentativa.');
+  const at = new Date();
+  const eventId = new ObjectId();
+  let audit: NonNullable<AttemptDoc['disqualification']>;
+  if (attempt.state === 'disqualified' && attempt.disqualification?.reason === 'trocou_aba') {
+    audit = attempt.disqualification;
+  } else {
+    if (attempt.state !== 'in_progress') throw new PolicyError('A tentativa já foi encerrada.');
+    const nextState = transition(attempt.state, 'disqualified');
+    const changed = await col.attempts(await db()).updateOne(
+      { _id: attempt._id, userId: session.userId, state: attempt.state },
+      { $set: { state: nextState, active: false, disqualification: { reason: 'trocou_aba', at, durationMs, eventId }, updatedAt: at }, $inc: { 'integrityQuota.events': 1 } },
+    );
+    const current = changed.matchedCount ? null : await getOwnAttempt(session, attemptId);
+    if (!changed.matchedCount && (current?.state !== 'disqualified' || current.disqualification?.reason !== 'trocou_aba')) {
+      throw new PolicyError('A tentativa já foi encerrada.');
+    }
+    audit = changed.matchedCount ? { reason: 'trocou_aba', at, durationMs, eventId } : current!.disqualification!;
+  }
+
+  // O _id guardado no estado torna a gravação repetível se a rede falhar após a transição.
+  const event = { _id: audit.eventId, attemptId: attempt._id, userId: session.userId, type: 'trocou_aba' as const,
+    durationMs: audit.durationMs, evidence: 'página da prova ficou oculta', origin: 'navegador' as const, at: audit.at };
+  try {
+    await col.integrityEvents(await db()).insertOne(event, { ignoreUndefined: true });
+  } catch (error) {
+    if (!(error && typeof error === 'object' && 'code' in error && error.code === 11000)) throw error;
+  }
 }
 
 export async function listEvents(attemptId: ObjectId) {
@@ -57,12 +98,25 @@ export async function acceptConsent(session: Session, attemptId: string) {
 }
 
 /** Nova sessão de prova substitui a anterior; se a anterior ainda estava viva, é segunda sessão. */
-export async function startExamSession(session: Session, attemptId: string) {
+export async function startExamSession(session: Session, attemptId: string, resumeId?: string) {
   const attempt = await ownOpenAttempt(session, attemptId);
   if (!hasConsent(attempt.consent)) throw new PolicyError('Aceite o termo antes de iniciar a prova.');
   const now = new Date();
+  if (resumeId && attempt.examSession?.id === resumeId) {
+    const resumed = await col.attempts(await db()).findOneAndUpdate(
+      { _id: attempt._id, userId: session.userId, state: 'in_progress', 'examSession.id': resumeId },
+      { $set: { 'examSession.seenAt': now, updatedAt: now } },
+      { returnDocument: 'after' },
+    );
+    if (resumed?.examSession?.id === resumeId) return resumeId;
+  }
   const id = crypto.randomUUID();
-  const before = await col.attempts(await db()).findOneAndUpdate({ _id: attempt._id }, { $set: { examSession: { id, seenAt: now } } }, { returnDocument: 'before' });
+  const before = await col.attempts(await db()).findOneAndUpdate(
+    { _id: attempt._id, userId: session.userId, state: 'in_progress' },
+    { $set: { examSession: { id, seenAt: now }, updatedAt: now } },
+    { returnDocument: 'before' },
+  );
+  if (!before) throw new PolicyError('A tentativa já foi encerrada.');
   if (isSessionLive(before?.examSession?.seenAt, now)) await recordEvents(session, attemptId, [{ type: 'segunda_sessao', evidence: 'prova aberta em outra aba ou dispositivo' }], 'navegador');
   return id;
 }
