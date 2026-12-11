@@ -13,7 +13,7 @@ Etapas: 1 Avaliação · 2 Fundação · 3 Trabalho real · 4 Credencial · 5 En
 | P03 | Especificar desafio AI Engineer | 1 | P01 | pendente | Conjunto reservado, perguntas sem resposta, critérios de qualidade/custo/latência |
 | P04 | Especificar desafio Data Engineer | 1 | P01 | parcial (PR inicial) | Especificação pública, resultado esperado, teste de reexecução |
 | P05 | Definir rubricas e defesa | 1 | P02–P04 | pendente | Critérios observáveis, gatilhos de revisão humana |
-| P06 | Desenhar telas (todas, com erro e espera) | 2 | P01–P05 | parcial (PR inicial) | Prints desktop e mobile de cada tela/estado |
+| P06 | Desenhar telas (todas, com erro e espera) | 2 | P01–P05 | parcial (cadastro, entrada, trilhas, tentativa, prova e entrevista atualizados) | Prints desktop e mobile de cada tela/estado |
 | P07 | Aplicação e autenticação (aluno/admin) | 2 | — | parcial (PR inicial) | Testes de acesso entre usuários; setup documentado sem segredos |
 | P08 | Modelar MongoDB e estados | 2 | P01 | parcial (PR inicial) | Coleções, transições e índices definidos e testados |
 | P09 | Entrega reproduzível (commit fixo) | 2 | P08 | pendente | Teste: versão entregue não muda durante avaliação |
@@ -22,27 +22,27 @@ Etapas: 1 Avaliação · 2 Fundação · 3 Trabalho real · 4 Credencial · 5 En
 | P12 | Testes Full Stack | 3 | P02, P10, P11 | pendente | Referência passa; falhas conhecidas reprovam nos critérios certos |
 | P13 | Testes AI Engineer | 3 | P03, P10, P11 | pendente | Métricas, versão do avaliador; ambíguos vão para revisão |
 | P14 | Testes Data Engineer | 3 | P04, P10, P11 | parcial (PR inicial) | Saídas, tipos, qualidade, consultas e reexecução contra dados reservados |
-| P15 | Revisão e defesa com IA | 3 | P05, P11 | parcial (A7: correção DE; defesa pendente) | Saída estruturada por critério; indisponibilidade retomável |
-| P16 | Resultado e revisão humana | 3 | P15, P28 | pendente | Cálculo determinístico testado; revisão com motivo e histórico |
+| P15 | Revisão e defesa com IA | 3 | P05, P11 | parcial (A7 nos três perfis; defesa Data Engineer com tratamento de material insuficiente e reserva por etapa; voz humana e HTTPS pendentes) | Saída estruturada por critério; indisponibilidade retomável |
+| P16 | Resultado e revisão humana | 3 | P15, P28 | parcial (decisão determinística e revisão humana no fluxo Data Engineer) | Cálculo determinístico testado; revisão com motivo e histórico |
 | P17 | Validar desenho Open Badge 3.0 | 4 | P16 | concluída | Exemplo validado por ferramenta independente |
-| P18 | Emissão assinada | 4 | P17 | em andamento | Emissão só para aprovada, idempotente; chave fora do MongoDB |
+| P18 | Emissão assinada | 4 | P17 | em andamento | Emissão idempotente após aprovação no resultado; chave externa ao MongoDB e HTTPS real |
 | P19 | Ciclo de vida (revogação, rotação) | 4 | P18 | em andamento | Revogação local e chave histórica implementadas; falta fechar E2E administrativo e lista de status portátil |
 | P20 | Verificação pública | 4 | P18, P19 | concluída (ambiente de teste) | Assinatura, validade e estado atual testados; origem HTTPS real pendente |
-| P21 | Compartilhamento | 4 | P20 | em andamento | URL, QR, JSON, PDF imprimível, PNG e LinkedIn em teste |
-| P22 | Testar certificação | 4 | P18–P21 | em andamento | Original, alterado e revogado testados em Mongo real; jornada de aprovação B ainda pendente |
-| P23 | Testar jornadas das três trilhas | 5 | P12–P16, P22 | pendente | Aprovação e reprovação por trilha; falha de infra; emissão duplicada |
+| P21 | Compartilhamento | 4 | P20 | em andamento | Verificador com o visual da landing validado em desktop, celular e PDF A4; inclui URL, QR, JSON, PNG e LinkedIn |
+| P22 | Testar certificação | 4 | P18–P21 | em andamento | Jornada B até a verificação testada com dados sintéticos, incluindo certificado alterado e revogado; HTTPS real pendente |
+| P23 | Testar jornadas das três trilhas | 5 | P12–P16, P22 | parcial (A9: escolha, questões e envio nos três Paths em E2E local) | Aprovação e reprovação por trilha; falha de infra; emissão duplicada |
 | P24 | Demonstração e operação | 5 | P23, P36 | pendente | Roteiro, contas demo, custos, retenção, registro de uso de IA |
-| P25 | Blocos das trilhas e vídeos | C | P01 | pendente | Objetivos, pré-requisitos e links do YouTube conferidos |
-| P26 | Progresso dos vídeos | C | P08, P25 | parcial (PR inicial) | Marcar/desfazer persistido; UI indica autodeclaração, sem pontos |
+| P25 | Blocos das trilhas | C | P01 | parcial (blocos em código, conteúdo a revisar) | Objetivos e pré-requisitos conferidos |
+| P26 | ~~Progresso dos vídeos~~ | C | — | removida (decisão do produto em 2026-12-11) | — |
 | P27 | ~~Testes por bloco~~ | C | — | removida (decisão 0004) | — |
 | P28 | Fórmula da nota final (50/15/15, normalizada) | C | P01 (política de nota aprovada; demais decisões de P01 seguem abertas) | concluída | Fórmula documentada com exemplos reproduzíveis; corte e mínimos aprovados |
 | P29 | Entrevista simulada com recrutador por IA | C | P16 | pendente | Identificada como IA; não altera nota nem elegibilidade |
 | P30 | Feedback profissional | C | P29 | pendente | Feedback com exemplos; privado; repetível |
-| P31 | Testar jornada educacional e entrevista | C | P26, P29, P30 | pendente | Três trilhas; nenhum ponto por vídeo |
+| P31 | Testar entrevista simulada | C | P29, P30 | pendente | Três trilhas; entrevista sem pontos |
 | P32 | Política de integridade por etapa | I | P01 | pendente | Regras publicadas; versão aceita registrada |
 | P33 | Variantes e correção protegida | I | P09–P14 | parcial (PR inicial) | Variantes comparáveis; nenhuma nota só no cliente |
 | P34 | Alterações de defesa por trilha | I | P05, P15 | pendente | Banco revisado com testes e critérios |
-| P35 | Revisão de integridade e contestação | I | P16, P19 | pendente | Motivo/evidência registrados; decisão da IA contestável com revisão humana |
+| P35 | Revisão de integridade e contestação | I | P16, P19 | pendente | Motivo e evidência registrados; resultado contestável com revisão humana |
 | P36 | Validar controles contra fraude e falsos positivos | I | P32–P35 | pendente | Simulações registradas; legítimos não punidos |
 
 Parciais deste PR inicial: P04 (especificação pública do desafio), P06 (telas básicas), P07, P08, P14 (avaliador de saídas, sem execução isolada), P26, P33 (variantes DE e correção no servidor). P28 foi concluída após aprovação dos pesos, corte e mínimos; P01 segue pendente nos demais itens.
@@ -57,7 +57,7 @@ Plano detalhado em `docs/hackathon.md`. Prioridade sobre as demais tarefas duran
 | H2 | Envio de código + saída nos 3 perfis; IA revisa o código (qualidade, 15) | A | E2E com envio; nota de qualidade com justificativa |
 | H3 | Full Stack e AI Engineer com enunciado por variante e rubrica | A | E2E dos 3 perfis |
 | H4 | Defesa em áudio: 2 perguntas sobre a entrega, timer, transcrição, rubrica | B | evals com respostas boas, fracas e coladas |
-| H5 | Decisão da IA com motivo e evidência; contestação | B | evals de falso positivo; E2E de anulação |
+| H5 | Decisão do servidor com motivo e evidência; contestação | B | evals de falso positivo; E2E de anulação |
 | H6 | Modo prova + MediaPipe + índice de integridade + painel ao vivo | C | E2E com prints; alertas aparecem ao vivo |
 | H7 | Validação do SEB/fork no servidor | C/E | navegador comum recusado no modo rígido |
 | H8 | Certificado Open Badge 3.0 + Ed25519 + `/verify` + QR + revogação | D | verificação válida, adulterada e revogada |
@@ -73,7 +73,9 @@ Plano detalhado em `docs/hackathon.md`. Prioridade sobre as demais tarefas duran
 | P40 | Fotos aleatórias da webcam + detecção de rosto no navegador | média | E2E com câmera falsa; alerta de rosto ausente/dois rostos |
 | P41 | Defesa com IA ao vivo sobre o código e a variante do aluno | alta | evals com respostas certas e coladas |
 | P42 | Similaridade entre envios da mesma trilha | média | teste: envios iguais geram alerta |
-| P43 | IA decide reprovar/anular com motivo e evidência; aluno contesta e uma pessoa revisa a contestação | alta | evals de falso positivo; E2E: anulação, aviso e contestação |
+| P43 | Servidor registra o resultado com motivo e evidência; aluno pode contestar para revisão humana | alta | evals de falso positivo; E2E: anulação, aviso e contestação |
+
+Para Yago: a troca de aba durante uma prova ativa deve encerrar a tentativa imediatamente no servidor. Antes de implementar, definir como distinguir troca de aba de recarga, fechamento da página e seletor de arquivos. Validar a corrida com o envio final, falha de rede, desktop/mobile e navegador em máquina real. Trabalho pendente; o foco atual é a interface de uma questão por tela cheia.
 
 ## DataProof Exam — app próprio (decisão 0006)
 

@@ -20,11 +20,11 @@ O OnVUE (prova online da Pearson VUE) usa: checagem do equipamento, documento co
 
 Regras (decisão do produto, 07/12/2026):
 
-- A **IA decide** reprovar ou anular a tentativa, com base nos eventos, fotos, defesa e similaridade. Toda decisão registra motivo, evidência, versão do modelo/prompt e nível de confiança.
+- O servidor calcula aprovação e reprovação a partir da política de nota versionada e registra motivo e evidência. Na implementação atual, o alerta registrado de mais de um rosto anula a tentativa. A IA continua gerando perguntas e avaliando a defesa.
 - O aluno é avisado do motivo e pode **contestar**; a contestação é revisada por uma pessoa (LGPD art. 20: direito de revisão de decisão automatizada).
-- Divergência forte (outra pessoa na câmera, defesa incompatível com o código, envio igual ao de outro aluno) anula a tentativa.
+- Identidade e similaridade entre entregas ainda dependem de critérios verificáveis antes de entrar na regra de anulação.
 - IA no desafio segue a decisão aberta 1 do backlog: se permitida, é declarada e cobrada na defesa.
-- Similaridade entre envios (código e saídas) é verificada entre tentativas da mesma trilha.
+- A verificação de similaridade entre envios da mesma trilha permanece planejada.
 
 ## Privacidade (obrigatório antes de ligar câmera)
 
@@ -34,4 +34,4 @@ Imagem do rosto e documento são dados pessoais sensíveis (LGPD art. 11). Exige
 
 - Remove os maiores tipos de cola (copiar resposta de outro, outra pessoa fazer, consultar durante a defesa) sem exigir instalar programa.
 - Não impede um segundo computador fora da câmera; a defesa ao vivo é o que cobre esse caso.
-- Custa armazenamento de imagens e revisão humana só nas contestações; falsos positivos da IA precisam ser medidos (evals) antes de ligar a decisão automática; detecção de rosto pode rodar no navegador para reduzir envio de imagens.
+- Falsos positivos na detecção de rostos precisam ser medidos. A detecção roda no navegador e o aluno pode contestar o resultado.

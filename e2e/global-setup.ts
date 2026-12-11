@@ -6,7 +6,7 @@ import { MongoClient } from 'mongodb';
 import { seedAdmin } from '../scripts/seed-admin';
 import { persistDataEngineerQuestionBank, seedDataEngineerQuestionBank } from '../scripts/data-engineer-question-bank-seed';
 import { persistProfileQuestionBank } from '../scripts/profile-question-bank-seed';
-import { TWO_FACES_Y4M } from '../playwright.config';
+import { E2E_DB_NAME, TWO_FACES_Y4M } from '../playwright.config';
 import { createSyntheticDataEngineerQuestionBank, createSyntheticProfileQuestionBank } from './fixtures/question-bank';
 
 /** Vídeo .y4m (formato da câmera falsa do Chrome) a partir da foto com dois rostos. Requer ffmpeg no PATH. */
@@ -20,7 +20,7 @@ export default async function globalSetup() {
   const uri = process.env.MONGODB_URI;
   if (!uri || !process.env.SESSION_SECRET || !process.env.VARIANT_SECRET) throw new Error('E2E precisa de MONGODB_URI, SESSION_SECRET e VARIANT_SECRET');
   // Banco fixo e isolado: nunca reutiliza MONGODB_DB, que pode apontar para dados reais.
-  const dbName = process.env.E2E_MONGODB_DB?.trim() || 'dataproof_e2e';
+  const dbName = E2E_DB_NAME;
   process.env.MONGODB_DB = dbName;
   twoFacesVideo();
   const client = await new MongoClient(uri).connect();
@@ -32,7 +32,9 @@ export default async function globalSetup() {
   const sourcePath = process.env.DATA_ENGINEER_QUESTION_BANK_SOURCE_PATH
     ?? process.env.DATA_ENGINEER_QUESTION_BANK_PATH
     ?? '.private/data-engineer-question-bank.json';
-  if (existsSync(sourcePath)) {
+  if (process.env.E2E_OPENAI_LIVE === '1') {
+    await persistDataEngineerQuestionBank({ uri, dbName, bank: createSyntheticDataEngineerQuestionBank() });
+  } else if (existsSync(sourcePath)) {
     await seedDataEngineerQuestionBank({ uri, dbName, sourcePath });
   } else if (process.env.CI === 'true') {
     await persistDataEngineerQuestionBank({ uri, dbName, bank: createSyntheticDataEngineerQuestionBank() });

@@ -5,7 +5,7 @@ import { requireUser } from '@/server/session';
 import { ObjectId } from 'mongodb';
 import { env } from '@/server/env';
 import { correctSubmittedAttempt } from '@/server/ai-correction';
-import { getOwnAttempt } from '@/server/learning';
+import { finalizeDecisionWhenReady } from '@/server/decision';
 import type { FormState } from '@/app/action-state';
 
 function readAnswerForm(form: FormData) {
@@ -42,10 +42,10 @@ export async function submitCandidateAnswersAction(_: FormState, form: FormData)
   const session = await requireUser();
   try {
     const { attemptId, answers } = readAnswerForm(form);
-    const attempt = await getOwnAttempt(session, attemptId);
     await submitCandidateAnswers(session, attemptId, answers);
-    if (env().A7_AI_ENABLED === '1' && attempt.trackId === 'data-engineer') {
-      await correctSubmittedAttempt(new ObjectId(attemptId));
+    if (env().A7_AI_ENABLED === '1') {
+      const correction = await correctSubmittedAttempt(new ObjectId(attemptId));
+      if (correction.status === 'completed') await finalizeDecisionWhenReady(session, attemptId);
     }
     revalidatePath(`/tentativas/${attemptId}/desafio`);
     return { ok: 'Prova enviada com sucesso.' };

@@ -28,33 +28,22 @@ async function signIn(page: Page, email: string, password: string) {
 const toCsv = (rows: Record<string, unknown>[], cols: readonly string[]) => [cols.join(','), ...rows.map(r => cols.map(c => String(r[c])).join(','))].join('\n') + '\n';
 const file = (name: string, text: string) => ({ name, mimeType: 'text/csv', buffer: Buffer.from(text) });
 
-test('jornada Data Engineer: cadastro, vídeos, desafio e isolamento', async ({ page, browser }) => {
+test('jornada Data Engineer: cadastro, desafio e isolamento', async ({ page, browser }) => {
   test.setTimeout(180_000);
   // Telas públicas e erro de login.
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Certificação com trabalho real' })).toBeVisible();
-  await expect(page.getByText('Versão em desenvolvimento: a emissão de certificados ainda não está disponível.')).toBeVisible();
+  await expect(page.getByText('Certificados do Data Engineer ficam disponíveis após a aprovação, quando a emissão está habilitada.')).toBeVisible();
   await shot(page, '01-inicio');
   await signIn(page, 'ninguem@example.test', 'errada-errada');
   await expect(page.locator('p[role=alert]')).toHaveText('E-mail ou senha incorretos.');
   await shot(page, '02-entrar-erro');
 
-  // Administrador cadastra um vídeo (link inválido é recusado).
+  // Administração permanece acessível sem cadastro de conteúdo de estudo.
   await signIn(page, process.env.E2E_ADMIN_EMAIL!, process.env.E2E_ADMIN_PASSWORD!);
   await expect(page).toHaveURL(/\/admin$/);
-  await page.getByLabel('Trilha e bloco').selectOption('data-engineer:de-ingestao');
-  await page.getByLabel('Título').fill('Vídeo de teste E2E');
-  await page.getByLabel('Link do YouTube').fill('https://vimeo.com/123');
-  await page.getByRole('button', { name: 'Cadastrar vídeo' }).click();
-  await expect(page.locator('p[role=alert]')).toContainText('YouTube');
-  // O formulário é limpo após cada envio.
-  await page.getByLabel('Trilha e bloco').selectOption('data-engineer:de-ingestao');
-  await page.getByLabel('Título').fill('Vídeo de teste E2E');
-  await page.getByLabel('Link do YouTube').fill('https://www.youtube.com/watch?v=aaaaaaaaaaa');
-  await page.getByRole('button', { name: 'Cadastrar vídeo' }).click();
-  await expect(page.locator('p[role=status]')).toHaveText('Vídeo cadastrado.');
-  await page.reload();
-  await expect(page.getByRole('link', { name: 'Vídeo de teste E2E' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tentativas recentes' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /vídeos/i })).toHaveCount(0);
   await shot(page, '03-admin');
   await page.getByRole('button', { name: 'Sair' }).click();
 
@@ -64,20 +53,13 @@ test('jornada Data Engineer: cadastro, vídeos, desafio e isolamento', async ({ 
   await shot(page, '04-trilhas');
   await page.locator('[data-track="data-engineer"]').getByRole('button', { name: 'Iniciar tentativa' }).click();
   await expect(page).toHaveURL(/\/tentativas\/[a-f0-9]{24}$/);
-  await expect(page.getByText('Política de nota aprovada: corte de 75/100 e mínimo de 50% em cada componente. Nenhum certificado é emitido nesta versão.')).toBeVisible();
+  await expect(page.getByText('Política de nota aprovada: corte de 75/100 e mínimo de 50% em cada componente.')).toBeVisible();
   const attemptUrl = page.url();
 
-  // Vídeo: marcar e desfazer (autodeclarado, sem pontos).
-  const block = page.locator('[data-block="de-ingestao"]');
-  await block.getByRole('button', { name: 'Marcar como assistido' }).first().click();
-  await expect(block.getByRole('button', { name: '✓ Assistido' }).first()).toBeVisible();
-  await expect(page.getByText(/de \d+ marcados como assistidos/)).toContainText(/[1-9]\d* de/);
+  // Os blocos mantêm objetivos e pré-requisitos, sem progresso por vídeo.
+  await expect(page.locator('[data-block="de-ingestao"]')).toBeVisible();
+  await expect(page.getByText(/marcados como assistidos/i)).toHaveCount(0);
   await shot(page, '05-tentativa');
-  await block.getByRole('button', { name: '✓ Assistido' }).first().click();
-  await expect(block.getByRole('button', { name: 'Marcar como assistido' }).first()).toBeVisible();
-
-  // Os blocos não têm teste nem pontos: a nota vem só do desafio (funcionamento, qualidade e defesa).
-  await expect(page.getByText('Os blocos e vídeos são para estudo e não valem pontos.')).toBeVisible();
 
   // Desafio: baixa o lote da variante e envia as saídas da solução de referência.
   await page.getByRole('link', { name: 'Abrir desafio' }).click();
@@ -85,20 +67,29 @@ test('jornada Data Engineer: cadastro, vídeos, desafio e isolamento', async ({ 
   await page.getByLabel(/Li e aceito/).check();
   await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
   await page.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();
+  await page.locator('details.exam-resources > summary').click();
   await expect(page.getByText('Baixar vendas.csv')).toBeVisible();
   const questionBank = page.getByRole('region', { name: 'Questões da prova Data Engineer' });
-  await expect(questionBank.getByRole('heading', { name: 'Questões da prova' })).toBeVisible();
-  await expect(questionBank.getByText('Banco data-engineer-v1')).toBeVisible();
-  await expect(questionBank.locator('ol > li.question-item')).toHaveCount(8);
+  await expect(questionBank).toBeVisible();
+  await expect(questionBank.locator('ol > li.question-item')).toHaveCount(1);
+  const progress = questionBank.getByLabel('Progresso da prova');
+  const goToQuestion = async (number: number) => {
+    let current = Number((await progress.innerText()).match(/Questão (\d+)/)?.[1]);
+    while (current < number) { await questionBank.getByRole('button', { name: 'Próxima questão' }).click(); current++; }
+    while (current > number) { await questionBank.getByRole('button', { name: 'Questão anterior' }).click(); current--; }
+    await expect(progress).toHaveText(`Questão ${number} de 8`);
+  };
+  await expect(progress).toHaveText('Questão 1 de 8');
   const firstQuestion = questionBank.locator('li.question-item').first();
   await firstQuestion.locator('input[type="radio"]').nth(1).check();
   await firstQuestion.getByLabel(/Justificativa da quest/).fill('Escolhi esta alternativa pela evidência do enunciado.');
-  const practiceQuestions = questionBank.locator('li.question-item:has([data-testid^="editor-"])');
-  const practiceCount = await practiceQuestions.count();
-  expect(practiceCount).toBe(2);
+  const practiceCount = 2;
+  const practiceVariants: { questionId: string; language: string; number: number }[] = [];
   const candidateSolutions = new Map<string, string>();
   for (let index = 0; index < practiceCount; index += 1) {
-    const practiceQuestion = practiceQuestions.nth(index);
+    const number = index + 7;
+    await goToQuestion(number);
+    const practiceQuestion = questionBank.locator('li.question-item').first();
     const editorSurface = practiceQuestion.locator('[data-testid^="editor-"]');
     const editorCanvas = editorSurface.locator('.monaco-editor .view-lines');
     const language = await editorSurface.getAttribute('data-language');
@@ -113,19 +104,28 @@ test('jornada Data Engineer: cadastro, vídeos, desafio e isolamento', async ({ 
         ? `solve=lambda dados: list({row['order_id']: {**{key: str(value).strip() for key, value in row.items()}, 'store_id': str(row['store_id']).strip().upper(), 'product_sku': str(row['product_sku']).strip().upper()} for row in dados if row.get('order_id')}.values())`
         : `solve=lambda dados: [dict(date=key[0], store_id=key[1], revenue_cents=sum(int(row['total_cents']) for row in dados if (row['order_date'], row['store_id']) == key), orders=sum(1 for row in dados if (row['order_date'], row['store_id']) == key)) for key in sorted({(row['order_date'], row['store_id']) for row in dados})]`;
     if (!questionId || !language) throw new Error('Questão prática sem editor ou linguagem.');
+    practiceVariants.push({ questionId, language, number });
     candidateSolutions.set(questionId, candidateCode);
     await editorCanvas.click({ position: { x: 2, y: 6 }, force: true });
+    await editorSurface.getByRole('textbox', { name: `Código da questão ${questionId}` }).focus();
     await page.keyboard.insertText(candidateCode);
+    await expect.poll(async () => {
+      const answers = JSON.parse(await questionBank.locator('input[name="candidateAnswers"]').inputValue()) as { questionId: string; code?: string }[];
+      return answers.find(answer => answer.questionId === questionId)?.code;
+    }).toBe(candidateCode);
     await expect(practiceQuestion.getByRole('button', { name: 'Executar' })).toBeEnabled({ timeout: 2_000 });
     await practiceQuestion.getByRole('button', { name: 'Executar' }).click();
     await expect(practiceQuestion.getByText('2 de 2 passaram')).toBeVisible({ timeout: 30_000 });
     await expect(practiceQuestion.getByText(/não alteram a nota/)).toBeVisible();
   }
   await shot(page, '06-execucao-correta');
+  const pythonVariant = practiceVariants.find(item => item.language === 'python');
+  if (!pythonVariant) throw new Error('A variante não contém questão Python para testar o limite de execução.');
+  await goToQuestion(pythonVariant.number);
   const pythonQuestion = questionBank.locator('li.question-item:has([data-language="python"])').first();
   const pythonEditorSurface = pythonQuestion.locator('[data-testid^="editor-"]');
   const pythonQuestionId = (await pythonEditorSurface.getAttribute('data-testid'))?.replace('editor-', '');
-  if (!pythonQuestionId) throw new Error('A variante não contém questão Python para testar o limite de execução.');
+  if (pythonQuestionId !== pythonVariant.questionId) throw new Error('A questão Python mudou durante a navegação.');
   const infiniteCode = 'solve=lambda dados: exec("while True: pass")';
   const validCode = candidateSolutions.get(pythonQuestionId);
   if (!validCode) throw new Error('A questão Python não manteve o código válido de referência para testar reinício.');
@@ -133,7 +133,7 @@ test('jornada Data Engineer: cadastro, vídeos, desafio e isolamento', async ({ 
   const replacePythonCode = async (code: string) => {
     await pythonCanvas.click({ position: { x: 2, y: 6 }, force: true });
     await pythonEditorSurface.getByRole('textbox', { name: `Código da questão ${pythonQuestionId}` }).focus();
-    await page.keyboard.press('Control+A');
+    await page.keyboard.press(test.info().project.name === 'mobile' ? 'Control+A' : 'ControlOrMeta+A');
     await page.keyboard.insertText(code);
     await expect.poll(async () => {
       const answers = JSON.parse(await questionBank.locator('input[name="candidateAnswers"]').inputValue()) as { questionId: string; code?: string }[];
@@ -170,7 +170,9 @@ test('jornada Data Engineer: cadastro, vídeos, desafio e isolamento', async ({ 
   await expect(questionBank.getByText('Respostas salvas automaticamente.')).toBeVisible();
   await page.reload();
   await page.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();
+  await page.locator('details.exam-resources > summary').click();
   await expect(questionBank).toBeVisible();
+  await expect(progress).toHaveText('Questão 1 de 8');
   await expect(firstQuestion.locator('input[type="radio"]').nth(1)).toBeChecked();
   await expect(firstQuestion.getByLabel(/Justificativa da quest/)).toHaveValue('Escolhi esta alternativa pela evidência do enunciado.');
   const persistedAnswers = JSON.parse(await questionBank.locator('input[name="candidateAnswers"]').inputValue()) as { questionId: string; code?: string }[];
@@ -208,6 +210,23 @@ test('jornada Data Engineer: cadastro, vídeos, desafio e isolamento', async ({ 
   await expect(page.getByRole('heading', { name: 'Prova pausada' })).toHaveCount(0);
   await shot(page, '08-desafio-reexecucao-falha');
 
+  await goToQuestion(8);
+  await page.getByRole('button', { name: 'Enviar prova final' }).click();
+  await expect(page).toHaveURL(`${attemptUrl}/defesa`);
+  await expect(page.getByRole('button', { name: 'Começar resposta 1' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(false);
+  await shot(page, '10-entrevista-apos-prova');
+  await page.goto(`${attemptUrl}/desafio`);
+  await expect(page.getByText('Prova enviada em')).toBeVisible();
+  const aiCorrection = page.getByRole('region', { name: 'Correção da prova' });
+  await expect(aiCorrection.getByText(/Prática:/)).toBeVisible();
+  expect(await page.content()).not.toContain('qualityRubric');
+  await expect(page.getByRole('button', { name: 'Enviar prova final' })).toHaveCount(0);
+  await expect(page.getByLabel('Execução 1: clean.csv')).toHaveCount(0);
+  await page.getByText('Prova enviada em').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-10-prova-enviada-viewport.png` });
+  await shot(page, '10-prova-enviada');
+
   // Isolamento: outro aluno não vê a tentativa nem baixa o lote.
   const other = await browser.newContext();
   const otherPage = await other.newPage();
@@ -218,15 +237,5 @@ test('jornada Data Engineer: cadastro, vídeos, desafio e isolamento', async ({ 
   expect((await otherPage.request.get(`${attemptUrl}/desafio/lote`)).status()).toBe(404);
   await otherPage.screenshot({ path: `e2e/screenshots/${test.info().project.name}-09-isolamento.png`, fullPage: true });
   await other.close();
-  await page.getByRole('button', { name: 'Enviar prova final' }).click();
-  await expect(page.getByText('Prova enviada em')).toBeVisible();
-  const aiCorrection = page.getByRole('region', { name: 'Correção da prova' });
-  await expect(aiCorrection.getByText(/Prática:/)).toBeVisible();
-  expect(await page.content()).not.toContain('qualityRubric');
-  await expect(page.getByRole('button', { name: 'Enviar prova final' })).toHaveCount(0);
-  await expect(page.getByLabel('Execução 1: clean.csv')).toHaveCount(0);
-  await page.getByText('Prova enviada em').scrollIntoViewIfNeeded();
-  await page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-10-prova-enviada-viewport.png` });
-  await shot(page, '10-prova-enviada');
   if (process.env.E2E_RECORD_VIDEO === '1') await page.waitForTimeout(11_000);
 });

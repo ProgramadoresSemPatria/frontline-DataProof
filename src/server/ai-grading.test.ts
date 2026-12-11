@@ -36,6 +36,7 @@ describe('adaptador OpenAI A7', () => {
         max_output_tokens: AI_MAX_OUTPUT_TOKENS,
         text: { format: { type: 'json_schema', strict: true } } });
       expect(options.headers).toMatchObject({ Authorization: 'Bearer chave-sintetica' });
+      expect(body.instructions).toContain('prova Data Engineer');
       expect(body.input[0].content).not.toContain('parameterValues');
       expect(body.input[0].content).not.toContain('secret');
       return new Response(JSON.stringify({ status: 'completed', output: [{ content: [{ type: 'output_text', text: JSON.stringify(modelOutput) }] }],
@@ -45,6 +46,16 @@ describe('adaptador OpenAI A7', () => {
     expect(grade).toMatchObject({ functionalityPoints: 50, qualityPoints: 15 });
     expect(usage).toEqual({ inputTokens: 300, outputTokens: 120 });
     expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['full-stack', 'ai-engineer'] as const)('usa o Path %s no prompt da correção', async (profile) => {
+    const fetcher = vi.fn(async (_url: string, options: RequestInit) => {
+      const body = JSON.parse(String(options.body));
+      expect(body.instructions).toContain(`Path ${profile}`);
+      expect(body.instructions).not.toContain('prova Data Engineer');
+      return new Response(JSON.stringify({ status: 'completed', output: [{ content: [{ type: 'output_text', text: JSON.stringify(modelOutput) }] }] }), { status: 200 });
+    }) as unknown as typeof fetch;
+    await requestAiCorrection({ ...exam, profile }, answers, 'chave-sintetica', fetcher);
   });
 
   it('recusa rubrica ausente, JSON inválido e erro de provedor sem expor o corpo da resposta', async () => {

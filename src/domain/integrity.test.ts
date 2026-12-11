@@ -37,7 +37,9 @@ describe('consentimento e sessão de prova', () => {
   it('exige a versão atual do termo', () => {
     expect(hasConsent(undefined)).toBe(false);
     expect(hasConsent({ version: 'lgpd-antigo' })).toBe(false);
+    expect(hasConsent({ version: 'lgpd-2026-12-v2' })).toBe(false);
     expect(hasConsent({ version: CONSENT_VERSION })).toBe(true);
+    expect(hasConsent({ version: 'lgpd-2026-12-v3' })).toBe(false);
   });
   it('sessão viva só com batimento nos últimos 30 s', () => {
     const now = new Date('2026-12-07T12:00:00Z');

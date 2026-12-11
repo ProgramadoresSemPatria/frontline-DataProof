@@ -22,8 +22,6 @@ Sem coleção `sessions`: a sessão é um cookie assinado (JWT via `jose`, chave
 | Coleção | Conteúdo |
 |---|---|
 | `users` | e-mail, hash da senha, papel (`student`/`admin`) |
-| `videos` | vídeos por trilha/bloco, cadastrados por admin com link conferido |
-| `videoProgress` | marcações de vídeo assistido por tentativa (autodeclarado, sem pontos) |
 | `attempts` | tentativa de certificação: aluno, trilha/versão, estado, histórico de transições, variante privada da prova e respostas do candidato; envio final registra `submittedAt` e encerra a tentativa |
 | `submissions` | saídas entregues + avaliação por critério (evidências, versão do avaliador), vinculadas à tentativa |
 | `questionBanks` | banco privado versionado de questões e rubricas, consultado apenas pelo servidor |

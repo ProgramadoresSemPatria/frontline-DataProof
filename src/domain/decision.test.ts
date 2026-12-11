@@ -1,49 +1,43 @@
 import { describe, expect, it } from 'vitest';
-import { checkDecision, decisionSchema, interviewQuestionsSchema, type Decision } from './decision';
+import { decisionSchema, interviewQuestionsSchema, parseInterviewQuestions, resolveDecision, SERVER_DECISION_MODEL } from './decision';
+import { computeScore } from './scoring';
 
-const decision = (outcome: Decision['outcome'], evidence: Decision['evidence'] = []): Decision => ({
-  outcome,
-  reason: 'motivo de teste suficiente',
-  evidence,
-  confidence: 0.9,
-  model: 'modelo-teste',
-  promptVersion: 'v1',
-});
+const passingScore = computeScore({ functionality: 0.75, quality: 0.75, defense: 0.75 }, []);
+const eventDate = new Date('2026-12-08T12:00:00Z');
 
-const passed = (signals: string[] = []) => ({ scorePassed: true, signals });
-const failed = (signals: string[] = []) => ({ scorePassed: false, signals });
-
-describe('travas da decisão da IA', () => {
-  it('aceita aprovação coerente; sinais fracos não impedem', () => {
-    expect(checkDecision(passed(['trocou_aba']), decision('aprovar'))).toEqual([]);
+describe('decisão determinística', () => {
+  it('aprova exatamente no corte, mesmo com alertas de integridade fracos', () => {
+    const events = [{ type: 'trocou_aba', at: eventDate }] as const;
+    expect(passingScore.total).toBe(75);
+    expect(resolveDecision(passingScore, events)).toMatchObject({ outcome: 'aprovar', evidence: [], model: SERVER_DECISION_MODEL });
+    expect(resolveDecision(passingScore, events)).toEqual(resolveDecision(passingScore, events));
   });
 
-  it('recusa aprovar com nota reprovada', () => {
-    expect(checkDecision(failed(), decision('aprovar'))).toEqual(['Aprovação com nota ou requisito crítico reprovado']);
+  it('explica a reprovação abaixo do corte', () => {
+    const score = computeScore({ functionality: 0.70, quality: 0.75, defense: 0.75 }, []);
+    expect(resolveDecision(score, [])).toMatchObject({ outcome: 'reprovar', reason: expect.stringContaining('abaixo do corte 75'), evidence: [] });
   });
 
-  it('recusa aprovar com sinal forte e cita o sinal', () => {
-    expect(checkDecision(passed(['dois_rostos']), decision('aprovar'))).toEqual(['Aprovação com sinal forte: dois_rostos']);
+  it('reprova acima do corte se falhar um mínimo ou requisito crítico', () => {
+    const score = computeScore({ functionality: 1, quality: 1, defense: 0.49 }, [{ id: 'reexecucao', label: 'Reexecução', passed: false }]);
+    expect(score.total).toBeGreaterThan(75);
+    expect(resolveDecision(score, [])).toMatchObject({ outcome: 'reprovar', reason: expect.stringMatching(/Reexecução.*Mínimo de 50%/) });
   });
 
-  it('anular exige sinal forte e evidência dele', () => {
-    expect(checkDecision(passed(['trocou_aba']), decision('anular'))).toHaveLength(2);
-    const withEvidence = decision('anular', [{ type: 'camera_virtual', detail: 'OBS Virtual Camera' }]);
-    expect(checkDecision(passed(['camera_virtual']), withEvidence)).toEqual([]);
-    // Evidência de um sinal forte que a tentativa não registrou não serve.
-    expect(checkDecision(passed(['dois_rostos']), withEvidence)).toEqual(['Anulação sem evidência de sinal forte registrado']);
-  });
-
-  it('reprovar só com nota reprovada ou sinal forte', () => {
-    expect(checkDecision(failed(), decision('reprovar'))).toEqual([]);
-    expect(checkDecision(passed(['envio_similar']), decision('reprovar'))).toEqual([]);
-    expect(checkDecision(passed(), decision('reprovar'))).toHaveLength(1);
+  it('anula com sinal forte e usa o rótulo e a data do evento como evidência', () => {
+    const events = [{ type: 'dois_rostos', at: eventDate }] as const;
+    const failingScore = computeScore({ functionality: 0, quality: 0, defense: 0 }, []);
+    for (const score of [passingScore, failingScore]) {
+      expect(resolveDecision(score, events)).toMatchObject({
+        outcome: 'anular', evidence: [{ type: 'dois_rostos', detail: 'Mais de um rosto (2026-12-08T12:00:00.000Z)' }],
+      });
+    }
   });
 });
 
-describe('schemas da saída da IA', () => {
+describe('contratos da entrevista e decisão', () => {
   it('decisão: recusa confiança fora de 0–1 e campos faltando', () => {
-    expect(decisionSchema.safeParse({ ...decision('aprovar'), confidence: 1.5 }).success).toBe(false);
+    expect(decisionSchema.safeParse({ ...resolveDecision(passingScore, []), confidence: 1.5 }).success).toBe(false);
     expect(decisionSchema.safeParse({ outcome: 'aprovar' }).success).toBe(false);
   });
 
@@ -53,5 +47,19 @@ describe('schemas da saída da IA', () => {
     expect(interviewQuestionsSchema.safeParse({ questions: [question, second] }).success).toBe(true);
     expect(interviewQuestionsSchema.safeParse({ questions: [question] }).success).toBe(false);
     expect(interviewQuestionsSchema.safeParse({ questions: [question, question] }).success).toBe(false);
+  });
+
+  it('aceita duas perguntas ancoradas em trechos distintos da entrega', () => {
+    const source = { excerpts: [
+      { file: 'clean', text: 'pedido-17,loja-B,2026-12-01,2,1200' },
+      { file: 'dailyRevenue', text: '2026-12-01,loja-B,2400,1' },
+    ], criteria: [] };
+    const questions = { questions: [
+      { questionId: 'p1', text: 'Como decidiu tratar pedido-17 ao deduplicar?', quote: 'pedido-17' },
+      { questionId: 'p2', text: 'Como chegou à receita 2400 da loja B?', quote: 'loja-B,2400' },
+    ] };
+    expect(parseInterviewQuestions(questions, source)).toEqual(questions);
+    expect(() => parseInterviewQuestions({ questions: [questions.questions[0], { ...questions.questions[1], quote: 'linha inventada' }] }, source)).toThrow();
+    expect(() => parseInterviewQuestions({ questions: [questions.questions[0], { ...questions.questions[1], quote: 'pedido-17' }] }, source)).toThrow();
   });
 });

@@ -2,8 +2,9 @@ import 'server-only';
 import { MongoServerError, ObjectId } from 'mongodb';
 import { col, db, type AiCorrectionDoc } from './db';
 import { env } from './env';
-import { AI_MODEL, AI_PROMPT_VERSION, requestAiCorrection } from './ai-grading';
+import { AI_MODEL, aiPromptVersion, requestAiCorrection } from './ai-grading';
 import { loadDataEngineerQuestionBank } from './data-engineer-question-bank';
+import { loadProfileQuestionBank } from './profile-question-bank';
 
 /** Teto conservador do projeto: 20 chamadas, uma por tentativa, inclusive falhas cobradas. */
 export const A7_MAX_AUTOMATIC_CALLS = 20;
@@ -24,8 +25,9 @@ async function reserveAiCall(database: Awaited<ReturnType<typeof db>>) {
 /** Uma tentativa recebe no máximo uma chamada automática à API. Falhas ficam pendentes de revisão operacional. */
 export async function correctSubmittedAttempt(attemptId: ObjectId): Promise<AiCorrectionDoc> {
   const database = await db();
-  const attempt = await col.attempts(database).findOne({ _id: attemptId, state: 'submitted', trackId: 'data-engineer' });
+  const attempt = await col.attempts(database).findOne({ _id: attemptId, state: 'submitted' });
   if (!attempt?.privateExam || !attempt.candidateAnswers) throw new Error('Tentativa enviada sem prova ou respostas privadas.');
+  if (attempt.privateExam.profile !== attempt.trackId) throw new Error('A prova privada não corresponde à trilha da tentativa.');
 
   const existing = await col.aiCorrections(database).findOne({ _id: attemptId });
   if (existing) return existing;
@@ -33,7 +35,7 @@ export async function correctSubmittedAttempt(attemptId: ObjectId): Promise<AiCo
   const now = new Date();
   const pending: AiCorrectionDoc = {
     _id: attemptId, userId: attempt.userId, status: 'pending',
-    model: AI_MODEL, promptVersion: AI_PROMPT_VERSION, createdAt: now, updatedAt: now,
+    model: AI_MODEL, promptVersion: aiPromptVersion(attempt.trackId), createdAt: now, updatedAt: now,
   };
   try {
     await col.aiCorrections(database).insertOne(pending);
@@ -49,7 +51,9 @@ export async function correctSubmittedAttempt(attemptId: ObjectId): Promise<AiCo
     if (!apiKey.trim()) throw new Error('A chave OpenAI não está configurada.');
     let privateExam = attempt.privateExam;
     if (!privateExam.qualityRubric) {
-      const bank = await loadDataEngineerQuestionBank();
+      const bank = attempt.trackId === 'data-engineer'
+        ? await loadDataEngineerQuestionBank()
+        : await loadProfileQuestionBank(attempt.trackId);
       if (bank.version !== privateExam.questionBankVersion || !bank.qualityRubric) {
         throw new Error('Rubrica privada de qualidade indisponível para a versão da prova.');
       }

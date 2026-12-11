@@ -1,5 +1,6 @@
 'use client';
 import { useActionState, useRef, useState, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
 import type { CandidateAnswer, PublicExam, PublicQuestion } from '@/domain/contracts';
 import type { FormState } from '@/app/action-state';
 import { saveCandidateAnswersAction, submitCandidateAnswersAction } from '@/app/exam-answer-actions';
@@ -14,26 +15,22 @@ function initialAnswer(question: PublicQuestion, existing: CandidateAnswer | und
     : { kind: 'practice', questionId: question.id, code: '' };
 }
 
-function submittedAction(previous: FormState, form: FormData): Promise<FormState> {
-  return submitCandidateAnswersAction(previous, form).then(async (result) => {
-    if (result?.ok && document.fullscreenElement) await document.exitFullscreen().catch(() => {});
-    return result;
-  });
-}
-
 export function ExamAnswers({
   attemptId,
   exam,
   initialAnswers,
   canEdit,
   showAnswers,
+  defenseHref,
 }: {
   attemptId: string;
   exam: PublicExam;
   initialAnswers: CandidateAnswer[];
   canEdit: boolean;
   showAnswers: boolean;
+  defenseHref?: string;
 }) {
+  const router = useRouter();
   const savedById = new Map(initialAnswers.map((answer) => [answer.questionId, answer]));
   const [answers, setAnswers] = useState(() => exam.questions.map((question) => initialAnswer(question, savedById.get(question.id))));
   const latestAnswers = useRef(answers);
@@ -41,7 +38,18 @@ export function ExamAnswers({
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   const revision = useRef(0);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>(initialAnswers.length ? 'saved' : 'waiting');
-  const [submitState, submitAction, submitting] = useActionState(submittedAction, undefined);
+  const [submitState, submitAction, submitting] = useActionState(async (previous: FormState, form: FormData) => {
+    const result = await submitCandidateAnswersAction(previous, form);
+    if (result?.ok) {
+      if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+      if (defenseHref) router.replace(defenseHref);
+    }
+    return result;
+  }, undefined);
+  const [currentQuestion, setCurrentQuestion] = useState(0);
+  const oneAtATime = canEdit;
+  const lastQuestion = exam.questions.length - 1;
+  const visibleQuestions = oneAtATime ? exam.questions.slice(currentQuestion, currentQuestion + 1) : exam.questions;
 
   function updateAnswer(answer: CandidateAnswer) {
     const next = latestAnswers.current.map((current) => current.questionId === answer.questionId ? answer : current);
@@ -75,13 +83,24 @@ export function ExamAnswers({
   return (
     <form
       action={submitAction}
-      className="exam-answer-form"
-      onSubmit={() => { if (saveTimer.current) clearTimeout(saveTimer.current); }}
+      className={`exam-answer-form${oneAtATime ? ' exam-solo-form' : ''}`}
+      onSubmit={(event) => {
+        if (oneAtATime && currentQuestion < lastQuestion) {
+          event.preventDefault();
+          setCurrentQuestion(currentQuestion + 1);
+          return;
+        }
+        if (saveTimer.current) clearTimeout(saveTimer.current);
+      }}
     >
       <input type="hidden" name="attemptId" value={attemptId} />
       <input type="hidden" name="candidateAnswers" value={JSON.stringify(answers)} />
-      <ol>
-        {exam.questions.map((question) => {
+      {oneAtATime && <div className="exam-progress">
+        <p aria-label="Progresso da prova" aria-live="polite">Questão {currentQuestion + 1} de {exam.questions.length}</p>
+        <progress value={currentQuestion + 1} max={exam.questions.length} aria-label="Progresso das questões" />
+      </div>}
+      <ol start={oneAtATime ? currentQuestion + 1 : 1}>
+        {visibleQuestions.map((question) => {
           const answer = answers.find((candidateAnswer) => candidateAnswer.questionId === question.id);
           return (
             <QuestionContent key={question.id} question={question}>
@@ -153,9 +172,15 @@ export function ExamAnswers({
           {saveStatus === 'waiting' && 'As respostas serão salvas automaticamente.'}
           {saveStatus === 'error' && 'Não foi possível salvar. Verifique a conexão; você também pode tentar enviar novamente.'}
         </p>
-        <p className="notice small">O envio encerra a tentativa e bloqueia novas alterações. Questões sem resposta serão registradas como omitidas.</p>
+        {currentQuestion === lastQuestion && <p className="notice small">O envio encerra a tentativa e bloqueia novas alterações. Questões sem resposta serão registradas como omitidas.</p>}
+        {currentQuestion === lastQuestion && defenseHref && <p className="small">Após o envio, você seguirá para a entrevista com IA. Ela precisa de código, justificativa escrita ou trechos de um CSV enviado anteriormente. Se enviar só alternativas e não houver CSV, sua prova ficará registrada com a decisão pendente.</p>}
         {submitState?.error && <p className="error" role="alert">{submitState.error}</p>}
-        <button type="submit" disabled={submitting}>{submitting ? 'Enviando…' : 'Enviar prova final'}</button>
+        <div className="exam-question-nav">
+          {currentQuestion > 0 && <button type="button" className="ghost" onClick={() => setCurrentQuestion(currentQuestion - 1)} disabled={submitting}>Questão anterior</button>}
+          {currentQuestion < lastQuestion
+            ? <button type="button" onClick={(event) => { event.preventDefault(); setCurrentQuestion(currentQuestion + 1); }} disabled={submitting}>Próxima questão</button>
+            : <button type="submit" disabled={submitting}>{submitting ? 'Enviando…' : 'Enviar prova final'}</button>}
+        </div>
       </>}
       {submitState?.ok && <p className="small" role="status">{submitState.ok}</p>}
     </form>
@@ -165,7 +190,7 @@ export function ExamAnswers({
 function QuestionContent({ question, children, showOptions = false }: { question: PublicQuestion; children?: ReactNode; showOptions?: boolean }) {
   return (
     <li className="question-item">
-      <p><b>{question.prompt}</b> <span className="tag">{question.points} pontos</span></p>
+      <p><b>{question.prompt}</b> <span className="tag">{question.points} {question.points === 1 ? "ponto" : "pontos"}</span></p>
       {question.kind === 'analysis' && showOptions ? (
         <ul>{question.options.map((option) => <li key={option.id}>{option.text}</li>)}</ul>
       ) : question.kind === 'practice' ? (

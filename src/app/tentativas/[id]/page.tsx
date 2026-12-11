@@ -5,7 +5,7 @@ import { STATE_LABEL } from '@/domain/attempt';
 import { COMPONENT_LABEL, DEFAULT_POLICY, type Component } from '@/domain/scoring';
 import { requireUser } from '@/server/session';
 import { NotFoundError, attemptSummary, getOwnAttempt } from '@/server/learning';
-import { toggleWatched } from '@/app/track-actions';
+import './tentativa.css';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,31 +14,36 @@ export default async function Tentativa({ params }: PageProps<'/tentativas/[id]'
   const session = await requireUser();
   const attempt = await getOwnAttempt(session, id).catch(e => { if (e instanceof NotFoundError) notFound(); throw e; });
   const s = await attemptSummary(attempt);
-  const own = attempt.userId.equals(session.userId);
-  return (<><Header /><main>
-    <div className="spread"><div><h1>{s.track.title}</h1><p className="muted small">Trilha versão {s.track.version}</p></div><span className="tag">{STATE_LABEL[attempt.state]}</span></div>
-    <div className="grid">
-      <section className="card"><h3>Vídeos</h3><p><b>{s.watchedCount}</b> de {s.videoCount} marcados como assistidos</p><p className="muted small">Marcação feita por você. Registra progresso, não vale pontos.</p></section>
-      <section className="card"><h3>Como a nota é calculada</h3><ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{(Object.keys(DEFAULT_POLICY.weights) as Component[]).map(c => <li key={c}>{COMPONENT_LABEL[c]}: peso {DEFAULT_POLICY.weights[c]}</li>)}</ul><p className="muted small">Os blocos e vídeos são para estudo e não valem pontos.</p></section>
-      <section className="card"><h3>Desafio prático</h3><p className="small">{s.track.challenge}</p><Link className="btn" href={`/tentativas/${id}/desafio`}>Abrir desafio</Link></section>
-    </div>
-    <p className="notice small">Política de nota aprovada: corte de {DEFAULT_POLICY.passScore}/100 e mínimo de 50% em cada componente. Nenhum certificado é emitido nesta versão.</p>
-    <h2>Blocos</h2>
-    {s.blocks.map((b, i) => (
-      <section key={b.id} className="card" data-block={b.id}>
-        <h3>{i + 1}. {b.title}</h3>
-        <p className="muted small">{b.objective}</p>
-        {b.videos.length === 0 ? <p className="small muted">Vídeos deste bloco ainda em seleção.</p> : (
-          <ul className="plain">{b.videos.map(v => (
-            <li key={v.id} className="spread">
-              <span>{v.status === 'unavailable' ? <span className="muted">{v.title} (indisponível, aguardando substituição)</span> : <a href={`https://www.youtube.com/watch?v=${v.youtubeId}`} target="_blank" rel="noreferrer">{v.title}</a>}</span>
-              {own && <form action={toggleWatched}>
-                <input type="hidden" name="attemptId" value={id} /><input type="hidden" name="videoId" value={v.id} /><input type="hidden" name="watched" value={v.watched ? '0' : '1'} />
-                <button className={v.watched ? '' : 'ghost'} aria-pressed={v.watched}>{v.watched ? '✓ Assistido' : 'Marcar como assistido'}</button>
-              </form>}
-            </li>))}
-          </ul>)}
-      </section>
-    ))}
-  </main></>);
+  const canResumeDefense = attempt.userId.equals(session.userId) && attempt.trackId === 'data-engineer' && attempt.state === 'submitted';
+
+  return (<><Header /><main className="attempt-page"><div className="attempt-shell">
+    <Link className="attempt-back" href="/trilhas">← Voltar aos Paths</Link>
+    <header className="attempt-intro">
+      <div><p className="attempt-eyebrow">SUA TENTATIVA · TRILHA VERSÃO {s.track.version}</p><h1>{s.track.title}</h1><p className="attempt-summary">Acompanhe sua prova e continue de onde parou.</p></div>
+      <span className="attempt-status">{STATE_LABEL[attempt.state]}</span>
+    </header>
+
+    <section className="attempt-feature" aria-labelledby="attempt-challenge-title">
+      <div><p className="attempt-eyebrow">PRÓXIMO PASSO</p><h2 id="attempt-challenge-title">Desafio prático</h2><p>{s.track.challenge}</p></div>
+      <Link className="attempt-action" href={`/tentativas/${id}/desafio`}>Abrir desafio <span aria-hidden="true">↗</span></Link>
+    </section>
+
+    {canResumeDefense && <section className="attempt-feature" aria-labelledby="attempt-defense-title">
+      <div><h2 id="attempt-defense-title">Entrevista com IA</h2><p>Explique as decisões que tomou na prova.</p></div>
+      <div className="stack">
+        <Link className="attempt-action" href={`/tentativas/${id}/defesa`}>Abrir entrevista <span aria-hidden="true">↗</span></Link>
+        <Link href={`/tentativas/${id}/resultado`}>Ver resultado e contestação</Link>
+      </div>
+    </section>}
+
+    <section className="attempt-score" aria-labelledby="attempt-score-title">
+      <div><p className="attempt-eyebrow">AVALIAÇÃO</p><h2 id="attempt-score-title">Como a nota é calculada</h2></div>
+      <ul>{(Object.keys(DEFAULT_POLICY.weights) as Component[]).map(c => <li key={c}><span>{COMPONENT_LABEL[c]}</span><strong>Peso {DEFAULT_POLICY.weights[c]}</strong></li>)}</ul>
+    </section>
+    <p className="attempt-policy">Política de nota aprovada: corte de {DEFAULT_POLICY.passScore}/100 e mínimo de 50% em cada componente.</p>
+
+    <section className="attempt-blocks" aria-labelledby="attempt-blocks-title"><p className="attempt-eyebrow">CONTEÚDO DA TRILHA</p><h2 id="attempt-blocks-title">Blocos</h2>
+      <ol>{s.blocks.map((b, i) => <li key={b.id} data-block={b.id}><span className="attempt-block-index">{String(i + 1).padStart(2, '0')}</span><div><h3>{b.title}</h3><p>{b.objective}</p></div></li>)}</ol>
+    </section>
+  </div></main></>);
 }

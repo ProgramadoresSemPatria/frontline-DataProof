@@ -7,6 +7,7 @@ const firstEvidenceLine = (code) => {
 globalThis.fetch = async (url, options) => {
   if (String(url) !== 'https://api.openai.com/v1/responses') return actualFetch(url, options);
   const request = JSON.parse(String(options?.body));
+  if (!Array.isArray(request.input)) return actualFetch(url, options);
   if (options?.headers?.Authorization !== 'Bearer e2e-test-key') throw new Error('Chave E2E inesperada.');
   const input = JSON.parse(request.input[0].content);
   const practice = input.practice.map((question) => ({

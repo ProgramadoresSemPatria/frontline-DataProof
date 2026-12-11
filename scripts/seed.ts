@@ -1,6 +1,5 @@
 /**
  * Prepara o banco local: cria/atualiza a conta administradora a partir de SEED_ADMIN_EMAIL e SEED_ADMIN_PASSWORD.
- * Não cria vídeos: links são cadastrados por administradores em /admin, depois de conferidos.
  * Uso: npm run db:seed (lê .env.local se existir).
  */
 import { seedAdmin } from './seed-admin';

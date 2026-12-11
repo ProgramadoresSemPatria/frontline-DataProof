@@ -4,10 +4,9 @@ import { transition } from '@/domain/attempt';
 import { InvalidCandidateAnswersError, validateCandidateAnswers } from '@/domain/candidate-answers';
 import type { CandidateAnswers } from '@/domain/contracts';
 import { col, db } from './db';
-import { ensureDataEngineerExam } from './data-engineer-exam';
+import { ensureAttemptExam } from './data-engineer-exam';
 import { getOwnAttempt, NotFoundError, PolicyError } from './learning';
 import type { Session } from './session';
-import { ensurePrivateProfileExam } from './profile-exam';
 
 async function getEditableAttempt(session: Session, attemptId: string) {
   let attempt = await getOwnAttempt(session, attemptId);
@@ -15,11 +14,11 @@ async function getEditableAttempt(session: Session, attemptId: string) {
   if (attempt.state !== 'in_progress') throw new PolicyError('Esta prova já foi enviada ou foi encerrada.');
 
   if (!attempt.privateExam) {
-    if (attempt.trackId === 'data-engineer') await ensureDataEngineerExam(attempt);
-    else await ensurePrivateProfileExam(attempt);
+    await ensureAttemptExam(attempt);
     attempt = await getOwnAttempt(session, attemptId);
   }
   if (!attempt.privateExam) throw new Error('A prova privada da tentativa não foi persistida.');
+  if (attempt.privateExam.profile !== attempt.trackId) throw new PolicyError('A prova privada não corresponde à trilha da tentativa.');
   return attempt;
 }
 
