@@ -300,6 +300,12 @@
     <Entry key="MessageBox_ApplicationTerminationFailureTitle">
         Automaatne sulgemine ebaõnnestus
     </Entry>
+    <Entry key="MessageBox_ProhibitedApplicationsDetected">
+        DataProof Exam cannot start while the prohibited application(s) listed below are running. Please close them manually and try starting the exam again:
+    </Entry>
+    <Entry key="MessageBox_ProhibitedApplicationsDetectedTitle">
+        Prohibited Application Detected
+    </Entry>
     <Entry key="MessageBox_BrowserHomeQuestion">
         Oled kindel? (See funktsioon ei logi sind välja, kui oled veebisaidile sisse logitud)
     </Entry>

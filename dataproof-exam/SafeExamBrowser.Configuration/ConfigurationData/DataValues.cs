@@ -201,6 +201,9 @@ namespace SafeExamBrowser.Configuration.ConfigurationData
 			settings.Applications.Blacklist.Add(new BlacklistApplication { ExecutableName = "winvnc.exe", OriginalName = "winvnc.exe" });
 			settings.Applications.Blacklist.Add(new BlacklistApplication { ExecutableName = "Zoom.exe", OriginalName = "Zoom.exe" });
 
+			// Expande a blacklist padrão com acesso remoto complementar, câmeras virtuais/gravação e apps de IA com sobreposição (E5).
+			DataProofBlacklist.AddMissingEntries(settings.Applications.Blacklist);
+
 			settings.Browser.AdditionalWindow.AllowAddressBar = false;
 			settings.Browser.AdditionalWindow.AllowBackwardNavigation = true;
 			settings.Browser.AdditionalWindow.AllowDeveloperConsole = false;

@@ -300,6 +300,12 @@
     <Entry key="MessageBox_ApplicationTerminationFailureTitle">
         自动终止失败
     </Entry>
+    <Entry key="MessageBox_ProhibitedApplicationsDetected">
+        DataProof Exam cannot start while the prohibited application(s) listed below are running. Please close them manually and try starting the exam again:
+    </Entry>
+    <Entry key="MessageBox_ProhibitedApplicationsDetectedTitle">
+        Prohibited Application Detected
+    </Entry>
     <Entry key="MessageBox_BrowserHomeQuestion">
         你确定吗？(如果您已登录网站，该功能不会将您注销）。
     </Entry>

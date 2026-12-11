@@ -58,22 +58,83 @@ namespace SafeExamBrowser.Client.UnitTests.Operations
 		}
 
 		[TestMethod]
-		public void Perform_MustAbortIfUserDeniesAutoTermination()
+		public void Perform_MustBlockImmediatelyWhenProhibitedApplicationIsRunning()
 		{
 			var initialization = new InitializationResult();
+			var displayedMessage = default(string);
+			var displayedTitle = default(string);
 
-			initialization.RunningApplications.Add(new RunningApplication(default));
+			context.Settings.Security.KioskMode = KioskMode.CreateNewDesktop;
+			context.Settings.Applications.Whitelist.Add(new WhitelistApplication { ExecutableName = "calc.exe" });
+
+			initialization.RunningApplications.Add(new RunningApplication("obs64.exe"));
+			initialization.RunningApplications.Add(new RunningApplication("AnyDesk.exe"));
+			initialization.RunningApplications.Add(new RunningApplication("Cluely.exe"));
+
+			text.Setup(t => t.Get(TextKey.MessageBox_ProhibitedApplicationsDetected))
+				.Returns("Close the prohibited applications below before starting:");
+			text.Setup(t => t.Get(TextKey.MessageBox_ProhibitedApplicationsDetectedTitle))
+				.Returns("Prohibited Application Detected");
+
 			messageBox
 				.Setup(m => m.Show(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<MessageBoxAction>(), It.IsAny<MessageBoxIcon>(), It.IsAny<IWindow>()))
-				.Returns(MessageBoxResult.No);
+				.Callback<string, string, MessageBoxAction, MessageBoxIcon, IWindow>((msg, title, action, icon, parent) =>
+				{
+					displayedMessage = msg;
+					displayedTitle = title;
+				})
+				.Returns(MessageBoxResult.Ok);
 			monitor.Setup(m => m.Initialize(It.IsAny<ApplicationSettings>())).Returns(initialization);
 
 			var result = sut.Perform();
 
 			monitor.Verify(m => m.Initialize(It.Is<ApplicationSettings>(s => s == context.Settings.Applications)), Times.Once);
+			monitor.Verify(m => m.TryTerminate(It.IsAny<RunningApplication>()), Times.Never);
+			monitor.Verify(m => m.Start(), Times.Never);
 			monitor.VerifyNoOtherCalls();
+			factory.VerifyNoOtherCalls();
+			messageBox.Verify(
+				m => m.Show(
+					It.IsAny<string>(),
+					It.Is<string>(t => t == "Prohibited Application Detected"),
+					It.Is<MessageBoxAction>(a => a == MessageBoxAction.Ok),
+					It.Is<MessageBoxIcon>(i => i == MessageBoxIcon.Error),
+					It.Is<IWindow>(w => w == splashScreen.Object)),
+				Times.Once);
 
 			Assert.AreEqual(OperationResult.Aborted, result);
+			Assert.AreEqual("Prohibited Application Detected", displayedTitle);
+			Assert.IsNotNull(displayedMessage);
+			StringAssert.Contains(displayedMessage, "- AnyDesk.exe");
+			StringAssert.Contains(displayedMessage, "- Cluely.exe");
+			StringAssert.Contains(displayedMessage, "- obs64.exe");
+		}
+
+		[TestMethod]
+		public void Perform_MustDeduplicateAndSortProhibitedApplicationsInBlockMessage()
+		{
+			var initialization = new InitializationResult();
+			var displayedMessage = default(string);
+
+			initialization.RunningApplications.Add(new RunningApplication("obs64.exe"));
+			initialization.RunningApplications.Add(new RunningApplication("OBS64.EXE"));
+			initialization.RunningApplications.Add(new RunningApplication("AnyDesk.exe"));
+
+			text.Setup(t => t.Get(TextKey.MessageBox_ProhibitedApplicationsDetected)).Returns("Blocked:");
+			messageBox
+				.Setup(m => m.Show(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<MessageBoxAction>(), It.IsAny<MessageBoxIcon>(), It.IsAny<IWindow>()))
+				.Callback<string, string, MessageBoxAction, MessageBoxIcon, IWindow>((msg, title, action, icon, parent) => displayedMessage = msg)
+				.Returns(MessageBoxResult.Ok);
+			monitor.Setup(m => m.Initialize(It.IsAny<ApplicationSettings>())).Returns(initialization);
+
+			var result = sut.Perform();
+
+			Assert.AreEqual(OperationResult.Aborted, result);
+			Assert.IsNotNull(displayedMessage);
+			Assert.IsTrue(displayedMessage.IndexOf("- AnyDesk.exe", StringComparison.Ordinal) < displayedMessage.IndexOf("- obs64.exe", StringComparison.Ordinal));
+			Assert.AreEqual(
+				displayedMessage.IndexOf("obs64.exe", StringComparison.OrdinalIgnoreCase),
+				displayedMessage.LastIndexOf("obs64.exe", StringComparison.OrdinalIgnoreCase));
 		}
 
 		[TestMethod]
@@ -170,25 +231,29 @@ namespace SafeExamBrowser.Client.UnitTests.Operations
 		}
 
 		[TestMethod]
-		public void Perform_MustFailIfTerminationFails()
+		public void Perform_MustSucceedAndStartMonitorAfterProhibitedApplicationIsClosed()
 		{
-			var application = new RunningApplication(default);
-			var initialization = new InitializationResult();
+			var blockedInitialization = new InitializationResult();
+			var cleanInitialization = new InitializationResult();
 
-			initialization.RunningApplications.Add(application);
+			context.Settings.Security.KioskMode = KioskMode.CreateNewDesktop;
+			blockedInitialization.RunningApplications.Add(new RunningApplication("AnyDesk.exe"));
+
+			monitor.SetupSequence(m => m.Initialize(It.IsAny<ApplicationSettings>()))
+				.Returns(blockedInitialization)
+				.Returns(cleanInitialization);
 			messageBox
 				.Setup(m => m.Show(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<MessageBoxAction>(), It.IsAny<MessageBoxIcon>(), It.IsAny<IWindow>()))
-				.Returns(MessageBoxResult.Yes);
-			monitor.Setup(m => m.Initialize(It.IsAny<ApplicationSettings>())).Returns(initialization);
-			monitor.Setup(m => m.Initialize(It.IsAny<ApplicationSettings>())).Returns(initialization);
-			monitor.Setup(m => m.TryTerminate(It.IsAny<RunningApplication>())).Returns(false);
+				.Returns(MessageBoxResult.Ok);
 
-			var result = sut.Perform();
+			var firstAttempt = sut.Perform();
+			var secondAttempt = sut.Perform();
 
-			monitor.Verify(m => m.Initialize(It.Is<ApplicationSettings>(s => s == context.Settings.Applications)), Times.Once);
-			monitor.Verify(m => m.TryTerminate(It.Is<RunningApplication>(a => a == application)), Times.Once);
-
-			Assert.AreEqual(OperationResult.Failed, result);
+			Assert.AreEqual(OperationResult.Aborted, firstAttempt);
+			Assert.AreEqual(OperationResult.Success, secondAttempt);
+			monitor.Verify(m => m.Initialize(It.Is<ApplicationSettings>(s => s == context.Settings.Applications)), Times.Exactly(2));
+			monitor.Verify(m => m.TryTerminate(It.IsAny<RunningApplication>()), Times.Never);
+			monitor.Verify(m => m.Start(), Times.Once);
 		}
 
 		[TestMethod]
@@ -275,32 +340,34 @@ namespace SafeExamBrowser.Client.UnitTests.Operations
 		}
 
 		[TestMethod]
-		public void Perform_MustTerminateRunningApplications()
+		public void Perform_MustNotOfferAutoTerminationForMultipleProhibitedApplications()
 		{
-			var application1 = new RunningApplication(default);
-			var application2 = new RunningApplication(default);
-			var application3 = new RunningApplication(default);
 			var initialization = new InitializationResult();
 
-			initialization.RunningApplications.Add(application1);
-			initialization.RunningApplications.Add(application2);
-			initialization.RunningApplications.Add(application3);
+			initialization.RunningApplications.Add(new RunningApplication("TeamViewer.exe"));
+			initialization.RunningApplications.Add(new RunningApplication("NVIDIA Broadcast.exe"));
+			initialization.RunningApplications.Add(new RunningApplication("InterviewCoder.exe"));
 
 			messageBox
 				.Setup(m => m.Show(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<MessageBoxAction>(), It.IsAny<MessageBoxIcon>(), It.IsAny<IWindow>()))
-				.Returns(MessageBoxResult.Yes);
-
+				.Returns(MessageBoxResult.Ok);
 			monitor.Setup(m => m.Initialize(It.IsAny<ApplicationSettings>())).Returns(initialization);
-			monitor.Setup(m => m.TryTerminate(It.IsAny<RunningApplication>())).Returns(true);
 
 			var result = sut.Perform();
 
 			monitor.Verify(m => m.Initialize(It.Is<ApplicationSettings>(s => s == context.Settings.Applications)), Times.Once);
-			monitor.Verify(m => m.TryTerminate(It.Is<RunningApplication>(a => a == application1)), Times.Once);
-			monitor.Verify(m => m.TryTerminate(It.Is<RunningApplication>(a => a == application2)), Times.Once);
-			monitor.Verify(m => m.TryTerminate(It.Is<RunningApplication>(a => a == application3)), Times.Once);
+			monitor.Verify(m => m.TryTerminate(It.IsAny<RunningApplication>()), Times.Never);
+			monitor.Verify(m => m.Start(), Times.Never);
+			messageBox.Verify(
+				m => m.Show(
+					It.IsAny<string>(),
+					It.IsAny<string>(),
+					It.Is<MessageBoxAction>(a => a == MessageBoxAction.YesNo),
+					It.IsAny<MessageBoxIcon>(),
+					It.IsAny<IWindow>()),
+				Times.Never);
 
-			Assert.AreEqual(OperationResult.Success, result);
+			Assert.AreEqual(OperationResult.Aborted, result);
 		}
 
 		[TestMethod]

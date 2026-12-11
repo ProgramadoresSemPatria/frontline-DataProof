@@ -72,6 +72,885 @@
   <true />
   <key>examSessionReconfigureAllow</key>
   <false />
+  <key>prohibitedProcesses</key>
+  <array>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>AnyDesk.exe</string>
+      <key>originalName</key>
+      <string>AnyDesk.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>mstsc.exe</string>
+      <key>originalName</key>
+      <string>mstsc.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>parsec.exe</string>
+      <key>originalName</key>
+      <string>parsec.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>parsecd.exe</string>
+      <key>originalName</key>
+      <string>parsecd.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>pservice.exe</string>
+      <key>originalName</key>
+      <string>pservice.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>quickassist.exe</string>
+      <key>originalName</key>
+      <string>quickassist.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>remote_assistance_host.exe</string>
+      <key>originalName</key>
+      <string>remote_assistance_host.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>remoting_host.exe</string>
+      <key>originalName</key>
+      <string>remoting_host.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>remoting_native_messaging_host.exe</string>
+      <key>originalName</key>
+      <string>remoting_native_messaging_host.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>rustdesk.exe</string>
+      <key>originalName</key>
+      <string>rustdesk.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>supremo.exe</string>
+      <key>originalName</key>
+      <string>supremo.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>supremohelper.exe</string>
+      <key>originalName</key>
+      <string>supremohelper.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>supremoservice.exe</string>
+      <key>originalName</key>
+      <string>supremoservice.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>TeamViewer.exe</string>
+      <key>originalName</key>
+      <string>TeamViewer.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>TeamViewer_Desktop.exe</string>
+      <key>originalName</key>
+      <string>TeamViewer_Desktop.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>TeamViewer_Service.exe</string>
+      <key>originalName</key>
+      <string>TeamViewer_Service.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>tv_w32.exe</string>
+      <key>originalName</key>
+      <string>tv_w32.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>tv_x64.exe</string>
+      <key>originalName</key>
+      <string>tv_x64.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>tvnserver.exe</string>
+      <key>originalName</key>
+      <string>tvnserver.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>tvnviewer.exe</string>
+      <key>originalName</key>
+      <string>tvnviewer.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>UltraViewer.exe</string>
+      <key>originalName</key>
+      <string>UltraViewer.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>UltraViewer_Desktop.exe</string>
+      <key>originalName</key>
+      <string>UltraViewer_Desktop.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>UltraViewer_Service.exe</string>
+      <key>originalName</key>
+      <string>UltraViewer_Service.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>vncserver.exe</string>
+      <key>originalName</key>
+      <string>vncserver.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>vncserverui.exe</string>
+      <key>originalName</key>
+      <string>vncserverui.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>vncviewer.exe</string>
+      <key>originalName</key>
+      <string>vncviewer.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>winvnc.exe</string>
+      <key>originalName</key>
+      <string>winvnc.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>Bandicam.exe</string>
+      <key>originalName</key>
+      <string>Bandicam.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>bdcam.exe</string>
+      <key>originalName</key>
+      <string>bdcam.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>CamoStudio.exe</string>
+      <key>originalName</key>
+      <string>CamoStudio.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>DroidCamApp.exe</string>
+      <key>originalName</key>
+      <string>DroidCamApp.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>EpocCamService.exe</string>
+      <key>originalName</key>
+      <string>EpocCamService.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>IriunWebcam.exe</string>
+      <key>originalName</key>
+      <string>IriunWebcam.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>iVCam.exe</string>
+      <key>originalName</key>
+      <string>iVCam.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>ManyCam.exe</string>
+      <key>originalName</key>
+      <string>ManyCam.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>NVIDIA Broadcast.exe</string>
+      <key>originalName</key>
+      <string>NVIDIA Broadcast.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>obs32.exe</string>
+      <key>originalName</key>
+      <string>obs32.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>obs64.exe</string>
+      <key>originalName</key>
+      <string>obs64.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>ShareX.exe</string>
+      <key>originalName</key>
+      <string>ShareX.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>SnapCamera.exe</string>
+      <key>originalName</key>
+      <string>SnapCamera.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>SplitCam.exe</string>
+      <key>originalName</key>
+      <string>SplitCam.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>Streamlabs Desktop.exe</string>
+      <key>originalName</key>
+      <string>Streamlabs Desktop.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>Streamlabs OBS.exe</string>
+      <key>originalName</key>
+      <string>Streamlabs OBS.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>XSplit.Broadcaster.exe</string>
+      <key>originalName</key>
+      <string>XSplit.Broadcaster.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>XSplit.VCam.exe</string>
+      <key>originalName</key>
+      <string>XSplit.VCam.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>ChatGPT.exe</string>
+      <key>originalName</key>
+      <string>ChatGPT.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>Claude.exe</string>
+      <key>originalName</key>
+      <string>Claude.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>Cluely.exe</string>
+      <key>originalName</key>
+      <string>Cluely.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>Copilot.exe</string>
+      <key>originalName</key>
+      <string>Copilot.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>Cursor.exe</string>
+      <key>originalName</key>
+      <string>Cursor.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>DeepSeek.exe</string>
+      <key>originalName</key>
+      <string>DeepSeek.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>FinalRoundAI.exe</string>
+      <key>originalName</key>
+      <string>FinalRoundAI.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>Gemini.exe</string>
+      <key>originalName</key>
+      <string>Gemini.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>Grok.exe</string>
+      <key>originalName</key>
+      <string>Grok.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>Interview Coder.exe</string>
+      <key>originalName</key>
+      <string>Interview Coder.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>InterviewCoder.exe</string>
+      <key>originalName</key>
+      <string>InterviewCoder.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>InterviewCopilot.exe</string>
+      <key>originalName</key>
+      <string>InterviewCopilot.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>Jan.exe</string>
+      <key>originalName</key>
+      <string>Jan.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>LM Studio.exe</string>
+      <key>originalName</key>
+      <string>LM Studio.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>LockedInAI.exe</string>
+      <key>originalName</key>
+      <string>LockedInAI.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>ollama app.exe</string>
+      <key>originalName</key>
+      <string>ollama app.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>ollama.exe</string>
+      <key>originalName</key>
+      <string>ollama.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>ParakeetAI.exe</string>
+      <key>originalName</key>
+      <string>ParakeetAI.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>Perplexity.exe</string>
+      <key>originalName</key>
+      <string>Perplexity.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>Pieces.exe</string>
+      <key>originalName</key>
+      <string>Pieces.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>PiecesOS.exe</string>
+      <key>originalName</key>
+      <string>PiecesOS.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>Poe.exe</string>
+      <key>originalName</key>
+      <string>Poe.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>Raycast.exe</string>
+      <key>originalName</key>
+      <string>Raycast.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>Screenpipe.exe</string>
+      <key>originalName</key>
+      <string>Screenpipe.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>Ultracode.exe</string>
+      <key>originalName</key>
+      <string>Ultracode.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>WhisprFlow.exe</string>
+      <key>originalName</key>
+      <string>WhisprFlow.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>Windsurf.exe</string>
+      <key>originalName</key>
+      <string>Windsurf.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+    <dict>
+      <key>active</key>
+      <true />
+      <key>executable</key>
+      <string>Wispr Flow.exe</string>
+      <key>originalName</key>
+      <string>Wispr Flow.exe</string>
+      <key>os</key>
+      <integer>1</integer>
+      <key>strongKill</key>
+      <false />
+    </dict>
+  </array>
   <key>quitURL</key>
   <string>http://localhost:3000/sair-prova</string>
   <key>quitURLConfirm</key>

@@ -315,6 +315,12 @@
     <Entry key="MessageBox_ApplicationTerminationFailureTitle">
         Automatic Termination Failed
     </Entry>
+    <Entry key="MessageBox_ProhibitedApplicationsDetected">
+        DataProof Exam cannot start while the prohibited application(s) listed below are running. Please close them manually and try starting the exam again:
+    </Entry>
+    <Entry key="MessageBox_ProhibitedApplicationsDetectedTitle">
+        Prohibited Application Detected
+    </Entry>
     <Entry key="MessageBox_BrowserHomeQuestion">
         Are you sure? (This function doesn't log you out if you are logged in on a website)
     </Entry>

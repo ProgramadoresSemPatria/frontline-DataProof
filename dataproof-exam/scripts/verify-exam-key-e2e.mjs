@@ -286,13 +286,13 @@ async function runE2E() {
 
   // 2. Vetores de teste reais do contrato C7
   const vectors = [
-    ['http://localhost:3000/', '48bc3c54e557f1c6d87da2b4d2eb630a30bdf42795c18eb8ed57909b4537269c'],
-    ['http://localhost:3000/tentativas/demo-01/desafio', '05333ba20bd5dcd0a42196fb2b5956ac41c03c49f91a06b2c80747e95f90d53f'],
-    ['http://localhost:3000/tentativas/demo-01/desafio#secao-2', '05333ba20bd5dcd0a42196fb2b5956ac41c03c49f91a06b2c80747e95f90d53f'],
-    ['http://localhost:3000/tentativas/demo-01/desafio/', 'c091631365726ca39aa970b16c9d67a684db614c371cb27a42dd565a12966023'],
-    ['http://localhost:3000/tentativas/demo-01/desafio?etapa=2&modo=prova', '42bd22208d2e40bd211fef14ace589e6508607616e6c0d68ec1aca72c95162b7'],
-    ['https://demo.dataproof.app/tentativas/demo-01/desafio', 'be2a88eea85fcef2e23089ed82b0aaf78ec2b2ec34825e478f4d3f3bd0847c10'],
-    ['https://demo.dataproof.app/tentativas/demo-01/desafio/lote', '8db65b3c6916bf20cc8fed335f5f542dd156604fc2012299b3dd579da61bea69'],
+    ['http://localhost:3000/', 'ef0fb5beeb314c73188e7a2aaf51eafe322c7aa4837df2c7cacbe0ec5b4eb2b1'],
+    ['http://localhost:3000/tentativas/demo-01/desafio', '69cc8c9354ea338b50298becf01e5429a60682d194b2cc172b6da3076df5332b'],
+    ['http://localhost:3000/tentativas/demo-01/desafio#secao-2', '69cc8c9354ea338b50298becf01e5429a60682d194b2cc172b6da3076df5332b'],
+    ['http://localhost:3000/tentativas/demo-01/desafio/', 'e6b9cf5964b6b4a6b39f574f0b943b23fddaff0db57da34783b98ddb026586bc'],
+    ['http://localhost:3000/tentativas/demo-01/desafio?etapa=2&modo=prova', 'dd624f82400728e542c18a40a2faedb0348b6c21325e78afecee970db9f1e440'],
+    ['https://demo.dataproof.app/tentativas/demo-01/desafio', '059f0a9eff43702618a1e1b92526b3bc8d5a74ec696635821f7fc607d4630828'],
+    ['https://demo.dataproof.app/tentativas/demo-01/desafio/lote', 'c928b85a2918fa4691e4417d3c96608f429d8999112260f628eba9bc6d0faecf'],
   ];
 
   for (const [url, expectedHash] of vectors) {

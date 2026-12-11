@@ -300,6 +300,12 @@
     <Entry key="MessageBox_ApplicationTerminationFailureTitle">
         Otomatik Sonlandırma Başarısız
     </Entry>
+    <Entry key="MessageBox_ProhibitedApplicationsDetected">
+        DataProof Exam cannot start while the prohibited application(s) listed below are running. Please close them manually and try starting the exam again:
+    </Entry>
+    <Entry key="MessageBox_ProhibitedApplicationsDetectedTitle">
+        Prohibited Application Detected
+    </Entry>
     <Entry key="MessageBox_BrowserHomeQuestion">
         Emin misiniz? (Bu işlev bir web sitesinde oturum açtıysanız sizi çıkış yaptırmaz)
     </Entry>
