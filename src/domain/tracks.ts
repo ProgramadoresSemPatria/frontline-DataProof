@@ -1,6 +1,6 @@
 /**
  * Catálogo das trilhas (P25). Versionado: mudar conteúdo de uma trilha publicada exige nova `version`.
- * Vídeos NÃO ficam aqui: são cadastrados por administradores (links conferidos), para não publicar link inventado.
+ * Os blocos descrevem os assuntos de cada trilha.
  */
 export const TRACK_IDS = ['data-engineer', 'full-stack', 'ai-engineer'] as const;
 export type TrackId = (typeof TRACK_IDS)[number];

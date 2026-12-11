@@ -44,7 +44,7 @@ export function integrityIndex(events: { type: IntegrityEventType; durationMs?: 
 }
 
 /** Versão do termo de consentimento LGPD; mudar o texto exige nova versão (e novo aceite). */
-export const CONSENT_VERSION = 'lgpd-2026-12-v2';
+export const CONSENT_VERSION = 'lgpd-2026-12-v4';
 
 /** Eventos e fotos de integridade são apagados pelo banco (índice TTL) após este prazo. */
 export const RETENTION_DAYS = 90;

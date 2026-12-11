@@ -326,11 +326,6 @@ export const POLICY_CHIPS: readonly { id: string; label: string; note: string }[
     note: `Nota normalizada (pontos ÷ 80 × 100). Aprovação exige ${DEFAULT_POLICY.passScore}/100, mínimo de 50% por componente e 0 falhas críticas.`,
   },
   {
-    id: 'videos',
-    label: 'Vídeos · 0 pts',
-    note: 'Blocos de estudo com vídeos são autodeclarados e nunca somam pontos na nota final.',
-  },
-  {
     id: 'recruiter',
     label: 'Entrevista · Formativa',
     note: 'Entrevista simulada com recrutador por IA é opcional, privada e nunca altera elegibilidade.',

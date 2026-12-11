@@ -2,7 +2,7 @@
  * Nota final (P16). Três componentes com pesos 50 / 15 / 15 definidos pelo produto (sem testes por bloco).
  * A nota é normalizada para 0–100: total = pontos obtidos ÷ soma dos pesos × 100.
  * Corte 75 e mínimo de 50% por componente aprovados em 2026-12-08; resultados registram versão e estado da política.
- * Marcar vídeo assistido e a entrevista simulada nunca entram aqui.
+ * A entrevista simulada nunca entra aqui.
  */
 export type Component = 'functionality' | 'quality' | 'defense';
 

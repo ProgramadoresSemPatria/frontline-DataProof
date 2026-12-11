@@ -1,10 +1,9 @@
 import 'server-only';
 import { ObjectId } from 'mongodb';
 import { col, db, type AttemptDoc } from './db';
-import type { Session } from './session';
+import { isCurrentAdmin, type Session } from './session';
 import { getTrack, type TrackId } from '@/domain/tracks';
-import { ensureDataEngineerExam, generatePrivateDataEngineerExam } from './data-engineer-exam';
-import { generatePrivateProfileExam, ensurePrivateProfileExam } from './profile-exam';
+import { ensureAttemptExam, generatePrivateDataEngineerExam, generatePrivateExam } from './data-engineer-exam';
 
 export class NotFoundError extends Error {}
 export class PolicyError extends Error {}
@@ -16,7 +15,8 @@ export async function getOwnAttempt(session: Session, attemptId: string): Promis
   const id = toId(attemptId);
   if (!id) throw new NotFoundError();
   const d = await db();
-  const filter = session.role === 'admin' ? { _id: id } : { _id: id, userId: session.userId };
+  const filter = session.role === 'admin' && await isCurrentAdmin(session, d)
+    ? { _id: id } : { _id: id, userId: session.userId };
   const a = await col.attempts(d).findOne(filter);
   if (!a) throw new NotFoundError();
   return a;
@@ -33,65 +33,30 @@ export async function startAttempt(session: Session, trackId: TrackId) {
   const d = await db();
   const existing = await col.attempts(d).findOne({ userId: session.userId, trackId, active: true });
   if (existing) {
-    await ensureAttemptExam(existing);
+    if (!existing.privateExam) await ensureAttemptExam(existing);
     return existing._id;
   }
   const now = new Date();
   const attemptId = new ObjectId();
   const privateExam = trackId === 'data-engineer'
     ? await generatePrivateDataEngineerExam(attemptId.toHexString())
-    : await generatePrivateProfileExam(trackId, attemptId.toHexString());
+    : await generatePrivateExam(attemptId.toHexString(), trackId);
   try {
-    const r = await col.attempts(d).insertOne({ _id: attemptId, userId: session.userId, trackId, trackVersion: track.version, state: 'in_progress', active: true, createdAt: now, updatedAt: now, ...(privateExam ? { privateExam } : {}) });
+    const r = await col.attempts(d).insertOne({ _id: attemptId, userId: session.userId, trackId, trackVersion: track.version, state: 'in_progress', active: true, createdAt: now, updatedAt: now, privateExam });
     return r.insertedId;
   } catch (error) {
     // Corrida entre dois cliques: o índice único parcial garante uma só ativa.
     const again = await col.attempts(d).findOne({ userId: session.userId, trackId, active: true });
     if (again) {
-      await ensureAttemptExam(again);
+      if (!again.privateExam) await ensureAttemptExam(again);
       return again._id;
     }
     throw error;
   }
 }
 
-async function ensureAttemptExam(attempt: AttemptDoc) {
-  if (attempt.trackId === 'data-engineer') {
-    if (!attempt.privateExam) await ensureDataEngineerExam(attempt);
-    return;
-  }
-  await ensurePrivateProfileExam(attempt);
-}
-
-export async function listVideos(trackId: TrackId) {
-  return col.videos(await db()).find({ trackId }).sort({ createdAt: 1 }).toArray();
-}
-
-export async function watchedVideoIds(attemptId: ObjectId) {
-  const rows = await col.videoProgress(await db()).find({ attemptId }).project<{ videoId: ObjectId }>({ videoId: 1 }).toArray();
-  return new Set(rows.map(r => r.videoId.toHexString()));
-}
-
-/** Marcar/desfazer assistido. Autodeclarado: não gera pontos. */
-export async function setWatched(session: Session, attemptId: string, videoId: string, watched: boolean) {
-  const attempt = await getOwnAttempt(session, attemptId);
-  if (!attempt.userId.equals(session.userId)) throw new PolicyError('Só o aluno marca o próprio progresso.');
-  const vid = toId(videoId);
-  const d = await db();
-  const video = vid && await col.videos(d).findOne({ _id: vid, trackId: attempt.trackId });
-  if (!video) throw new NotFoundError();
-  if (watched) await col.videoProgress(d).updateOne({ attemptId: attempt._id, videoId: video._id }, { $setOnInsert: { _id: new ObjectId(), userId: session.userId, watchedAt: new Date() } }, { upsert: true });
-  else await col.videoProgress(d).deleteOne({ attemptId: attempt._id, videoId: video._id });
-}
-
-/** Resumo do progresso para a tela da tentativa. */
+/** Resumo da trilha para a tela da tentativa. */
 export async function attemptSummary(attempt: AttemptDoc) {
   const track = getTrack(attempt.trackId)!;
-  const [videos, watched] = await Promise.all([listVideos(attempt.trackId), watchedVideoIds(attempt._id)]);
-  const blocks = track.blocks.map(b => {
-    const bv = videos.filter(v => v.blockId === b.id);
-    return { ...b, videos: bv.map(v => ({ id: v._id.toHexString(), title: v.title, youtubeId: v.youtubeId, status: v.status, watched: watched.has(v._id.toHexString()) })) };
-  });
-  return { track, blocks,
-    watchedCount: blocks.reduce((a, b) => a + b.videos.filter(v => v.watched).length, 0), videoCount: videos.length };
+  return { track, blocks: track.blocks };
 }

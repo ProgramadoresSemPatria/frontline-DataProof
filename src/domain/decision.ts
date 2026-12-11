@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { EVENT_LABELS, type IntegrityEventType } from './integrity';
+import { defenseQuoteOptions } from './defense-evaluation';
 
 /**
  * Frente B: contrato da saída da IA (perguntas da entrevista e decisão) e travas da decisão.
@@ -42,15 +44,42 @@ export type InterviewSource = {
   criteria: { id: string; label: string; evidence: string }[];
 };
 
-/** A citação precisa existir literalmente nas respostas exportadas pela Frente A. */
+export const followupQuestionSchema = z.object({
+  questionId: z.literal('acompanhamento'),
+  text: z.string().min(10).max(400),
+  quote: z.string().min(4).max(160),
+  deliveryQuote: z.string().min(1).max(160),
+});
+export type FollowupQuestion = z.infer<typeof followupQuestionSchema>;
+
+export function followupQuoteOptions(transcripts: string[], excerpts: { text: string }[]) {
+  const speech = defenseQuoteOptions(transcripts).filter(quote => quote.length >= 4 && quote.length <= 160).slice(0, 30);
+  const delivery = [...new Set(excerpts.flatMap(item => item.text.split(/\r?\n/))
+    .map(line => line.trim().slice(0, 160)).filter(Boolean))].slice(0, 30);
+  return { speech, delivery };
+}
+
+/** Impede uma pergunta solta ou apoiada em evidência que o aluno nunca deu. */
+export function parseFollowupQuestion(raw: unknown, transcripts: string[], excerpts: { text: string }[]): FollowupQuestion {
+  const question = followupQuestionSchema.parse(raw);
+  if (!transcripts.some(text => text.includes(question.quote))) throw new Error('Acompanhamento não cita a fala do aluno');
+  if (!excerpts.some(item => item.text.includes(question.deliveryQuote))) throw new Error('Acompanhamento não cita a entrega');
+  if (question.text.includes(question.quote) || question.text.includes(question.deliveryQuote)) return question;
+  // O modelo pode parafrasear a evidência apesar de citar a fonte corretamente.
+  // A âncora literal entra no texto exibido sem depender de uma segunda chamada.
+  const prefix = `Você disse “${question.quote}”. `;
+  return { ...question, text: `${prefix}${question.text.slice(0, 400 - prefix.length).trimEnd()}` };
+}
+
+/** A citação precisa existir literalmente nas respostas exportadas pela Frente A ou nos arquivos da entrega. */
 export function parseInterviewQuestions(raw: unknown, source: InterviewSource): InterviewQuestions {
   const parsed = interviewQuestionsSchema.parse(raw);
-  const excerpts = source.excerpts.map((excerpt) => excerpt.text);
-  if (parsed.questions.some((question) => !excerpts.some((text) => text.includes(question.quote)))) {
-    throw new Error('Pergunta cita trecho que não consta da entrega.');
+  const excerpts = source.excerpts.map(x => x.text);
+  if (parsed.questions.some(q => !excerpts.some(text => text.includes(q.quote)))) {
+    throw new Error('Pergunta cita trecho que não consta da entrega');
   }
   if (parsed.questions[0].quote === parsed.questions[1].quote) {
-    throw new Error('Perguntas precisam abordar trechos distintos.');
+    throw new Error('Perguntas precisam abordar trechos distintos');
   }
   return parsed;
 }
@@ -70,6 +99,15 @@ export const decisionSchema = z.object({
 });
 
 export type Decision = z.infer<typeof decisionSchema>;
+
+/** O modelo escolhe o tipo; o detalhe auditável vem do evento do servidor. */
+export function anchorDecisionEvidence(decision: Decision, events: readonly { type: IntegrityEventType; evidence?: string; at: Date }[]): Decision {
+  return { ...decision, evidence: decision.evidence.map(item => {
+    const event = events.find(e => e.type === item.type);
+    if (!event) throw new Error('Evidência não consta dos eventos da tentativa');
+    return { type: item.type, detail: `${EVENT_LABELS[event.type]} (${event.at.toISOString()})${event.evidence ? `: ${event.evidence}` : ''}` };
+  }) };
+}
 
 // Travas
 

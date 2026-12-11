@@ -10,7 +10,7 @@ A proposta inicial tinha testes por bloco valendo 20% da nota. O dono do produto
 
 - Componentes e pesos: funcionamento do desafio prático 50, qualidade técnica da entrega 15, defesa com IA 15.
 - Nota final normalizada: pontos obtidos ÷ 80 × 100.
-- Não existem testes por bloco. Blocos e vídeos ficam como material de estudo; a marcação de assistido registra progresso e não vale pontos.
+- Não existem testes por bloco. Os blocos descrevem assuntos e objetivos da trilha; não valem pontos.
 - Nota de corte (75) e mínimos de 50% por componente aprovados pelo dono do produto em 2026-12-08; critérios críticos por trilha e retentativas continuam abertos em P01.
 
 ## Consequências

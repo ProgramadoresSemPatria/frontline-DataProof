@@ -6,7 +6,7 @@ Decisões do produto (07/12/2026):
 - **A IA decide** aprovar, reprovar ou anular, com evidência visível no painel; o aluno pode contestar (revisão humana).
 - Envio de **código + saída** (fecha a brecha da decisão 0003): saída corrigida pelo servidor (50), código revisado pela IA (15), defesa em áudio cruzando código, saída e resposta (15).
 - **DataProof Exam (fork do SEB)** em paralelo, com uma pessoa dedicada. A demo também funciona no navegador e no SEB original, então o fork não bloqueia a entrega.
-- Fora da demo (continuam no escopo do produto): vídeos/trilha de estudo (P25, P26), entrevista simulada (P29, P30), executor isolado (P10, P11).
+- Fora da demo (continuam no escopo do produto): entrevista simulada (P29, P30), executor isolado (P10, P11).
 
 ## Frentes e responsáveis
 

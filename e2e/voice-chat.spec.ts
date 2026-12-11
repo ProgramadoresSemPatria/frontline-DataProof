@@ -1,0 +1,88 @@
+import { expect, test, type Page } from '@playwright/test';
+import { randomBytes } from 'node:crypto';
+import { MongoClient, ObjectId } from 'mongodb';
+
+test.skip(Boolean(process.env.OPENAI_API_KEY), 'Este teste usa o provedor sintético; a prova real está em ai-live.spec.ts.');
+
+const transcript = 'Removi os pedidos repetidos pela chave do pedido e comparei a receita antes e depois da limpeza.';
+const shot = (page: Page) => page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-defesa-chat-voz.png`, fullPage: true });
+
+test('fala sintética percorre microfone, transcrição e conversa até a avaliação', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/cadastro');
+  await page.getByLabel('Nome').fill('Entrevista por voz');
+  await page.getByLabel('E-mail').fill(`voz-${randomBytes(4).toString('hex')}@example.test`);
+  await page.getByLabel('Senha').fill('senha-de-teste-123');
+  await page.getByRole('button', { name: 'Criar conta' }).click();
+  await expect(page).toHaveURL(/\/trilhas$/);
+  await page.locator('[data-track="data-engineer"]').getByRole('button', { name: 'Iniciar tentativa' }).click();
+  await expect(page).toHaveURL(/\/tentativas\/[a-f0-9]{24}$/);
+  const attemptId = new ObjectId(new URL(page.url()).pathname.split('/').pop());
+
+  const client = await new MongoClient(process.env.MONGODB_URI!).connect();
+  try {
+    const database = client.db(process.env.MONGODB_DB);
+    const base = `/tentativas/${attemptId}`;
+    await page.goto(`${base}/defesa`);
+    await expect(page.getByText('Envie a prova final antes de iniciar a entrevista.')).toBeVisible();
+    await page.goto(`${base}/desafio`);
+    await page.getByLabel(/Li e aceito/).check();
+    await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
+    await page.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();
+    await page.getByRole('radio').nth(1).check();
+    await page.getByRole('textbox', { name: /Justificativa da questão/ }).first().fill('Comparei o lote por loja para checar a receita diária.');
+    const questionCount = await page.getByRole('progressbar', { name: 'Progresso das questões' }).getAttribute('max');
+    for (let index = 1; index < Number(questionCount); index++) {
+      await page.getByRole('button', { name: 'Próxima questão' }).click();
+    }
+    await page.getByRole('button', { name: 'Enviar prova final' }).click();
+    await expect(page).toHaveURL(new RegExp(`${base}/defesa$`));
+    await expect(page.getByRole('button', { name: 'Começar resposta 1' })).toBeVisible();
+    await expect.poll(async () => (await database.collection('attempts').findOne({ _id: attemptId }))?.state).toBe('submitted');
+
+    // Simula uma prova já enviada que foi feita com o termo anterior à entrevista.
+    await database.collection('attempts').updateOne({ _id: attemptId }, { $set: { 'consent.version': 'lgpd-2026-12-v2' } });
+    await page.goto(`${base}/defesa`);
+    await expect(page.getByRole('heading', { name: 'Antes de usar o microfone' })).toBeVisible();
+    await page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-consentimento-entrevista.png`, fullPage: true });
+    await page.getByRole('checkbox', { name: /aceito o uso das minhas respostas/ }).check();
+    await page.getByRole('button', { name: 'Aceitar e abrir entrevista' }).click();
+    await expect(page.getByRole('button', { name: 'Começar resposta 1' })).toBeVisible();
+    const linked = await database.collection('submissions').findOne({ attemptId, source: 'exam' });
+    expect(linked?._id.equals(attemptId)).toBe(true);
+    expect(linked?.evaluation).toBeUndefined();
+    expect(await database.collection('submissions').countDocuments({ attemptId })).toBe(1);
+
+    await page.clock.install();
+    for (let index = 1; index <= 3; index++) {
+      await page.getByRole('button', { name: `Começar resposta ${index}` }).click();
+      // O WAV do microfone falso tem 7 s; o fluxo grava por 75 s no relógio da página.
+      await page.waitForTimeout(8_000);
+      await page.clock.fastForward(76_000);
+      await expect(page.locator('.defense-chat-student').filter({ hasText: transcript })).toHaveCount(index, { timeout: 20_000 });
+      if (index === 2) {
+        const followup = page.getByText(/Como verificou o efeito disso na receita da loja\?/);
+        await expect(followup).toBeVisible();
+        await page.reload();
+        await expect(followup).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Começar resposta 3' })).toBeVisible();
+      }
+    }
+    await expect(page.getByText('Avaliação registrada.')).toBeVisible({ timeout: 20_000 });
+    const answers = await database.collection('defenseAnswers').find({ attemptId, status: 'complete' }).toArray();
+    expect(answers).toHaveLength(3);
+    expect(answers.every((answer) => answer.transcript === transcript)).toBe(true);
+    const correction = await database.collection('aiCorrections').findOne({ _id: attemptId, status: 'completed' });
+    expect(correction?.grade).toBeDefined();
+    const decision = await page.request.post(`${base}/decisao`);
+    expect(decision.status(), await decision.text()).toBe(200);
+    const result = await decision.json();
+    expect(result.submissionId).toBe(attemptId.toHexString());
+    expect(result.score.points).toEqual({
+      functionality: correction!.grade.functionalityPoints,
+      quality: correction!.grade.qualityPoints,
+      defense: 9,
+    });
+    await shot(page);
+  } finally { await client.close(); }
+});

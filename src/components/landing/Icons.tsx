@@ -23,7 +23,6 @@ export type IconName =
   | 'shield-check'
   | 'terminal'
   | 'users'
-  | 'video'
   | 'x';
 
 /** Marca geométrica original do DataProof em SVG inline. */
@@ -199,12 +198,6 @@ export function Icon({ name, className = 'dp-i', ...rest }: { name: IconName; cl
           <circle cx="9" cy="7" r="4" />
           <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
           <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-        </>
-      )}
-      {name === 'video' && (
-        <>
-          <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5" />
-          <rect x="2" y="6" width="14" height="12" rx="2" />
         </>
       )}
       {name === 'x' && (

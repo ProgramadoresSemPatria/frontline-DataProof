@@ -4,6 +4,10 @@ import { MongoClient, type Binary, type Db, type MongoClientOptions, type Object
 import { env } from './env';
 import type { AttemptState } from '@/domain/attempt';
 import type { Evaluation } from '@/domain/data-engineer/evaluate';
+import type { Decision, FollowupQuestion, InterviewQuestions } from '@/domain/decision';
+import type { DefenseEvaluation } from '@/domain/defense-evaluation';
+import type { QualityAssessment } from '@/domain/decision-readiness';
+import type { ScoreResult } from '@/domain/scoring';
 import type { GeneratedExam } from '@/domain/question-generator';
 import type { DataEngineerQuestionBank, ProfileQuestionBank } from '@/domain/data-engineer/question-bank-contract';
 import type { CandidateAnswers } from '@/domain/contracts';
@@ -31,13 +35,22 @@ export type AttemptDoc = {
   privateExam?: GeneratedExam;
   candidateAnswers?: CandidateAnswers;
   submittedAt?: Date;
+  defenseAnsweredIndices?: number[];
+  submissionReservation?: { id: ObjectId; expiresAt: Date };
+  defenseStartedAt?: Date;
+  defenseReopenedAt?: Date;
 };
-export type VideoDoc = { _id: ObjectId; trackId: TrackId; blockId: string; title: string; youtubeId: string; status: 'active' | 'unavailable'; addedBy: ObjectId; createdAt: Date };
-/** Marca autodeclarada: registra progresso, nunca pontos. */
-export type VideoProgressDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; videoId: ObjectId; watchedAt: Date };
-
 /** Envio das saídas do desafio Data Engineer (avaliação preliminar; execução isolada pendente — P10). */
-export type SubmissionDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; sizes: Record<string, number>; evaluation: Evaluation; evaluatorVersion: string; createdAt: Date };
+export type SubmissionDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; sizes: Record<string, number>; excerpts?: { file: string; text: string }[]; interviewQuestions?: InterviewQuestions; interviewPromptVersion?: string; followupQuestion?: FollowupQuestion; followupGeneratedAt?: Date; followupPromptVersion?: string; defenseEvaluation?: DefenseEvaluation; qualityAssessment?: QualityAssessment; evaluatorVersion: string; createdAt: Date } & (
+  | { source?: 'csv'; evaluation: Evaluation }
+  | { source: 'exam'; evaluation?: never; interviewCriteria: { id: string; label: string; evidence: string }[] }
+);
+/** Registro auditável: decisões são imutáveis; uma por tentativa. */
+export type DecisionDoc = { _id: ObjectId; attemptId: ObjectId; submissionId: ObjectId; userId: ObjectId; decision: Decision; score: ScoreResult; signals: string[]; integrityIndex: number; createdAt: Date };
+/** Contestação única por decisão; a revisão não altera o registro da IA. */
+export type AppealDoc = { _id: ObjectId; decisionId: ObjectId; kind?: 'expired_defense'; attemptId: ObjectId; userId: ObjectId; reason: string; createdAt: Date; review?: { outcome: Decision['outcome'] | 'nova_defesa'; reason: string; reviewerId: ObjectId; reviewedAt: Date } };
+/** O áudio não é salvo. A transcrição expira em sete dias; o índice respondido permanece na entrega. */
+export type DefenseAnswerDoc = { _id: ObjectId; submissionId: ObjectId; attemptId: ObjectId; userId: ObjectId; questionIndex: 0 | 1 | 2; status: 'processing' | 'complete'; transcript?: string; createdAt: Date; expiresAt: Date };
 /** Evento de integridade; `at` é carimbado pelo servidor. */
 export type IntegrityEventDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; type: IntegrityEventType; durationMs?: number; evidence?: string; origin: 'app' | 'navegador'; at: Date };
 /** Foto pequena (JPEG) tirada só no momento de um alerta de rosto. */
@@ -108,9 +121,10 @@ export async function closeDb() {
 export const col = {
   users: (d: Db) => d.collection<UserDoc>('users'),
   attempts: (d: Db) => d.collection<AttemptDoc>('attempts'),
-  videos: (d: Db) => d.collection<VideoDoc>('videos'),
-  videoProgress: (d: Db) => d.collection<VideoProgressDoc>('videoProgress'),
   submissions: (d: Db) => d.collection<SubmissionDoc>('submissions'),
+  decisions: (d: Db) => d.collection<DecisionDoc>('decisions'),
+  appeals: (d: Db) => d.collection<AppealDoc>('appeals'),
+  defenseAnswers: (d: Db) => d.collection<DefenseAnswerDoc>('defenseAnswers'),
   integrityEvents: (d: Db) => d.collection<IntegrityEventDoc>('integrityEvents'),
   integrityPhotos: (d: Db) => d.collection<IntegrityPhotoDoc>('integrityPhotos'),
   questionBanks: (d: Db) => d.collection<DataEngineerQuestionBankDoc | ProfileQuestionBankDoc>('questionBanks'),
@@ -126,9 +140,11 @@ function ensureIndexes(d: Db) {
     await col.attempts(d).createIndex({ userId: 1, createdAt: -1 });
     // Uma tentativa ativa por aluno e trilha; o aluno pode abrir outra depois de concluir.
     await col.attempts(d).createIndex({ userId: 1, trackId: 1 }, { unique: true, partialFilterExpression: { active: true } });
-    await col.videos(d).createIndex({ trackId: 1, blockId: 1 });
-    await col.videoProgress(d).createIndex({ attemptId: 1, videoId: 1 }, { unique: true });
     await col.submissions(d).createIndex({ attemptId: 1, createdAt: -1 });
+    await col.decisions(d).createIndex({ attemptId: 1 }, { unique: true });
+    await col.appeals(d).createIndex({ decisionId: 1 }, { unique: true });
+    await col.defenseAnswers(d).createIndex({ attemptId: 1, questionIndex: 1 }, { unique: true });
+    await col.defenseAnswers(d).createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
     await col.integrityEvents(d).createIndex({ attemptId: 1, at: 1 });
     await col.integrityPhotos(d).createIndex({ attemptId: 1, at: 1 });
     await col.credentials(d).createIndex({ attemptId: 1 }, { unique: true });

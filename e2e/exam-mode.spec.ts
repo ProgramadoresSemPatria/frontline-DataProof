@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
+import { MongoClient, ObjectId } from 'mongodb';
 
 const shot = (page: Page, name: string) => page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-${name}.png`, fullPage: true });
 const uniq = () => randomBytes(4).toString('hex');
@@ -32,12 +33,29 @@ test('modo prova: consentimento, tela cheia, pausa, colar e sessão única', asy
   await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
   const startBtn = page.getByRole('button', { name: 'Iniciar prova (tela cheia)' });
   await expect(startBtn).toBeVisible();
+  // Um aceite da versão anterior não cobre a gravação de áudio da defesa.
+  const client = await new MongoClient(process.env.MONGODB_URI!).connect();
+  try {
+    await client.db(process.env.MONGODB_DB).collection('attempts').updateOne(
+      { _id: new ObjectId(new URL(page.url()).pathname.split('/')[2]) },
+      { $set: { 'consent.version': 'lgpd-2026-12-v2' } },
+    );
+  } finally { await client.close(); }
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Consentimento' })).toBeVisible();
+  await expect(page.getByText('Baixar vendas.csv')).toHaveCount(0);
+  const oldProgress = await page.request.get(`${new URL(page.url()).pathname.replace('/desafio', '')}/defesa/transcricao`);
+  expect(oldProgress.status()).toBe(404);
+  await page.getByLabel(/Li e aceito/).check();
+  await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
+  await expect(startBtn).toBeVisible();
   await expect(page.getByText('Baixar vendas.csv')).toHaveCount(0);
   // O servidor também recusa o lote sem a prova iniciada (o modo prova não é só visual).
   expect((await page.request.get(`${desafio}/lote`)).status()).toBe(404);
 
   // 2. Inicia em tela cheia.
   await startBtn.click();
+  await page.getByText('Dados e entregas do desafio').click();
   await expect(page.getByText('Baixar vendas.csv')).toBeVisible();
   expect(await page.evaluate(() => document.fullscreenElement !== null)).toBe(true);
   await expect(page.getByText(/Prova em andamento · eventos registrados: 0/)).toBeVisible();
@@ -58,6 +76,7 @@ test('modo prova: consentimento, tela cheia, pausa, colar e sessão única', asy
   await expect(page.getByText('Baixar vendas.csv')).toHaveCount(0);
   await shot(page, '12-pausada');
   await page.getByRole('button', { name: 'Voltar para a tela cheia' }).click();
+  await page.getByText('Dados e entregas do desafio').click();
   await expect(page.getByText('Baixar vendas.csv')).toBeVisible();
   await expect.poll(() => eventTypes(page, eventsUrl), { timeout: 10_000 }).toEqual(expect.arrayContaining(['saiu_tela_cheia', 'tentou_colar']));
 
@@ -65,6 +84,7 @@ test('modo prova: consentimento, tela cheia, pausa, colar e sessão única', asy
   const second = await page.context().newPage();
   await second.goto(desafio);
   await second.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();
+  await second.getByText('Dados e entregas do desafio').click();
   await expect(second.getByText('Baixar vendas.csv')).toBeVisible();
   await expect(page.getByText('Esta prova foi aberta em outra aba ou dispositivo')).toBeVisible();
   await expect(page.getByText('Baixar vendas.csv')).toHaveCount(0);

@@ -30,3 +30,13 @@ Branch: `frente-d/certificado-verificavel`.
 | D20 | Verificar publicamente assinatura e estado atual | P0 | original, adulterado, revogado e chave antiga | feita |
 | D21 | Exibir certificado e QR com link público | P1 | E2E desktop/mobile e prints conferidos | feita |
 | D22 | Oferecer PDF imprimível, PNG do QR e atalho LinkedIn | P1 | E2E desktop/mobile e prints conferidos | em andamento |
+
+## Integração da prova com a entrevista
+
+| # | Task | Prioridade | Prova exigida | Status |
+|---|---|---|---|---|
+| INT1 | Aplicar o visual da landing ao fluxo de entrada, trilhas, tentativa e prova | P0 | Playwright desktop e mobile com prints conferidos | feita na branch de integração |
+| INT2 | Abrir a entrevista Data Engineer após o envio final e usar o contrato A10 | P0 | Playwright desktop e mobile do envio final até o chat e a decisão com áudio sintético | feita na branch de integração |
+| INT3 | Validar entrevista com voz humana em microfone físico e HTTPS | P1 | Sessão assistida com provedor real e avaliação registrada | pendente |
+| I1 | Para Yago, desqualificar a tentativa imediatamente ao trocar de aba | P0 | Prova em máquina real, com testes para recarga, seletor de arquivo e corrida com o envio final | pendente |
+| A9e | Carregar os bancos de questões privados aprovados e validar os três Paths | P0 | Versões e contagens no Mongo autorizado, com teste em HTTPS | pendente |

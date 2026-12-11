@@ -2,7 +2,7 @@ import 'server-only';
 import { SignJWT, errors, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { ObjectId } from 'mongodb';
+import { ObjectId, type Db } from 'mongodb';
 import bcrypt from 'bcryptjs';
 import { env } from './env';
 import { col, db, type Role } from './db';
@@ -48,10 +48,14 @@ export async function requireUser(): Promise<Session> {
   return s;
 }
 
+/** O papel no cookie pode estar desatualizado após promoção ou rebaixamento. */
+export async function isCurrentAdmin(session: Session, database: Db): Promise<boolean> {
+  return Boolean(await col.users(database).findOne({ _id: session.userId, role: 'admin' }, { projection: { _id: 1 } }));
+}
+
 /** Confere o papel no banco (o do cookie pode estar desatualizado se o papel mudou). */
 export async function requireAdmin(): Promise<Session> {
   const s = await requireUser();
-  const user = await col.users(await db()).findOne({ _id: s.userId }, { projection: { role: 1 } });
-  if (user?.role !== 'admin') redirect('/trilhas');
+  if (!await isCurrentAdmin(s, await db())) redirect('/trilhas');
   return { ...s, role: 'admin' };
 }
