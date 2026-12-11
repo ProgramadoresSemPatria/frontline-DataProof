@@ -68,7 +68,7 @@ Plano detalhado em `docs/hackathon.md`. Prioridade sobre as demais tarefas duran
 | # | Task | Prioridade | Prova |
 |---|---|---|---|
 | P37 | Consentimento LGPD + check-in (teste de câmera, selfie, documento) | alta | E2E com prints; sem consentimento não libera o desafio |
-| P38 | Sessão de prova: tela cheia, uma sessão ativa, relógio no servidor | alta | E2E: segunda aba/sessão bloqueada; saída da tela cheia registrada |
+| P38 | Sessão de prova: tela cheia, uma sessão ativa, relógio no servidor; I1 desclassifica por troca real de aba e permite retomar após recarga | alta | E2E: segunda aba/sessão bloqueada; troca de aba encerra atomicamente; recarga e seletor de arquivo não desclassificam |
 | P39 | Registro de eventos de integridade + pontuação de risco por tentativa | alta | testes unitários da pontuação; eventos visíveis no admin |
 | P40 | Fotos aleatórias da webcam + detecção de rosto no navegador | média | E2E com câmera falsa; alerta de rosto ausente/dois rostos |
 | P41 | Defesa com IA ao vivo sobre o código e a variante do aluno | alta | evals com respostas certas e coladas |
