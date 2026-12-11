@@ -60,14 +60,6 @@ globalThis.fetch = async (url, options) => {
         id, justification: 'A fala sintética explica uma decisão da entrega e sua verificação.',
         quote: input.allowedQuotes[0], score: 3,
       })) };
-    } else if (name === 'decision') {
-      const { score } = JSON.parse(request.input);
-      output = {
-        outcome: score.passed ? 'aprovar' : 'reprovar',
-        reason: score.passed ? 'A nota e os seus componentes atingiram os requisitos.' : 'A nota ou um de seus componentes ficou abaixo do mínimo.',
-        evidence: [],
-        confidence: 0.95,
-      };
     } else throw new Error(`Chamada de IA inesperada no E2E: ${name}`);
     return new Response(JSON.stringify({ output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify(output) }] }] }),
       { status: 200, headers: { 'content-type': 'application/json' } });

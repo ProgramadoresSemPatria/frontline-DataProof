@@ -34,7 +34,7 @@ export function readyScore(input: DecisionInput): { score?: ScoreResult; reason?
     defense: input.defensePoints / 15 }, input.critical, input.policy) };
 }
 
-/** Somente dois rostos é sinal forte detectável hoje; os outros eventos são riscos, não prova de fraude. */
+/** Preserva os tipos de evento da tentativa para auditoria. */
 export function decisionSignals(events: readonly { type: IntegrityEventType }[]): string[] {
   return [...new Set(events.map(event => event.type))];
 }

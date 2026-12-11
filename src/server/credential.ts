@@ -1,49 +1,103 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
-import { MongoServerError, ObjectId } from 'mongodb';
+import { MongoServerError, ObjectId, type Db } from 'mongodb';
 import { z } from 'zod';
 import { buildBadge } from '@/domain/credential';
 import { DEFAULT_POLICY } from '@/domain/scoring';
 import { getTrack } from '@/domain/tracks';
-import { col, db, type CredentialDoc } from './db';
+import { col, db, type AttemptDoc, type CredentialDoc } from './db';
 import { signBadge, type SerializedSigningKey } from './credential-crypto';
 import { getOwnAttempt, PolicyError } from './learning';
 import type { Session } from './session';
 
 const signingKeySchema = z.object({
+  '@context': z.literal('https://w3id.org/security/multikey/v1').optional(),
   type: z.literal('Multikey'), id: z.string().url(), controller: z.string().url(),
   publicKeyMultibase: z.string().startsWith('z'), secretKeyMultibase: z.string().startsWith('z'),
 }).strict();
 
 export type CredentialIssueConfig = { baseUrl: string; issuerName: string; signingKey: SerializedSigningKey };
+export class CredentialConfigurationError extends Error {}
+
+async function canIssueCredential(database: Db, attempt: AttemptDoc): Promise<boolean> {
+  if (!attempt.submittedAt || ['created', 'in_progress', 'infra_failure', 'failed'].includes(attempt.state) ||
+      DEFAULT_POLICY.status !== 'approved') return false;
+  const ownership = { attemptId: attempt._id, userId: attempt.userId };
+  const decision = await col.decisions(database).findOne(ownership);
+  if (!decision?.score.passed || decision.score.policyStatus !== 'approved' ||
+      decision.score.policyVersion !== DEFAULT_POLICY.version) return false;
+  const [latestSubmission, appeal] = await Promise.all([
+    col.submissions(database).find(ownership).sort({ createdAt: -1 }).limit(1).next(),
+    col.appeals(database).findOne({ ...ownership, decisionId: decision._id }),
+  ]);
+  return Boolean(latestSubmission?._id.equals(decision.submissionId)) &&
+    (appeal ? appeal.review?.outcome : decision.decision.outcome) === 'aprovar';
+}
 
 /** Chave privada só vem do ambiente e nunca é salva ou enviada ao cliente. */
 export function credentialIssueConfig(): CredentialIssueConfig {
   const baseUrl = process.env.CREDENTIAL_BASE_URL;
   const issuerName = process.env.CREDENTIAL_ISSUER_NAME;
   const keyJson = process.env.CREDENTIAL_SIGNING_KEY_JSON;
-  if (!baseUrl || !issuerName || !keyJson) throw new Error('Emissão de credenciais não configurada.');
+  if (!baseUrl || !issuerName?.trim() || !keyJson) throw new CredentialConfigurationError('Emissão de credenciais não configurada.');
+  if (!URL.canParse(baseUrl)) throw new CredentialConfigurationError('CREDENTIAL_BASE_URL precisa ser uma origem HTTPS.');
   const base = new URL(baseUrl);
-  if (base.protocol !== 'https:' || base.pathname !== '/' || base.search || base.hash) {
-    throw new Error('CREDENTIAL_BASE_URL precisa ser uma origem HTTPS.');
+  if (base.protocol !== 'https:' || base.pathname !== '/' || base.search || base.hash || base.username || base.password) {
+    throw new CredentialConfigurationError('CREDENTIAL_BASE_URL precisa ser uma origem HTTPS.');
   }
   let parsedKey: unknown;
   try { parsedKey = JSON.parse(keyJson); }
-  catch { throw new Error('Chave de credencial inválida.'); }
-  return { baseUrl: base.origin, issuerName, signingKey: signingKeySchema.parse(parsedKey) };
+  catch { throw new CredentialConfigurationError('Chave de credencial inválida.'); }
+  const signingKey = signingKeySchema.safeParse(parsedKey);
+  const issuerId = `${base.origin}/issuers/dataproof`;
+  if (!signingKey.success || signingKey.data.controller !== issuerId ||
+      signingKey.data.id !== `${issuerId}#${signingKey.data.publicKeyMultibase}`) {
+    throw new CredentialConfigurationError('Chave de credencial inválida.');
+  }
+  return { baseUrl: base.origin, issuerName, signingKey: signingKey.data };
 }
 
-/** Serviço interno: ainda sem rota de emissão até a decisão da frente B entrar na main. */
-export async function issueApprovedCredential(session: Session, attemptId: string, config: CredentialIssueConfig): Promise<CredentialDoc> {
+export async function getOwnCredentialStatus(session: Session, attemptId: string) {
+  const attempt = await getOwnAttempt(session, attemptId);
+  if (!attempt.userId.equals(session.userId)) return { status: 'ineligible' } as const;
+  const database = await db();
+  const existing = await col.credentials(database).findOne({ attemptId: attempt._id, userId: session.userId }, { projection: { _id: 1 } });
+  if (existing) return { status: 'issued', id: existing._id.toHexString() } as const;
+  if (!await canIssueCredential(database, attempt)) return { status: 'ineligible' } as const;
+  try {
+    credentialIssueConfig();
+    return { status: 'eligible' } as const;
+  } catch (error) {
+    if (error instanceof CredentialConfigurationError) return { status: 'unavailable' } as const;
+    throw error;
+  }
+}
+
+/** A decisão persistida e a revisão humana governam a emissão. */
+export async function issueApprovedCredential(session: Session, attemptId: string, config?: CredentialIssueConfig): Promise<CredentialDoc> {
   const attempt = await getOwnAttempt(session, attemptId);
   if (!attempt.userId.equals(session.userId)) throw new PolicyError('Só o titular pode emitir a própria credencial.');
-  if (attempt.state !== 'approved' || DEFAULT_POLICY.status !== 'approved') {
-    throw new PolicyError('A tentativa e a política de nota precisam estar aprovadas.');
-  }
   const database = await db();
+  if (!await canIssueCredential(database, attempt)) {
+    throw new PolicyError('A entrega final, a decisão e a nota precisam estar aprovadas.');
+  }
   const credentials = col.credentials(database);
-  const existing = await credentials.findOne({ attemptId: attempt._id });
+  const ownership = { attemptId: attempt._id, userId: session.userId };
+  const existing = await credentials.findOne(ownership);
   if (existing) return existing;
+  const record = await signAttemptCredential(attempt, config ?? credentialIssueConfig());
+  // Uma contestação pode chegar enquanto a assinatura está sendo preparada.
+  if (!await canIssueCredential(database, attempt)) throw new PolicyError('A emissão está indisponível para esta tentativa.');
+  try { await credentials.insertOne(record); }
+  catch (error) {
+    if (!(error instanceof MongoServerError && error.code === 11000)) throw error;
+  }
+  const saved = await credentials.findOne(ownership);
+  if (!saved) throw new Error('A credencial não foi persistida.');
+  return saved;
+}
+
+async function signAttemptCredential(attempt: AttemptDoc, config: CredentialIssueConfig): Promise<CredentialDoc> {
   const track = getTrack(attempt.trackId);
   if (!track) throw new PolicyError('Trilha não reconhecida.');
   const issuerId = `${config.baseUrl}/issuers/dataproof`;
@@ -57,13 +111,6 @@ export async function issueApprovedCredential(session: Session, attemptId: strin
     validFrom: issuedAt.toISOString(),
   });
   const { signed, publicKey } = await signBadge(badge, config.signingKey);
-  const record: CredentialDoc = { _id: credentialId, attemptId: attempt._id, userId: session.userId,
+  return { _id: credentialId, attemptId: attempt._id, userId: attempt.userId,
     credential: signed, publicKey, policyVersion: DEFAULT_POLICY.version, status: 'active', createdAt: issuedAt };
-  try { await credentials.insertOne(record); }
-  catch (error) {
-    if (!(error instanceof MongoServerError && error.code === 11000)) throw error;
-  }
-  const saved = await credentials.findOne({ attemptId: attempt._id });
-  if (!saved) throw new Error('A credencial não foi persistida.');
-  return saved;
 }

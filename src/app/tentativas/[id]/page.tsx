@@ -40,7 +40,7 @@ export default async function Tentativa({ params }: PageProps<'/tentativas/[id]'
       <div><p className="attempt-eyebrow">AVALIAÇÃO</p><h2 id="attempt-score-title">Como a nota é calculada</h2></div>
       <ul>{(Object.keys(DEFAULT_POLICY.weights) as Component[]).map(c => <li key={c}><span>{COMPONENT_LABEL[c]}</span><strong>Peso {DEFAULT_POLICY.weights[c]}</strong></li>)}</ul>
     </section>
-    <p className="attempt-policy">Política de nota aprovada: corte de {DEFAULT_POLICY.passScore}/100 e mínimo de 50% em cada componente. Nenhum certificado é emitido nesta versão.</p>
+    <p className="attempt-policy">Política de nota aprovada: corte de {DEFAULT_POLICY.passScore}/100 e mínimo de 50% em cada componente.</p>
 
     <section className="attempt-blocks" aria-labelledby="attempt-blocks-title"><p className="attempt-eyebrow">CONTEÚDO DA TRILHA</p><h2 id="attempt-blocks-title">Blocos</h2>
       <ol>{s.blocks.map((b, i) => <li key={b.id} data-block={b.id}><span className="attempt-block-index">{String(i + 1).padStart(2, '0')}</span><div><h3>{b.title}</h3><p>{b.objective}</p></div></li>)}</ol>

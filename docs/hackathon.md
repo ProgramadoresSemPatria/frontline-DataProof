@@ -3,7 +3,7 @@
 Decisões do produto (07/12/2026):
 
 - Hackathon de 1 semana; o objetivo é uma demo ponta a ponta que funcione de verdade.
-- **A IA decide** aprovar, reprovar ou anular, com evidência visível no painel; o aluno pode contestar (revisão humana).
+- **O servidor decide** pela política de nota e pelos sinais de integridade aplicáveis. O aluno vê a justificativa e pode pedir revisão humana.
 - Envio de **código + saída** (fecha a brecha da decisão 0003): saída corrigida pelo servidor (50), código revisado pela IA (15), defesa em áudio cruzando código, saída e resposta (15).
 - **DataProof Exam (fork do SEB)** em paralelo, com uma pessoa dedicada. A demo também funciona no navegador e no SEB original, então o fork não bloqueia a entrega.
 - Fora da demo (continuam no escopo do produto): entrevista simulada (P29, P30), executor isolado (P10, P11).
@@ -13,7 +13,7 @@ Decisões do produto (07/12/2026):
 | Frente | Pessoa | Entrega no fim da semana |
 |---|---|---|
 | A. Motor de avaliação + 3 perfis | dev 1 | Data Engineer completo; Full Stack e AI Engineer com enunciado por variante, envio de código + saída e rubrica |
-| B. Defesa em áudio com IA + decisão | dev 2 | 2 perguntas sobre a entrega, resposta em áudio (60–90 s), transcrição, rubrica justificada, decisão da IA com motivo |
+| B. Defesa em áudio com IA + decisão | dev 2 | 2 perguntas sobre a entrega, resposta em áudio (60–90 s), transcrição, rubrica justificada, decisão do servidor com motivo |
 | C. Antifraude no navegador + painel | dev 3 | Modo prova (tela cheia, pausa, bloqueio de colar), MediaPipe (sem rosto / 2 rostos), índice de integridade 0–100, painel de eventos ao vivo, validação do SEB no servidor |
 | D. Certificado verificável | dev 2 ou 3 (após B/C) | Open Badge 3.0 assinado (Ed25519), `/verify/[id]`, QR Code, chave pública exposta, revogação ao vivo |
 | E. DataProof Exam (fork) | pessoa dedicada | Ver abaixo |
@@ -39,7 +39,7 @@ Riscos: sem assinatura de código o sistema mostra aviso de "app não confiável
 |---|---|
 | 1 | Fechar P01 (corte 75, mínimos 50%); dividir as frentes; envio de código + saída no Data Engineer |
 | 2–3 | Defesa em áudio, modo prova, MediaPipe, enunciados Full Stack e AI Engineer |
-| 4 | Decisão da IA + painel de integridade; certificado assinado e `/verify` |
+| 4 | Decisão do servidor + painel de integridade; certificado assinado e `/verify` |
 | 5 | Integração ponta a ponta; revogação; SEB/fork validados no servidor |
 | 6 | Testes E2E (desktop e mobile com prints), evals da defesa e da decisão |
 | 7 | Ensaio da demo, vídeo de backup, pitch |

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSession } from '@/server/session';
 import { NotFoundError, PolicyError } from '@/server/learning';
-import { decideAttempt, getAttemptDecision } from '@/server/decision';
+import { decideAttempt, DecisionPendingError, getAttemptDecision } from '@/server/decision';
 
 export async function GET(_: Request, ctx: RouteContext<'/tentativas/[id]/decisao'>) {
   const session = await getSession();
@@ -24,6 +24,7 @@ export async function POST(_: Request, ctx: RouteContext<'/tentativas/[id]/decis
     return NextResponse.json(await decideAttempt(session, id), { headers: { 'cache-control': 'private, no-store' } });
   } catch (error) {
     if (error instanceof NotFoundError) return new NextResponse('Não encontrado', { status: 404 });
+    if (error instanceof DecisionPendingError) return new NextResponse(error.message, { status: 202, headers: { 'cache-control': 'private, no-store' } });
     if (error instanceof PolicyError) return new NextResponse(error.message, { status: 409 });
     throw error;
   }

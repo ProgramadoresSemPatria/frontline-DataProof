@@ -23,9 +23,9 @@ Etapas: 1 Avaliação · 2 Fundação · 3 Trabalho real · 4 Credencial · 5 En
 | P13 | Testes AI Engineer | 3 | P03, P10, P11 | pendente | Métricas, versão do avaliador; ambíguos vão para revisão |
 | P14 | Testes Data Engineer | 3 | P04, P10, P11 | parcial (PR inicial) | Saídas, tipos, qualidade, consultas e reexecução contra dados reservados |
 | P15 | Revisão e defesa com IA | 3 | P05, P11 | parcial (A7 nos três perfis; defesa Data Engineer; voz humana e HTTPS pendentes) | Saída estruturada por critério; indisponibilidade retomável |
-| P16 | Resultado e revisão humana | 3 | P15, P28 | parcial (API de decisão, resultado e revisão humana; falta acionar a decisão pelo fluxo da interface) | Cálculo determinístico testado; revisão com motivo e histórico |
+| P16 | Resultado e revisão humana | 3 | P15, P28 | parcial (decisão determinística e revisão humana no fluxo Data Engineer) | Cálculo determinístico testado; revisão com motivo e histórico |
 | P17 | Validar desenho Open Badge 3.0 | 4 | P16 | concluída | Exemplo validado por ferramenta independente |
-| P18 | Emissão assinada | 4 | P17 | em andamento | Emissão só para aprovada, idempotente; chave fora do MongoDB |
+| P18 | Emissão assinada | 4 | P17 | em andamento | Emissão idempotente após aprovação no resultado; chave externa ao MongoDB e HTTPS real |
 | P19 | Ciclo de vida (revogação, rotação) | 4 | P18 | em andamento | Revogação local e chave histórica implementadas; falta fechar E2E administrativo e lista de status portátil |
 | P20 | Verificação pública | 4 | P18, P19 | concluída (ambiente de teste) | Assinatura, validade e estado atual testados; origem HTTPS real pendente |
 | P21 | Compartilhamento | 4 | P20 | em andamento | URL, QR, JSON, PDF imprimível, PNG e LinkedIn em teste |
@@ -42,7 +42,7 @@ Etapas: 1 Avaliação · 2 Fundação · 3 Trabalho real · 4 Credencial · 5 En
 | P32 | Política de integridade por etapa | I | P01 | pendente | Regras publicadas; versão aceita registrada |
 | P33 | Variantes e correção protegida | I | P09–P14 | parcial (PR inicial) | Variantes comparáveis; nenhuma nota só no cliente |
 | P34 | Alterações de defesa por trilha | I | P05, P15 | pendente | Banco revisado com testes e critérios |
-| P35 | Revisão de integridade e contestação | I | P16, P19 | pendente | Motivo/evidência registrados; decisão da IA contestável com revisão humana |
+| P35 | Revisão de integridade e contestação | I | P16, P19 | pendente | Motivo e evidência registrados; resultado contestável com revisão humana |
 | P36 | Validar controles contra fraude e falsos positivos | I | P32–P35 | pendente | Simulações registradas; legítimos não punidos |
 
 Parciais deste PR inicial: P04 (especificação pública do desafio), P06 (telas básicas), P07, P08, P14 (avaliador de saídas, sem execução isolada), P26, P33 (variantes DE e correção no servidor). P28 foi concluída após aprovação dos pesos, corte e mínimos; P01 segue pendente nos demais itens.
@@ -57,7 +57,7 @@ Plano detalhado em `docs/hackathon.md`. Prioridade sobre as demais tarefas duran
 | H2 | Envio de código + saída nos 3 perfis; IA revisa o código (qualidade, 15) | A | E2E com envio; nota de qualidade com justificativa |
 | H3 | Full Stack e AI Engineer com enunciado por variante e rubrica | A | E2E dos 3 perfis |
 | H4 | Defesa em áudio: 2 perguntas sobre a entrega, timer, transcrição, rubrica | B | evals com respostas boas, fracas e coladas |
-| H5 | Decisão da IA com motivo e evidência; contestação | B | evals de falso positivo; E2E de anulação |
+| H5 | Decisão do servidor com motivo e evidência; contestação | B | evals de falso positivo; E2E de anulação |
 | H6 | Modo prova + MediaPipe + índice de integridade + painel ao vivo | C | E2E com prints; alertas aparecem ao vivo |
 | H7 | Validação do SEB/fork no servidor | C/E | navegador comum recusado no modo rígido |
 | H8 | Certificado Open Badge 3.0 + Ed25519 + `/verify` + QR + revogação | D | verificação válida, adulterada e revogada |
@@ -73,7 +73,7 @@ Plano detalhado em `docs/hackathon.md`. Prioridade sobre as demais tarefas duran
 | P40 | Fotos aleatórias da webcam + detecção de rosto no navegador | média | E2E com câmera falsa; alerta de rosto ausente/dois rostos |
 | P41 | Defesa com IA ao vivo sobre o código e a variante do aluno | alta | evals com respostas certas e coladas |
 | P42 | Similaridade entre envios da mesma trilha | média | teste: envios iguais geram alerta |
-| P43 | IA decide reprovar/anular com motivo e evidência; aluno contesta e uma pessoa revisa a contestação | alta | evals de falso positivo; E2E: anulação, aviso e contestação |
+| P43 | Servidor registra o resultado com motivo e evidência; aluno pode contestar para revisão humana | alta | evals de falso positivo; E2E: anulação, aviso e contestação |
 
 Para Yago: a troca de aba durante uma prova ativa deve encerrar a tentativa imediatamente no servidor. Antes de implementar, definir como distinguir troca de aba de recarga, fechamento da página e seletor de arquivos. Validar a corrida com o envio final, falha de rede, desktop/mobile e navegador em máquina real. Trabalho pendente; o foco atual é a interface de uma questão por tela cheia.
 

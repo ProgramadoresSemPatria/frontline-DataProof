@@ -2,9 +2,13 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Header } from '@/components/Header';
 import { ActionForm } from '@/components/ActionForm';
+import { FinalizeDecision } from '@/components/FinalizeDecision';
+import { issueCredentialAction } from '@/app/credential-actions';
 import { contestDecision, requestReviewForExpiredDefense } from '@/app/appeal-actions';
 import { canRequestDefenseReview, getOwnAppeal } from '@/server/appeals';
-import { getAttemptDecision } from '@/server/decision';
+import { getAttemptDecision, hasEvaluatedDefense } from '@/server/decision';
+import { getOwnCredentialStatus } from '@/server/credential';
+import { SERVER_DECISION_MODEL } from '@/domain/decision';
 import { getOwnAttempt, NotFoundError } from '@/server/learning';
 import { requireUser } from '@/server/session';
 
@@ -19,23 +23,39 @@ export default async function Resultado({ params }: PageProps<'/tentativas/[id]/
   const [record, latestAppeal] = await Promise.all([getAttemptDecision(session, id), getOwnAppeal(session, id)]);
   const appeal = record && latestAppeal?.kind === 'expired_defense' ? null : latestAppeal;
   const own = attempt.userId.equals(session.userId);
-  const reviewAvailable = !record && own && !appeal && await canRequestDefenseReview(session, id);
+  const [canFinalize, reviewAvailable, certificate] = await Promise.all([
+    !record && own && hasEvaluatedDefense(attempt),
+    !record && own && !appeal && canRequestDefenseReview(session, id),
+    record && own ? getOwnCredentialStatus(session, id) : null,
+  ]);
+  const decisionLabel = record?.decision.model === SERVER_DECISION_MODEL
+    ? (appeal?.review ? 'Resultado original' : 'Resultado final')
+    : (appeal?.review ? 'Decisão original da IA' : 'Decisão da IA');
   return <><Header /><main>
     <p className="small"><Link href={`/tentativas/${id}`}>← Voltar à trilha</Link></p>
     <h1>Resultado da tentativa</h1>
     {!record ? <section className="card" aria-label="Resultado pendente"><h2>Decisão pendente</h2>
-      <p>Esta tentativa aguarda o registro da decisão final. A correção da prova e a avaliação da entrevista são etapas desse processo.</p>
+      {canFinalize ? <FinalizeDecision attemptId={id} />
+        : <p>Esta tentativa aguarda a correção da prova e a avaliação da entrevista.</p>}
       {appeal?.kind === 'expired_defense' && (appeal.review ? <p role="status">Nova defesa autorizada. <Link href={`/tentativas/${id}/defesa`}>Responder novamente</Link>.</p>
         : <p role="status">Seu pedido está em revisão humana.</p>)}
       {reviewAvailable && <><p>As transcrições expiraram antes da avaliação. Uma pessoa pode autorizar nova defesa; o áudio anterior não foi guardado.</p>
         <ActionForm action={requestReviewForExpiredDefense} submit="Solicitar revisão humana"><input type="hidden" name="attemptId" value={id} /></ActionForm></>}
     </section> : <>
-      <section className="card" aria-label="Decisão da IA">
-        <div className="spread"><h2>{appeal?.review ? 'Decisão original da IA' : 'Decisão da IA'}: {LABEL[record.decision.outcome]}</h2><span className="tag">{record.score.total} / 100</span></div>
+      <section className="card" aria-label={decisionLabel}>
+        <div className="spread"><h2>{decisionLabel}: {LABEL[record.decision.outcome]}</h2><span className="tag">{record.score.total} / 100</span></div>
         <p>{record.decision.reason}</p>
         {record.decision.evidence.length > 0 && <><h3>Evidências</h3><ul>{record.decision.evidence.map((item, index) => <li key={index}>{item.detail}</li>)}</ul></>}
         <p className="small muted">Decisão registrada em {record.createdAt.toLocaleString('pt-BR')}.{!appeal && ' Você pode pedir revisão humana.'}</p>
       </section>
+      {certificate && certificate.status !== 'ineligible' && <section className="card" aria-label="Certificado">
+        <h2>Seu certificado</h2>
+        {certificate.status === 'eligible' && <ActionForm action={issueCredentialAction} submit="Emitir certificado">
+          <input type="hidden" name="attemptId" value={id} />
+        </ActionForm>}
+        {certificate.status === 'issued' && <Link className="btn" href={`/verify/${certificate.id}`}>Ver certificado</Link>}
+        {certificate.status === 'unavailable' && <p role="status">A emissão de certificados está indisponível neste ambiente.</p>}
+      </section>}
       {appeal ? <section className="card" aria-label="Contestação">
         <h2>{appeal.review ? `Resultado após revisão humana: ${LABEL[appeal.review.outcome]}` : 'Contestação em revisão'}</h2>
         <p><b>Sua contestação:</b> {appeal.reason}</p>

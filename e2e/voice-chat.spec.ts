@@ -1,13 +1,56 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
-import { MongoClient, ObjectId } from 'mongodb';
+import { MongoClient, ObjectId, type Db } from 'mongodb';
+import type { AiCorrectionDoc, AttemptDoc, DecisionDoc, SubmissionDoc } from '../src/server/db';
 
 test.skip(process.env.E2E_OPENAI_LIVE === '1', 'Este teste usa o provedor simulado.');
 
 const transcript = 'Removi os pedidos repetidos pela chave do pedido e comparei a receita antes e depois da limpeza.';
-const shot = (page: Page) => page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-defesa-chat-voz.png`, fullPage: true });
+const shot = (page: Page, screen: string) => page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-${screen}.png`, fullPage: true });
 
-test('fala sintética percorre microfone, transcrição e conversa até a avaliação', async ({ page }) => {
+async function verifyCertificate(page: Page, database: Db, base: string, attemptId: ObjectId) {
+  await page.getByRole('button', { name: 'Emitir certificado' }).click();
+  await expect(page).toHaveURL(/\/verify\/[a-f0-9]{24}$/);
+  await expect(page.getByTestId('credential-status')).toHaveText('Credencial válida');
+  await expect(page.getByRole('img', { name: /QR code/ })).toBeVisible();
+  const certificatePath = new URL(page.url()).pathname;
+  const saved = await database.collection('credentials').findOne({ attemptId });
+  expect(certificatePath).toBe(`/verify/${saved?._id.toHexString()}`);
+  expect(saved?.credential.proof.proofValue).toMatch(/^z/);
+  await shot(page, 'certificado-da-tentativa');
+  await page.goto(`${base}/resultado`);
+  const openCertificate = page.getByRole('link', { name: 'Ver certificado' });
+  await expect(openCertificate).toHaveAttribute('href', certificatePath);
+  await openCertificate.click();
+  await expect(page.getByTestId('credential-status')).toHaveText('Credencial válida');
+  expect(await database.collection('credentials').countDocuments({ attemptId })).toBe(1);
+}
+
+async function verifyFailingAttempt(page: Page, database: Db, attempt: AttemptDoc, correction: AiCorrectionDoc) {
+  // Reaproveita somente o contexto sintético para testar o outro resultado sem repetir a gravação.
+  const submissions = database.collection<SubmissionDoc>('submissions');
+  const completedDefense = await submissions.findOne({ attemptId: attempt._id, source: 'exam' });
+  if (!completedDefense?.defenseEvaluation || !correction.grade) throw new Error('Fixture sem as duas avaliações.');
+  const attemptId = new ObjectId();
+  await database.collection<AttemptDoc>('attempts').insertOne({ ...attempt, _id: attemptId, active: false });
+  await submissions.insertOne({ ...completedDefense, _id: attemptId, attemptId });
+  await database.collection<AiCorrectionDoc>('aiCorrections').insertOne({ ...correction, _id: attemptId,
+    grade: { ...correction.grade, functionalityPoints: 24, qualityPoints: 15 } });
+  const base = `/tentativas/${attemptId}`;
+  const posts = await Promise.all([page.request.post(`${base}/decisao`), page.request.post(`${base}/decisao`)]);
+  for (const post of posts) expect(post.status(), await post.text()).toBe(200);
+  const [first, second] = await Promise.all(posts.map(post => post.json()));
+  expect(first).toEqual(second);
+  expect(first.decision).toMatchObject({ model: 'regra-servidor', outcome: 'reprovar' });
+  expect(await database.collection('decisions').countDocuments({ attemptId })).toBe(1);
+  await page.goto(`${base}/resultado`);
+  await expect(page.getByRole('heading', { name: /Reprovada$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Emitir certificado' })).toHaveCount(0);
+  expect(await database.collection('credentials').countDocuments({ attemptId })).toBe(0);
+  await shot(page, 'resultado-reprovado');
+}
+
+test('percorre da prova e entrevista até decisão e certificado assinado', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/cadastro');
   await page.getByLabel('Nome').fill('Entrevista por voz');
@@ -52,6 +95,12 @@ test('fala sintética percorre microfone, transcrição e conversa até a avalia
     expect(linked?._id.equals(attemptId)).toBe(true);
     expect(linked?.evaluation).toBeUndefined();
     expect(await database.collection('submissions').countDocuments({ attemptId })).toBe(1);
+    const attempt = await database.collection<AttemptDoc>('attempts').findOne({ _id: attemptId });
+    const corrections = database.collection<AiCorrectionDoc>('aiCorrections');
+    await expect.poll(async () => (await corrections.findOne({ _id: attemptId }))?.status).toBe('completed');
+    const correction = await corrections.findOne({ _id: attemptId });
+    if (!attempt || !correction?.grade) throw new Error('A correção sintética da prova não foi registrada.');
+    await corrections.updateOne({ _id: attemptId }, { $set: { status: 'pending' } });
 
     let firstResponseLost = false;
     await page.route(`**${base}/defesa/transcricao`, async route => {
@@ -85,17 +134,26 @@ test('fala sintética percorre microfone, transcrição e conversa até a avalia
     const answers = await database.collection('defenseAnswers').find({ attemptId, status: 'complete' }).toArray();
     expect(answers).toHaveLength(3);
     expect(answers.every((answer) => answer.transcript === transcript)).toBe(true);
-    const correction = await database.collection('aiCorrections').findOne({ _id: attemptId, status: 'completed' });
-    expect(correction?.grade).toBeDefined();
-    const decision = await page.request.post(`${base}/decisao`);
-    expect(decision.status(), await decision.text()).toBe(200);
-    const result = await decision.json();
-    expect(result.submissionId).toBe(attemptId.toHexString());
-    expect(result.score.points).toEqual({
-      functionality: correction!.grade.functionalityPoints,
-      quality: correction!.grade.qualityPoints,
-      defense: 9,
-    });
-    await shot(page);
+    await shot(page, 'defesa-chat-voz');
+    await page.getByRole('link', { name: /Ver resultado e revisão humana/ }).click();
+    await expect(page).toHaveURL(new RegExp(`${base}/resultado$`));
+    await expect(page.getByText('Aguardando a correção da prova.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Emitir certificado' })).toHaveCount(0);
+    const decisions = database.collection<DecisionDoc>('decisions');
+    expect(await decisions.countDocuments({ attemptId })).toBe(0);
+    await shot(page, 'resultado-aguardando-correcao');
+
+    // A soma 40 + 11 + 9 representa exatamente o corte de 75 em 100.
+    await corrections.updateOne({ _id: attemptId }, { $set: { status: 'completed',
+      'grade.functionalityPoints': 40, 'grade.qualityPoints': 11 } });
+    await page.clock.fastForward(15_000);
+    await expect(page.getByRole('heading', { name: /Aprovada$/ })).toBeVisible({ timeout: 20_000 });
+    const decision = await decisions.findOne({ attemptId });
+    expect(decision?.submissionId.equals(attemptId)).toBe(true);
+    expect(decision?.decision).toMatchObject({ model: 'regra-servidor', outcome: 'aprovar' });
+    expect(decision?.score).toMatchObject({ total: 75, points: { functionality: 40, quality: 11, defense: 9 } });
+    await shot(page, 'resultado-aprovado');
+    await verifyCertificate(page, database, base, attemptId);
+    await verifyFailingAttempt(page, database, attempt, correction);
   } finally { await client.close(); }
 });

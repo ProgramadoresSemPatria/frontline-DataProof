@@ -25,7 +25,7 @@ Branch: `frente-d/certificado-verificavel`.
 | # | Task | Prioridade | Prova exigida | Status |
 |---|---|---|---|---|
 | D17 | Definir formato mínimo e limites de conformidade Open Badge 3.0 | P0 | fontes oficiais e exemplo validado externamente | feita |
-| D18 | Emitir credencial assinada apenas após aprovação, sem duplicar | P0 | testes de emissão, chave e concorrência | em andamento (falta integrar B) |
+| D18 | Emitir credencial assinada apenas após aprovação, sem duplicar | P0 | testes de emissão, chave e concorrência | em andamento (integração B em validação) |
 | D19 | Revogar com motivo e preservar histórico de chaves | P0 | testes de revogação e rotação | em andamento |
 | D20 | Verificar publicamente assinatura e estado atual | P0 | original, adulterado, revogado e chave antiga | feita |
 | D21 | Exibir certificado e QR com link público | P1 | E2E desktop/mobile e prints conferidos | feita |
@@ -39,8 +39,9 @@ Branch: `frente-d/certificado-verificavel`.
 | INT2 | Abrir a entrevista Data Engineer após o envio final e usar o contrato A10 | P0 | Playwright desktop e mobile do envio final até o chat e a decisão com áudio sintético | feita na branch de integração |
 | INT3 | Validar entrevista com voz humana em microfone físico e HTTPS | P1 | Sessão assistida com provedor real e avaliação registrada | pendente |
 | INT4 | Recuperar a transcrição após perder a resposta da rede e isolar a suíte com provedor real | P1 | Playwright desktop/mobile e validação da configuração de teste | feita na revisão local |
-| INT5 | Integrar a decisão final à jornada do aluno quando prova e defesa estiverem avaliadas (P16) | P1 | Playwright do fim da entrevista até o resultado, com espera pela correção e recuperação de erro | pendente de definição do fluxo |
+| INT5 | Registrar aprovação, reprovação ou anulação por regra no servidor assim que prova e defesa tiverem nota (P16) | P0 | Unitários dos cortes e Playwright do fim da entrevista até o resultado, com A7 pendente e decisão idempotente | em andamento |
 | INT6 | Definir a jornada quando a prova final chega sem código, justificativa ou CSV anterior (P15) | P1 | Playwright com envio só de alternativas e comportamento aprovado | pendente de decisão de produto |
-| INT7 | Evitar chamadas simultâneas ao provedor para a mesma etapa da entrevista e decisão | P1 | Provedor simulado conta uma chamada por etapa, inclusive com requisições paralelas e teste de retomada | pendente |
+| INT7 | Evitar chamadas simultâneas ao provedor para as etapas de IA da entrevista | P1 | Provedor simulado conta uma chamada por etapa, inclusive com requisições paralelas e teste de retomada | pendente |
+| INT8 | Habilitar certificado assinado e verificável após aprovação da Frente B (P18) | P0 | Playwright desktop/mobile: nota aprovada emite uma vez e abre a verificação, nota reprovada não emite | em andamento |
 | I1 | Para Yago, desqualificar a tentativa imediatamente ao trocar de aba | P0 | Prova em máquina real, com testes para recarga, seletor de arquivo e corrida com o envio final | pendente |
 | A9e | Carregar os bancos de questões privados aprovados e validar os três Paths | P0 | Versões e contagens no Mongo autorizado, com teste em HTTPS | pendente |

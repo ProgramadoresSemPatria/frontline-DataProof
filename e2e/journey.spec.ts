@@ -33,7 +33,7 @@ test('jornada Data Engineer: cadastro, desafio e isolamento', async ({ page, bro
   // Telas públicas e erro de login.
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Certificação com trabalho real' })).toBeVisible();
-  await expect(page.getByText('Versão em desenvolvimento: a emissão de certificados ainda não está disponível.')).toBeVisible();
+  await expect(page.getByText('Certificados do Data Engineer ficam disponíveis após a aprovação, quando a emissão está habilitada.')).toBeVisible();
   await shot(page, '01-inicio');
   await signIn(page, 'ninguem@example.test', 'errada-errada');
   await expect(page.locator('p[role=alert]')).toHaveText('E-mail ou senha incorretos.');
@@ -53,7 +53,7 @@ test('jornada Data Engineer: cadastro, desafio e isolamento', async ({ page, bro
   await shot(page, '04-trilhas');
   await page.locator('[data-track="data-engineer"]').getByRole('button', { name: 'Iniciar tentativa' }).click();
   await expect(page).toHaveURL(/\/tentativas\/[a-f0-9]{24}$/);
-  await expect(page.getByText('Política de nota aprovada: corte de 75/100 e mínimo de 50% em cada componente. Nenhum certificado é emitido nesta versão.')).toBeVisible();
+  await expect(page.getByText('Política de nota aprovada: corte de 75/100 e mínimo de 50% em cada componente.')).toBeVisible();
   const attemptUrl = page.url();
 
   // Os blocos mantêm objetivos e pré-requisitos, sem progresso por vídeo.
