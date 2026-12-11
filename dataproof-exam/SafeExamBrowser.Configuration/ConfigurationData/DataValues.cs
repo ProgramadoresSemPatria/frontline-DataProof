@@ -16,6 +16,7 @@ using SafeExamBrowser.Configuration.Contracts;
 using SafeExamBrowser.Settings;
 using SafeExamBrowser.Settings.Applications;
 using SafeExamBrowser.Settings.Browser;
+using SafeExamBrowser.Settings.Browser.Filter;
 using SafeExamBrowser.Settings.Browser.Proxy;
 using SafeExamBrowser.Settings.Logging;
 using SafeExamBrowser.Settings.Proctoring;
@@ -71,6 +72,7 @@ namespace SafeExamBrowser.Configuration.ConfigurationData
 			appConfig.RuntimeId = Guid.NewGuid();
 			appConfig.RuntimeAddress = $"{AppConfig.BASE_ADDRESS}/runtime/{Guid.NewGuid()}";
 			appConfig.RuntimeLogFilePath = Path.Combine(logFolder, $"{logFilePrefix}_Runtime.log");
+			appConfig.DataProofUriScheme = DataProofProtocol.SCHEME;
 			appConfig.SebUriScheme = "seb";
 			appConfig.SebUriSchemeSecure = "sebs";
 			appConfig.ServiceAddress = $"{AppConfig.BASE_ADDRESS}/service";
@@ -100,6 +102,8 @@ namespace SafeExamBrowser.Configuration.ConfigurationData
 		internal AppSettings LoadDefaultSettings()
 		{
 			var settings = new AppSettings();
+			var startUrl = DataProofProtocol.GetConfiguredStartUrl();
+			var allowedOrigins = DataProofProtocol.GetAllowedOrigins(startUrl);
 
 			settings.Applications.Blacklist.Add(new BlacklistApplication { ExecutableName = "aa.exe", OriginalName = "aa.exe" });
 			settings.Applications.Blacklist.Add(new BlacklistApplication { ExecutableName = "AA_v3.exe", OriginalName = "AA_v3.exe" });
@@ -210,38 +214,54 @@ namespace SafeExamBrowser.Configuration.ConfigurationData
 			settings.Browser.AdditionalWindow.ShowReloadWarning = false;
 			settings.Browser.AdditionalWindow.ShowToolbar = false;
 			settings.Browser.AdditionalWindow.UrlPolicy = UrlPolicy.Never;
-			settings.Browser.AllowConfigurationDownloads = true;
+			settings.Browser.AllowConfigurationDownloads = false;
 			settings.Browser.AllowCustomDownAndUploadLocation = false;
-			settings.Browser.AllowDownloads = true;
+			settings.Browser.AllowDownloads = false;
 			settings.Browser.AllowFind = true;
 			settings.Browser.AllowPageZoom = true;
 			settings.Browser.AllowPdfReader = true;
 			settings.Browser.AllowPdfReaderToolbar = false;
 			settings.Browser.AllowPrint = false;
 			settings.Browser.AllowUploads = false;
+			settings.Browser.ConfirmQuitUrl = true;
 			settings.Browser.DeleteCacheOnShutdown = true;
 			settings.Browser.DeleteCookiesOnShutdown = true;
 			settings.Browser.DeleteCookiesOnStartup = true;
 			settings.Browser.EnableBrowser = true;
+			settings.Browser.Filter.ProcessContentRequests = false;
+			settings.Browser.Filter.ProcessMainRequests = true;
+
+			// Libera estritamente as origens permitidas da prova local/demo (evita navegação para domínios externos).
+			foreach (var origin in allowedOrigins)
+			{
+				settings.Browser.Filter.Rules.Add(new FilterRuleSettings
+				{
+					Expression = DataProofProtocol.ToExactSimplifiedFilterExpression(origin),
+					Result = FilterResult.Allow,
+					Type = FilterRuleType.Simplified
+				});
+			}
+
 			settings.Browser.MainWindow.AllowAddressBar = false;
 			settings.Browser.MainWindow.AllowBackwardNavigation = false;
 			settings.Browser.MainWindow.AllowDeveloperConsole = false;
 			settings.Browser.MainWindow.AllowForwardNavigation = false;
 			settings.Browser.MainWindow.AllowReloading = true;
-			settings.Browser.MainWindow.FullScreenMode = false;
+			settings.Browser.MainWindow.FullScreenMode = true;
 			settings.Browser.MainWindow.RelativeHeight = 100;
 			settings.Browser.MainWindow.RelativeWidth = 100;
 			settings.Browser.MainWindow.ShowHomeButton = false;
 			settings.Browser.MainWindow.ShowReloadWarning = true;
 			settings.Browser.MainWindow.ShowToolbar = false;
 			settings.Browser.MainWindow.UrlPolicy = UrlPolicy.Never;
-			settings.Browser.PopupPolicy = PopupPolicy.Allow;
+			settings.Browser.PopupPolicy = PopupPolicy.AllowSameHostAndWindow;
 			settings.Browser.Proxy.Policy = ProxyPolicy.System;
+			settings.Browser.QuitUrl = DataProofProtocol.GetQuitUrl(startUrl);
 			settings.Browser.ResetOnQuitUrl = false;
 			settings.Browser.SendBrowserExamKey = false;
 			settings.Browser.SendConfigurationKey = false;
 			settings.Browser.ShowFileSystemElementPath = true;
-			settings.Browser.StartUrl = "https://www.safeexambrowser.org/start";
+			settings.Browser.StartUrl = startUrl;
 			settings.Browser.UseCustomUserAgent = false;
 			settings.Browser.UseIsolatedClipboard = true;
 			settings.Browser.UseQueryParameter = false;
@@ -256,7 +276,7 @@ namespace SafeExamBrowser.Configuration.ConfigurationData
 
 			settings.Keyboard.AllowAltEsc = false;
 			settings.Keyboard.AllowAltF4 = false;
-			settings.Keyboard.AllowAltTab = true;
+			settings.Keyboard.AllowAltTab = false;
 			settings.Keyboard.AllowCtrlC = true;
 			settings.Keyboard.AllowCtrlEsc = false;
 			settings.Keyboard.AllowCtrlV = true;
@@ -273,7 +293,7 @@ namespace SafeExamBrowser.Configuration.ConfigurationData
 			settings.Keyboard.AllowF9 = true;
 			settings.Keyboard.AllowF10 = true;
 			settings.Keyboard.AllowF11 = true;
-			settings.Keyboard.AllowF12 = true;
+			settings.Keyboard.AllowF12 = false;
 			settings.Keyboard.AllowInjected = false;
 			settings.Keyboard.AllowPrintScreen = false;
 			settings.Keyboard.AllowSystemKey = false;
@@ -308,6 +328,8 @@ namespace SafeExamBrowser.Configuration.ConfigurationData
 			settings.Security.ClipboardPolicy = ClipboardPolicy.Isolated;
 			settings.Security.DisableSessionChangeLockScreen = false;
 			settings.Security.KioskMode = KioskMode.CreateNewDesktop;
+			// Senha de saída injetada apenas por variável de ambiente ou build (sem segredos no repositório).
+			settings.Security.QuitPasswordHash = DataProofProtocol.GetQuitPasswordHash();
 			settings.Security.VerifyCursorConfiguration = true;
 			settings.Security.VerifySessionIntegrity = true;
 			settings.Security.VirtualMachinePolicy = VirtualMachinePolicy.Deny;

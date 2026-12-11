@@ -47,7 +47,7 @@ namespace SafeExamBrowser.Browser.Wrapper
 		public event TakeFocusEventHandler TakeFocus;
 		public event UncaughtExceptionEventHandler UncaughtExceptionEvent;
 
-		public CefSharpBrowserControl(ILifeSpanHandler lifeSpanHandler, string url) : base(url)
+		public CefSharpBrowserControl(ILifeSpanHandler lifeSpanHandler, string url, IPermissionHandler permissionHandler = null) : base(url)
 		{
 			DialogHandler = new DialogHandlerSwitch();
 			DisplayHandler = new DisplayHandlerSwitch();
@@ -58,6 +58,7 @@ namespace SafeExamBrowser.Browser.Wrapper
 			KeyboardHandler = new KeyboardHandlerSwitch();
 			LifeSpanHandler = lifeSpanHandler;
 			MenuHandler = new ContextMenuHandlerSwitch();
+			PermissionHandler = permissionHandler;
 			RenderProcessMessageHandler = new RenderProcessMessageHandlerSwitch();
 			RequestHandler = new RequestHandlerSwitch();
 		}

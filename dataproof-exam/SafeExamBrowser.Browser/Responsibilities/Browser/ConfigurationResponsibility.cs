@@ -12,6 +12,7 @@ using System.Globalization;
 using System.Linq;
 using CefSharp;
 using CefSharp.WinForms;
+using SafeExamBrowser.Configuration.Contracts;
 using SafeExamBrowser.Core.Contracts.ResponsibilityModel;
 using SafeExamBrowser.Settings.Browser.Proxy;
 using SafeExamBrowser.Settings.Logging;
@@ -59,12 +60,25 @@ namespace SafeExamBrowser.Browser.Responsibilities.Browser
 			settings.PersistSessionCookies = !Settings.DeleteCookiesOnStartup || !Settings.DeleteCookiesOnShutdown;
 			settings.UserAgent = InitializeUserAgent();
 
+			settings.CefCommandLineArgs.Add("autoplay-policy", "no-user-gesture-required");
 			settings.CefCommandLineArgs.Add("disable-extensions");
 			settings.CefCommandLineArgs.Add("do-not-de-elevate");
 			settings.CefCommandLineArgs.Add("enable-media-stream");
 			settings.CefCommandLineArgs.Add("enable-usermedia-screen-capturing");
 			settings.CefCommandLineArgs.Add("touch-events", "enabled");
 			settings.CefCommandLineArgs.Add("use-fake-ui-for-media-stream");
+
+			// Garante contexto seguro para getUserMedia em origens HTTP locais/demo autorizadas.
+			var insecureAllowedOrigins = DataProofProtocol
+				.GetAllowedOrigins(Settings.StartUrl)
+				.Where(o => string.Equals(o.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase))
+				.Select(o => o.GetLeftPart(UriPartial.Authority))
+				.ToArray();
+
+			if (insecureAllowedOrigins.Any())
+			{
+				settings.CefCommandLineArgs.Add("unsafely-treat-insecure-origin-as-secure", string.Join(",", insecureAllowedOrigins));
+			}
 
 			if (!Settings.AllowPageZoom)
 			{
