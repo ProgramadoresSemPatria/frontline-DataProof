@@ -79,8 +79,13 @@ test('jornada Data Engineer: cadastro, vídeos, desafio e isolamento', async ({ 
   // Os blocos não têm teste nem pontos: a nota vem só do desafio (funcionamento, qualidade e defesa).
   await expect(page.getByText('Os blocos e vídeos são para estudo e não valem pontos.')).toBeVisible();
 
-  // Desafio: baixa o lote da variante e envia as saídas da solução de referência.
+  // Desafio: passa pelas instruções do DataProof Exam / Plano B, baixa o lote da variante e envia as saídas.
   await page.getByRole('link', { name: 'Abrir desafio' }).click();
+  await expect(page).toHaveURL(/\/tentativas\/[a-f0-9]{24}\/instrucoes$/);
+  await expect(page.getByRole('heading', { name: 'Antes de começar a prova' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Abrir no DataProof Exam' })).toHaveAttribute('href', /^dataproof:\/\/prova\/[a-f0-9]{24}\/desafio$/);
+  await shot(page, '05b-instrucoes');
+  await page.getByRole('link', { name: 'Iniciar prova' }).click();
   // Consentimento LGPD e modo prova (tela cheia) antes de ver o desafio.
   await page.getByLabel(/Li e aceito/).check();
   await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
@@ -220,6 +225,7 @@ test('jornada Data Engineer: cadastro, vídeos, desafio e isolamento', async ({ 
   await other.close();
   await page.getByRole('button', { name: 'Enviar prova final' }).click();
   await expect(page.getByText('Prova enviada em')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Encerrar aplicativo de prova' })).toHaveAttribute('href', '/sair-prova');
   const aiCorrection = page.getByRole('region', { name: 'Correção da prova' });
   await expect(aiCorrection.getByText(/Prática:/)).toBeVisible();
   expect(await page.content()).not.toContain('qualityRubric');

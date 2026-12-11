@@ -15,7 +15,7 @@ test('A9: os três perfis percorrem o mesmo fluxo de tentativa e envio', async (
   await page.getByLabel('E-mail').fill(`a9-${suffix}@example.test`);
   await page.getByLabel('Senha').fill('senha-de-teste-123');
   await page.getByRole('button', { name: 'Criar conta' }).click();
-  await expect(page).toHaveURL(/\/trilhas$/);
+  await expect(page).toHaveURL(/\/trilhas$/, { timeout: 15_000 });
 
   for (const profile of profiles) {
     const card = page.locator(`[data-track="${profile.id}"]`);
@@ -24,6 +24,18 @@ test('A9: os três perfis percorrem o mesmo fluxo de tentativa e envio', async (
     await expect(page).toHaveURL(/\/tentativas\/[a-f0-9]{24}$/);
     await expect(page.getByRole('heading', { name: profile.title })).toBeVisible();
     await page.getByRole('link', { name: 'Abrir desafio' }).click();
+    await expect(page).toHaveURL(/\/tentativas\/[a-f0-9]{24}\/instrucoes$/);
+    await expect(page.getByRole('heading', { name: 'Antes de começar a prova' })).toBeVisible();
+    await expect(page.getByText(`Perfil: ${profile.title}`)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Abrir no DataProof Exam' })).toHaveAttribute(
+      'href',
+      /^dataproof:\/\/prova\/[a-f0-9]{24}\/desafio$/,
+    );
+    await expect(page.getByRole('link', { name: 'Baixar configuração dataproof.seb' })).toHaveAttribute(
+      'href',
+      '/dataproof.seb',
+    );
+    await page.getByRole('link', { name: 'Iniciar prova' }).click();
 
     await page.getByLabel(/Li e aceito/).check();
     await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
