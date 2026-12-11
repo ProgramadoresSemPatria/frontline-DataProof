@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <Text>
     <Entry key="AboutWindow_LicenseInfo">
-        Это приложение подпадает под действие условий публичной лицензии Mozilla версии 2.0. Браузер Safe Exam использует следующие фреймворки и сторонние библиотеки:
+        Это приложение подпадает под действие условий публичной лицензии Mozilla версии 2.0. DataProof Exam (based on Safe Exam Browser, ETH Zürich) использует следующие фреймворки и сторонние библиотеки:
     </Entry>
     <Entry key="AboutWindow_Title">
         Информация о версии и лицензии
