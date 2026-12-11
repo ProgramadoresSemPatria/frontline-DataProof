@@ -101,14 +101,11 @@ test('I1: recarga retoma a sessão; troca real de aba desclassifica no servidor'
     return [counts.trocou_aba ?? 0, counts.segunda_sessao ?? 0];
   }).toEqual([0, 0]);
 
-  // O Chromium headless não alterna document.hidden ao trazer outra página à frente; simulamos o sinal nativo.
+  // O Chromium headless não alterna document.hidden ao trazer outra página à frente; exercitamos o fallback de blur.
   const other = await page.context().newPage();
   await other.goto('/');
   await other.bringToFront();
-  await page.evaluate(() => {
-    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
-    document.dispatchEvent(new Event('visibilitychange'));
-  });
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
   await expect(page.getByRole('alert').getByRole('heading', { name: 'Tentativa desclassificada' })).toBeVisible({ timeout: 10_000 });
   await expect.poll(async () => (await (await page.request.get(eventsUrl)).json()).counts.trocou_aba ?? 0).toBe(1);
   expect((await page.request.post(eventsUrl, { data: { events: [{ type: 'trocou_aba', durationMs: 300 }] } })).status()).toBe(204);
