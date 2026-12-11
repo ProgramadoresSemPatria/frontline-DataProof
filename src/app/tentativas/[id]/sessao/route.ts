@@ -5,11 +5,11 @@ import { NotFoundError, PolicyError } from '@/server/learning';
 import { beatExamSession, startExamSession } from '@/server/integrity';
 
 const bodySchema = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('start') }),
+  z.object({ action: z.literal('start'), resumeId: z.string().uuid().optional() }),
   z.object({ action: z.literal('beat'), id: z.string().min(1).max(100) }),
 ]);
 
-/** Sessão única de prova: `start` abre uma nova (derruba a anterior); `beat` mantém viva ou responde 409 se substituída. */
+/** Sessão única: `start` abre ou retoma a sessão da mesma aba; `beat` mantém viva ou responde 409 se substituída. */
 export async function POST(req: Request, ctx: RouteContext<'/tentativas/[id]/sessao'>) {
   const session = await getSession();
   if (!session) return new NextResponse('Não autenticado', { status: 401 });
@@ -17,7 +17,7 @@ export async function POST(req: Request, ctx: RouteContext<'/tentativas/[id]/ses
   if (!parsed.success) return new NextResponse('Pedido inválido', { status: 400 });
   const { id } = await ctx.params;
   try {
-    if (parsed.data.action === 'start') return NextResponse.json({ id: await startExamSession(session, id) });
+    if (parsed.data.action === 'start') return NextResponse.json({ id: await startExamSession(session, id, parsed.data.resumeId) });
     if (await beatExamSession(session, id, parsed.data.id)) return NextResponse.json({ ok: true });
     return new NextResponse('Sessão substituída', { status: 409 });
   } catch (e) {
