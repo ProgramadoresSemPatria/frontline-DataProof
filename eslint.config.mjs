@@ -12,6 +12,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "dataproof-exam/**",
     "public/mediapipe/wasm/**",
     "public/browser-runtime/**",
     "playwright-report/**",

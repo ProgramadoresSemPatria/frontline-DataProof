@@ -1,0 +1,18 @@
+Windows Registry Editor Version 5.00
+
+; Registro rápido do protocolo dataproof:// para o usuário atual (HKCU - não requer Administrador).
+; IMPORTANTE: ajuste o caminho abaixo para o local real do seu SafeExamBrowser.exe compilado (use barras duplas \\).
+
+[HKEY_CURRENT_USER\Software\Classes\dataproof]
+@="URL:DataProof Exam Protocol"
+"URL Protocol"=""
+
+[HKEY_CURRENT_USER\Software\Classes\dataproof\DefaultIcon]
+@="\"C:\\DataProofExam\\SafeExamBrowser.exe\",0"
+
+[HKEY_CURRENT_USER\Software\Classes\dataproof\shell]
+
+[HKEY_CURRENT_USER\Software\Classes\dataproof\shell\open]
+
+[HKEY_CURRENT_USER\Software\Classes\dataproof\shell\open\command]
+@="\"C:\\DataProofExam\\SafeExamBrowser.exe\" \"%1\""
