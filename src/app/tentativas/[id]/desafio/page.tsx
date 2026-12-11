@@ -15,6 +15,7 @@ import { ensureDataEngineerExam } from '@/server/data-engineer-exam';
 import { getAiCorrection } from '@/server/ai-correction';
 import { ensurePrivateProfileExam } from '@/server/profile-exam';
 import { toPublicExam } from '@/domain/question-generator';
+import { EXAM_QUIT_PATH } from '@/domain/exam-browser';
 import { getTrack } from '@/domain/tracks';
 
 export const dynamic = 'force-dynamic';
@@ -36,6 +37,7 @@ export default async function Desafio({ params }: PageProps<'/tentativas/[id]/de
     <section className="card" role="alert"><h2>Tentativa desclassificada</h2>
       <p>A prova ficou oculta ao trocar de aba. A tentativa foi encerrada no servidor e as respostas não podem mais ser alteradas ou enviadas.</p>
       <p className="small muted">Se isso ocorreu por engano, fale com a equipe responsável pela avaliação.</p>
+      <p style={{ marginBottom: 0 }}><a className="btn ghost" href={EXAM_QUIT_PATH}>Encerrar aplicativo de prova</a></p>
     </section>
   </main></>);
   const [last, count, publicExam, aiCorrection] = await Promise.all([
@@ -61,7 +63,10 @@ export default async function Desafio({ params }: PageProps<'/tentativas/[id]/de
         showAnswers={own}
       />
       {own && attempt.state === 'submitted' && attempt.submittedAt && (
-        <p className="small" role="status">Prova enviada em {attempt.submittedAt.toLocaleString('pt-BR')}.</p>
+        <div className="spread" style={{ marginTop: 12, alignItems: 'center' }}>
+          <p className="small" role="status" style={{ margin: 0 }}>Prova enviada em {attempt.submittedAt.toLocaleString('pt-BR')}.</p>
+          <a className="btn ghost" href={EXAM_QUIT_PATH}>Encerrar aplicativo de prova</a>
+        </div>
       )}
     </section>
     {isDataEngineer && own && attempt.state === 'submitted' && <section className="card" aria-label="Correção da prova">
