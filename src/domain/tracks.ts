@@ -43,7 +43,7 @@ export const TRACKS: readonly Track[] = [
     version: 1,
     title: 'Full Stack Engineer',
     summary: 'Aplicação web com autenticação, permissões e persistência.',
-    status: 'in-preparation',
+    status: 'available',
     challenge: 'Sistema de tarefas com autenticação e isolamento entre usuários.',
     blocks: [
       { id: 'fs-http', title: 'HTTP, APIs e validação', objective: 'Projetar rotas com validação de entrada e erros claros.', prerequisites: [] },
@@ -57,7 +57,7 @@ export const TRACKS: readonly Track[] = [
     version: 1,
     title: 'AI Engineer',
     summary: 'Perguntas sobre documentos com respostas fundamentadas.',
-    status: 'in-preparation',
+    status: 'available',
     challenge: 'Respostas com fontes sobre documentos, reconhecendo quando não há resposta.',
     blocks: [
       { id: 'ai-llm', title: 'Modelos de linguagem na prática', objective: 'Usar LLMs com saída estruturada e limites de custo.', prerequisites: [] },
