@@ -31,6 +31,7 @@ export type AttemptDoc = {
   privateExam?: GeneratedExam;
   candidateAnswers?: CandidateAnswers;
   submittedAt?: Date;
+  disqualification?: { reason: 'trocou_aba'; at: Date; durationMs?: number; eventId: ObjectId };
 };
 export type VideoDoc = { _id: ObjectId; trackId: TrackId; blockId: string; title: string; youtubeId: string; status: 'active' | 'unavailable'; addedBy: ObjectId; createdAt: Date };
 /** Marca autodeclarada: registra progresso, nunca pontos. */
