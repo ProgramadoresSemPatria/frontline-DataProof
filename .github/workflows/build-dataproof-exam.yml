@@ -110,6 +110,9 @@ jobs:
       - name: Executar testes unitários (.NET Framework 4.8)
         if: ${{ inputs.run_unit_tests }}
         run: |
+          # Garante a existência de KnownFolders.Downloads no perfil headless do runner para DownloadHandlerTests.
+          New-Item -Path (Join-Path $env:USERPROFILE 'Downloads') -ItemType Directory -Force | Out-Null
+
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           $vsPath = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
           $vstest = Join-Path $vsPath 'Common7\IDE\CommonExtensions\Microsoft\TestWindow\vstest.console.exe'
@@ -117,14 +120,23 @@ jobs:
             throw "vstest.console.exe não encontrado em $vstest"
           }
 
-          & $vstest `
-            SafeExamBrowser.Configuration.UnitTests\bin\x64\Release\SafeExamBrowser.Configuration.UnitTests.dll `
-            SafeExamBrowser.Browser.UnitTests\bin\x64\Release\SafeExamBrowser.Browser.UnitTests.dll `
-            SafeExamBrowser.Client.UnitTests\bin\x64\Release\SafeExamBrowser.Client.UnitTests.dll `
-            SafeExamBrowser.Runtime.UnitTests\bin\x64\Release\SafeExamBrowser.Runtime.UnitTests.dll `
-            /Platform:x64
-          if ($LASTEXITCODE -ne 0) {
-            throw "Testes unitários falharam (código $LASTEXITCODE)."
+          $runSettingsPath = Join-Path $env:RUNNER_TEMP 'dataproof.runsettings'
+          $runSettingsXml = '<?xml version="1.0" encoding="utf-8"?><RunSettings><RunConfiguration><TestSessionTimeout>180000</TestSessionTimeout></RunConfiguration><MSTest><TestTimeout>30000</TestTimeout></MSTest></RunSettings>'
+          [System.IO.File]::WriteAllText($runSettingsPath, $runSettingsXml, (New-Object System.Text.UTF8Encoding($false)))
+
+          $testDlls = @(
+            'SafeExamBrowser.Configuration.UnitTests\bin\x64\Release\SafeExamBrowser.Configuration.UnitTests.dll',
+            'SafeExamBrowser.Browser.UnitTests\bin\x64\Release\SafeExamBrowser.Browser.UnitTests.dll',
+            'SafeExamBrowser.Client.UnitTests\bin\x64\Release\SafeExamBrowser.Client.UnitTests.dll',
+            'SafeExamBrowser.Runtime.UnitTests\bin\x64\Release\SafeExamBrowser.Runtime.UnitTests.dll'
+          )
+
+          foreach ($dll in $testDlls) {
+            Write-Host "Executando suíte: $dll" -ForegroundColor Cyan
+            & $vstest $dll /Platform:x64 /Settings:$runSettingsPath /logger:"console;verbosity=normal"
+            if ($LASTEXITCODE -ne 0) {
+              throw "Testes unitários falharam em $dll (código $LASTEXITCODE)."
+            }
           }
 
       - name: Empacotar build portátil para a máquina da demo
