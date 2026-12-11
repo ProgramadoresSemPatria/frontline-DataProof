@@ -17,4 +17,9 @@ describe('estados da tentativa', () => {
     expect(() => transition('created', 'approved')).toThrow(InvalidTransitionError);
     expect(() => transition('in_progress', 'evaluating')).toThrow(/in_progress → evaluating/);
   });
+  it('desclassificação encerra a tentativa e impede envio ou transições posteriores', () => {
+    expect(transition('in_progress', 'disqualified')).toBe('disqualified');
+    expect(canTransition('disqualified', 'submitted')).toBe(false);
+    expect(canTransition('disqualified', 'failed')).toBe(false);
+  });
 });
