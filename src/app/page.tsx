@@ -104,7 +104,7 @@ export default async function Home() {
                   </h2>
                 </div>
                 <p>
-                  Data Engineer já roda ponta a ponta na demo com lote exclusivo, testes determinísticos e modo prova. Full Stack e AI Engineer seguem o mesmo motor de avaliação.
+                  Os três perfis já estão disponíveis na demo e seguem o mesmo fluxo de tentativa, questões variantes, execução no navegador e envio final.
                 </p>
               </div>
 
