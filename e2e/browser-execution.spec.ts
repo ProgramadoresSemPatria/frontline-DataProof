@@ -18,11 +18,12 @@ async function executeInWorker(page: import('@playwright/test').Page, language: 
   }), { language, runId, code, examples });
 }
 
-test('workers locais executam Python e SQL, mostram resultado e bloqueiam rede', async ({ page }) => {
+test('workers locais executam Python e SQL, mostram resultado e bloqueiam rede', async ({ page, baseURL }) => {
   test.setTimeout(120_000);
+  const origin = new URL('/', baseURL).origin;
   const externalRequests: string[] = [];
   page.on('request', request => {
-    if (!request.url().startsWith('http://127.0.0.1:3100/')) externalRequests.push(request.url());
+    if (new URL(request.url()).origin !== origin) externalRequests.push(request.url());
   });
   await page.goto('/');
 

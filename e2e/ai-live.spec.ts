@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { MongoClient, ObjectId } from 'mongodb';
 import { CONSENT_VERSION } from '../src/domain/integrity';
 
-test.skip(!process.env.OPENAI_API_KEY || !process.env.OPENAI_MODEL, 'Requer chave e modelo de IA para prova real.');
+test.skip(process.env.E2E_OPENAI_LIVE !== '1', 'Requer E2E_OPENAI_LIVE=1 para usar o provedor real.');
 
 test('gera perguntas e avalia defesa com o modelo real usando dados sintéticos', async ({ page }) => {
   await page.goto('/cadastro');
@@ -73,9 +74,10 @@ test('gera perguntas e avalia defesa com o modelo real usando dados sintéticos'
 });
 
 test('transcreve áudio de fala sintética pelo provedor real', async ({ page }) => {
-  const { existsSync, readFileSync } = await import('node:fs');
-  const audioPath = 'e2e/fixtures/.generated/defesa-sintetica.webm';
-  test.skip(!existsSync(audioPath), 'Gere o áudio sintético local com say e ffmpeg.');
+  const audio = execFileSync('ffmpeg', [
+    '-loglevel', 'error', '-i', 'e2e/fixtures/defesa-fala-sintetica.wav',
+    '-c:a', 'libopus', '-f', 'webm', 'pipe:1',
+  ]);
   await page.goto('/cadastro');
   await page.getByLabel('Nome').fill('Prova Áudio');
   await page.getByLabel('E-mail').fill(`audio-${randomBytes(4).toString('hex')}@example.test`);
@@ -99,7 +101,7 @@ test('transcreve áudio de fala sintética pelo provedor real', async ({ page })
     });
     const endpoint = `/tentativas/${attemptId}/defesa/transcricao`;
     const response = await page.request.post(endpoint, { multipart: {
-      questionIndex: '0', audio: { name: 'resposta.webm', mimeType: 'audio/webm', buffer: readFileSync(audioPath) },
+      questionIndex: '0', audio: { name: 'resposta.webm', mimeType: 'audio/webm', buffer: audio },
     } });
     expect(response.status(), await response.text()).toBe(200);
     const body = await response.json();

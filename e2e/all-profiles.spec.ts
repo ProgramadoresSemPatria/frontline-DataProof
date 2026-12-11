@@ -24,11 +24,12 @@ test('A9: os três perfis percorrem o mesmo fluxo de tentativa e envio', async (
     await expect(page).toHaveURL(/\/tentativas\/[a-f0-9]{24}$/);
     await expect(page.getByRole('heading', { name: profile.title })).toBeVisible();
     await page.getByRole('link', { name: 'Abrir desafio' }).click();
+    await expect(page).toHaveURL(/\/tentativas\/[a-f0-9]{24}\/desafio$/);
+    const challengeUrl = page.url();
 
     await page.getByLabel(/Li e aceito/).check();
     await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
     await page.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();
-    const challengeUrl = page.url();
 
     const exam = page.getByRole('region', { name: `Questões da prova ${profile.title}` });
     await expect(exam).toBeVisible();

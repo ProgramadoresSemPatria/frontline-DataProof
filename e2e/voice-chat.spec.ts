@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 import { MongoClient, ObjectId } from 'mongodb';
 
-test.skip(Boolean(process.env.OPENAI_API_KEY), 'Este teste usa o provedor sintético; a prova real está em ai-live.spec.ts.');
+test.skip(process.env.E2E_OPENAI_LIVE === '1', 'Este teste usa o provedor simulado.');
 
 const transcript = 'Removi os pedidos repetidos pela chave do pedido e comparei a receita antes e depois da limpeza.';
 const shot = (page: Page) => page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-defesa-chat-voz.png`, fullPage: true });
@@ -53,6 +53,14 @@ test('fala sintética percorre microfone, transcrição e conversa até a avalia
     expect(linked?.evaluation).toBeUndefined();
     expect(await database.collection('submissions').countDocuments({ attemptId })).toBe(1);
 
+    let firstResponseLost = false;
+    await page.route(`**${base}/defesa/transcricao`, async route => {
+      if (firstResponseLost || route.request().method() !== 'POST') return route.continue();
+      const response = await route.fetch();
+      expect(response.status()).toBe(200);
+      firstResponseLost = true;
+      await route.abort('connectionreset');
+    });
     await page.clock.install();
     for (let index = 1; index <= 3; index++) {
       await page.getByRole('button', { name: `Começar resposta ${index}` }).click();
@@ -60,6 +68,11 @@ test('fala sintética percorre microfone, transcrição e conversa até a avalia
       await page.waitForTimeout(8_000);
       await page.clock.fastForward(76_000);
       await expect(page.locator('.defense-chat-student').filter({ hasText: transcript })).toHaveCount(index, { timeout: 20_000 });
+      if (index === 1) {
+        expect(firstResponseLost).toBe(true);
+        await expect(page.getByRole('button', { name: 'Começar resposta 2' })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Reenviar a mesma gravação' })).toHaveCount(0);
+      }
       if (index === 2) {
         const followup = page.getByText(/Como verificou o efeito disso na receita da loja\?/);
         await expect(followup).toBeVisible();

@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { MongoClient, ObjectId } from 'mongodb';
 import { CONSENT_VERSION } from '../src/domain/integrity';
 
-test.skip(!process.env.OPENAI_API_KEY || !process.env.OPENAI_MODEL, 'Requer chave e modelo reais.');
+test.skip(process.env.E2E_OPENAI_LIVE !== '1', 'Requer E2E_OPENAI_LIVE=1 para usar o provedor real.');
 test.setTimeout(240_000);
 
 test('voz no microfone falso percorre transcrição, acompanhamento e avaliação reais', async ({ page }) => {

@@ -1,7 +1,7 @@
 import 'server-only';
 import { ObjectId } from 'mongodb';
 import { col, db, type AttemptDoc } from './db';
-import { isCurrentAdmin, type Session } from './session';
+import { isCurrentAdmin, requireAdmin, type Session } from './session';
 import { getTrack, type TrackId } from '@/domain/tracks';
 import { ensureAttemptExam, generatePrivateDataEngineerExam, generatePrivateExam } from './data-engineer-exam';
 
@@ -24,6 +24,12 @@ export async function getOwnAttempt(session: Session, attemptId: string): Promis
 
 export async function listOwnAttempts(session: Session) {
   return col.attempts(await db()).find({ userId: session.userId }).sort({ createdAt: -1 }).toArray();
+}
+
+export async function listRecentAttemptsForAdmin() {
+  await requireAdmin();
+  return col.attempts(await db()).find({}, { projection: { trackId: 1, state: 1, createdAt: 1 } })
+    .sort({ createdAt: -1 }).limit(50).toArray();
 }
 
 /** Abre (ou reaproveita) a tentativa ativa do aluno na trilha. */

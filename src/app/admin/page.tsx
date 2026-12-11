@@ -2,15 +2,12 @@ import Link from 'next/link';
 import { Header } from '@/components/Header';
 import { TRACKS } from '@/domain/tracks';
 import { STATE_LABEL } from '@/domain/attempt';
-import { col, db } from '@/server/db';
-import { requireAdmin } from '@/server/session';
+import { listRecentAttemptsForAdmin } from '@/server/learning';
 
 export const dynamic = 'force-dynamic';
 
 export default async function Admin() {
-  await requireAdmin();
-  const d = await db();
-  const attempts = await col.attempts(d).find().sort({ createdAt: -1 }).limit(50).toArray();
+  const attempts = await listRecentAttemptsForAdmin();
   return (
     <>
       <Header />

@@ -7,9 +7,21 @@ const LIMIT_SECONDS = 75;
 const MAX_AUDIO_BYTES = 5 * 1024 * 1024;
 
 type Phase = 'ready' | 'recording' | 'sending' | 'retry' | 'blocked' | 'preparing' | 'followupRetry' | 'done';
+type TranscriptProgress = { questionIndex: number; transcript: string };
 
-/** Uma gravação por pergunta. Em falha de rede, reenvia o mesmo áudio. */
-export function DefenseRecorder({ attemptId, questions, initialProgress }: { attemptId: string; questions: InterviewQuestions['questions']; initialProgress: { completed: number[]; transcripts: { questionIndex: number; transcript: string }[]; followupQuestion?: FollowupQuestion | null } }) {
+async function recoverTranscript(endpoint: string, questionIndex: number) {
+  try {
+    const response = await fetch(endpoint);
+    if (!response.ok) return undefined;
+    const { transcripts } = await response.json() as { transcripts: TranscriptProgress[] };
+    return transcripts.find(answer => answer.questionIndex === questionIndex)?.transcript;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Uma gravação por pergunta. Em falha de rede, recupera a transcrição ou permite reenviar o áudio. */
+export function DefenseRecorder({ attemptId, questions, initialProgress }: { attemptId: string; questions: InterviewQuestions['questions']; initialProgress: { completed: number[]; transcripts: TranscriptProgress[]; followupQuestion?: FollowupQuestion | null } }) {
   const nextIndex = [0, 1, 2].find(i => !initialProgress.completed.includes(i)) ?? 3;
   const [index, setIndex] = useState(nextIndex);
   const [phase, setPhase] = useState<Phase>(nextIndex === 3 ? 'done' : nextIndex === 2 && !initialProgress.followupQuestion ? 'preparing' : 'ready');
@@ -86,23 +98,31 @@ export function DefenseRecorder({ attemptId, questions, initialProgress }: { att
     }
     setPhase('sending');
     setError('');
+    const endpoint = `/tentativas/${attemptId}/defesa/transcricao`;
+    let transcript: string | undefined;
     try {
       const form = new FormData();
       form.append('questionIndex', String(questionIndex));
       form.append('audio', audio, `resposta-${questionIndex + 1}.${audio.type.includes('ogg') ? 'ogg' : 'webm'}`);
-      const response = await fetch(`/tentativas/${attemptId}/defesa/transcricao`, { method: 'POST', body: form });
+      const response = await fetch(endpoint, { method: 'POST', body: form });
       if (!response.ok) throw new Error('Falha no envio');
       const result: unknown = await response.json();
-      const transcript = (result as { transcript?: unknown }).transcript;
-      if (typeof transcript !== 'string') throw new Error('Transcrição inválida');
-      setTranscripts(previous => previous.map((value, i) => i === questionIndex ? transcript : value));
-      clip.current = null;
-      if (questionIndex === 2) setPhase('done');
-      else { setIndex(questionIndex + 1); setRemaining(LIMIT_SECONDS); setPhase(questionIndex === 1 ? 'preparing' : 'ready'); }
+      const text = (result as { transcript?: unknown }).transcript;
+      if (typeof text !== 'string') throw new Error('Transcrição inválida');
+      transcript = text;
     } catch {
+      transcript = await recoverTranscript(endpoint, questionIndex);
+    }
+    if (!transcript) {
       setError('Não foi possível enviar o áudio. Você pode reenviar a mesma gravação.');
       setPhase('retry');
+      return;
     }
+    const savedTranscript = transcript;
+    setTranscripts(previous => previous.map((value, i) => i === questionIndex ? savedTranscript : value));
+    clip.current = null;
+    if (questionIndex === 2) setPhase('done');
+    else { setIndex(questionIndex + 1); setRemaining(LIMIT_SECONDS); setPhase(questionIndex === 1 ? 'preparing' : 'ready'); }
   }
 
   async function start() {

@@ -5,6 +5,14 @@ import { defineConfig, devices } from '@playwright/test';
  * Requer MONGODB_URI, SESSION_SECRET e VARIANT_SECRET no ambiente (a CI gera os segredos).
  */
 const PORT = Number(process.env.E2E_PORT ?? 3100);
+export const E2E_DB_NAME = process.env.E2E_MONGODB_DB?.trim() || 'dataproof_e2e';
+if (!/^dataproof_e2e(?:_[a-z0-9]+)*$/.test(E2E_DB_NAME)) {
+  throw new Error('E2E_MONGODB_DB deve ser dataproof_e2e ou usar o prefixo dataproof_e2e_. O banco de teste é reinicializado.');
+}
+const useLiveProvider = process.env.E2E_OPENAI_LIVE === '1';
+if (useLiveProvider && (!process.env.OPENAI_API_KEY?.trim() || !process.env.OPENAI_MODEL?.trim())) {
+  throw new Error('E2E_OPENAI_LIVE=1 requer OPENAI_API_KEY e OPENAI_MODEL.');
+}
 // Câmera e microfone falsos do Chrome (sem rosto; bipe curto no áudio) e permissões concedidas.
 const fakeMedia = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'];
 const camera = { permissions: ['camera', 'microphone'], launchOptions: { args: fakeMedia } };
@@ -40,12 +48,12 @@ export default defineConfig({
     command: `npm run build && npx next start -p ${PORT} -H 127.0.0.1`,
     url: `http://127.0.0.1:${PORT}`,
     timeout: 240_000,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     env: {
-      MONGODB_DB: process.env.E2E_MONGODB_DB?.trim() || 'dataproof_e2e',
+      MONGODB_DB: E2E_DB_NAME,
       CREDENTIAL_BASE_URL: 'https://example.test',
       A7_AI_ENABLED: '1',
-      ...(!process.env.OPENAI_API_KEY ? {
+      ...(!useLiveProvider ? {
         OPENAI_API_KEY: 'e2e-test-key', OPENAI_MODEL: 'e2e-mock',
         NODE_OPTIONS: '--require ./e2e/mock-defense-openai.cjs --require ./e2e/mock-openai.cjs',
       } : {}),

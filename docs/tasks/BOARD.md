@@ -38,5 +38,9 @@ Branch: `frente-d/certificado-verificavel`.
 | INT1 | Aplicar o visual da landing ao fluxo de entrada, trilhas, tentativa e prova | P0 | Playwright desktop e mobile com prints conferidos | feita na branch de integração |
 | INT2 | Abrir a entrevista Data Engineer após o envio final e usar o contrato A10 | P0 | Playwright desktop e mobile do envio final até o chat e a decisão com áudio sintético | feita na branch de integração |
 | INT3 | Validar entrevista com voz humana em microfone físico e HTTPS | P1 | Sessão assistida com provedor real e avaliação registrada | pendente |
+| INT4 | Recuperar a transcrição após perder a resposta da rede e isolar a suíte com provedor real | P1 | Playwright desktop/mobile e validação da configuração de teste | feita na revisão local |
+| INT5 | Integrar a decisão final à jornada do aluno quando prova e defesa estiverem avaliadas (P16) | P1 | Playwright do fim da entrevista até o resultado, com espera pela correção e recuperação de erro | pendente de definição do fluxo |
+| INT6 | Definir a jornada quando a prova final chega sem código, justificativa ou CSV anterior (P15) | P1 | Playwright com envio só de alternativas e comportamento aprovado | pendente de decisão de produto |
+| INT7 | Evitar chamadas simultâneas ao provedor para a mesma etapa da entrevista e decisão | P1 | Provedor simulado conta uma chamada por etapa, inclusive com requisições paralelas e teste de retomada | pendente |
 | I1 | Para Yago, desqualificar a tentativa imediatamente ao trocar de aba | P0 | Prova em máquina real, com testes para recarga, seletor de arquivo e corrida com o envio final | pendente |
 | A9e | Carregar os bancos de questões privados aprovados e validar os três Paths | P0 | Versões e contagens no Mongo autorizado, com teste em HTTPS | pendente |
