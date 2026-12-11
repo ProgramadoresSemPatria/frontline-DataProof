@@ -91,7 +91,9 @@ namespace SafeExamBrowser.Client.Operations
 			}
 			else if (initialization.RunningApplications.Any())
 			{
-				result = TryTerminate(initialization.RunningApplications);
+				// Política DataProof (E5): bloquear imediatamente o início da prova listando os programas proibidos abertos,
+				// sem oferecer bypass nem encerramento interativo.
+				result = BlockStartupForProhibitedApplications(initialization.RunningApplications);
 			}
 
 			if (result == OperationResult.Success)
@@ -165,45 +167,23 @@ namespace SafeExamBrowser.Client.Operations
 			}
 		}
 
-		private OperationResult TryTerminate(IEnumerable<RunningApplication> applications)
+		private OperationResult BlockStartupForProhibitedApplications(IEnumerable<RunningApplication> applications)
 		{
-			var failed = new List<RunningApplication>();
-			var result = OperationResult.Success;
+			var names = FormatApplicationNames(applications);
 
-			logger.Info($"The following applications need to be terminated: {string.Join(", ", applications.Select(a => a.Name))}.");
+			logger.Warn($"Blocked session startup because prohibited application(s) are running: {string.Join(", ", names)}.");
+			InformAboutProhibitedApplications(names);
 
-			if (TryAskForAutomaticApplicationTermination(applications))
-			{
-				logger.Info($"The user chose to automatically terminate all running applications.");
+			return OperationResult.Aborted;
+		}
 
-				foreach (var application in applications)
-				{
-					var success = monitor.TryTerminate(application);
-
-					if (success)
-					{
-						logger.Info($"Successfully terminated application '{application.Name}'.");
-					}
-					else
-					{
-						result = OperationResult.Failed;
-						failed.Add(application);
-						logger.Error($"Failed to automatically terminate application '{application.Name}'!");
-					}
-				}
-			}
-			else
-			{
-				logger.Info("The user chose not to automatically terminate all running applications. Aborting...");
-				result = OperationResult.Aborted;
-			}
-
-			if (failed.Any())
-			{
-				InformAboutFailedApplicationTermination(failed);
-			}
-
-			return result;
+		private IReadOnlyList<string> FormatApplicationNames(IEnumerable<RunningApplication> applications)
+		{
+			return applications
+				.Select(a => string.IsNullOrWhiteSpace(a?.Name) ? "Unknown application" : a.Name.Trim())
+				.Distinct(StringComparer.OrdinalIgnoreCase)
+				.OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
+				.ToList();
 		}
 
 		private void InformAboutFailedApplicationInitialization(string displayName, string executableName, FactoryResult result)
@@ -232,6 +212,15 @@ namespace SafeExamBrowser.Client.Operations
 			messageBox.Show(message, title, icon: MessageBoxIcon.Error, parent: splashScreen);
 		}
 
+		private void InformAboutProhibitedApplications(IEnumerable<string> applicationNames)
+		{
+			var applicationList = string.Join(Environment.NewLine, applicationNames.Select(name => $"- {name}"));
+			var message = $"{text.Get(TextKey.MessageBox_ProhibitedApplicationsDetected)}{Environment.NewLine}{Environment.NewLine}{applicationList}";
+			var title = text.Get(TextKey.MessageBox_ProhibitedApplicationsDetectedTitle);
+
+			messageBox.Show(message, title, MessageBoxAction.Ok, MessageBoxIcon.Error, parent: splashScreen);
+		}
+
 		private bool TryAskForApplicationPath(string displayName, string executableName, out string customPath)
 		{
 			var message = text.Get(TextKey.FolderDialog_ApplicationLocation).Replace("%%NAME%%", displayName).Replace("%%EXECUTABLE%%", executableName);
@@ -240,18 +229,6 @@ namespace SafeExamBrowser.Client.Operations
 			customPath = result.FullPath;
 
 			return result.Success;
-		}
-
-		private bool TryAskForAutomaticApplicationTermination(IEnumerable<RunningApplication> applications)
-		{
-			var nl = Environment.NewLine;
-			var applicationList = string.Join(Environment.NewLine, applications.Select(a => a.Name));
-			var warning = text.Get(TextKey.MessageBox_ApplicationAutoTerminationDataLossWarning);
-			var message = $"{text.Get(TextKey.MessageBox_ApplicationAutoTerminationQuestion)}{nl}{nl}{warning}{nl}{nl}{applicationList}";
-			var title = text.Get(TextKey.MessageBox_ApplicationAutoTerminationQuestionTitle);
-			var result = messageBox.Show(message, title, MessageBoxAction.YesNo, MessageBoxIcon.Question, parent: splashScreen);
-
-			return result == MessageBoxResult.Yes;
 		}
 	}
 }

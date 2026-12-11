@@ -86,17 +86,17 @@ export function isValidDataProofRequest(
 
 Os vetores abaixo utilizam a **chave pública de desenvolvimento local** (correspondente a `config/dataproof-plano-b-local.seb`, **sem segredos** — não usar em produção/demo pública):
 
-- `ConfigurationKey` (dev local): `7089a074c0f471188da90a04ad1da53ccc446a3b280cb73b1931fb272cf70c9c`
+- `ConfigurationKey` (dev local): `27dfe4a1ae5787845878e0c53e76d46ab61dc07661c22b96cc2a2b157f7f04a3`
 
 | Cenário | URL da requisição (`request.Url`) | `X-SafeExamBrowser-ConfigKeyHash` esperado |
 |---|---|---|
-| Raiz com trailing slash | `http://localhost:3000/` | `48bc3c54e557f1c6d87da2b4d2eb630a30bdf42795c18eb8ed57909b4537269c` |
-| Rota da prova (main frame / Server Action) | `http://localhost:3000/tentativas/demo-01/desafio` | `05333ba20bd5dcd0a42196fb2b5956ac41c03c49f91a06b2c80747e95f90d53f` |
-| Rota da prova com fragmento `#` (mesmo hash acima) | `http://localhost:3000/tentativas/demo-01/desafio#secao-2` | `05333ba20bd5dcd0a42196fb2b5956ac41c03c49f91a06b2c80747e95f90d53f` |
-| Rota da prova com trailing slash (hash distinto) | `http://localhost:3000/tentativas/demo-01/desafio/` | `c091631365726ca39aa970b16c9d67a684db614c371cb27a42dd565a12966023` |
-| Rota com query string | `http://localhost:3000/tentativas/demo-01/desafio?etapa=2&modo=prova` | `42bd22208d2e40bd211fef14ace589e6508607616e6c0d68ec1aca72c95162b7` |
-| Domínio HTTPS (sem porta `:443`) | `https://demo.dataproof.app/tentativas/demo-01/desafio` | `be2a88eea85fcef2e23089ed82b0aaf78ec2b2ec34825e478f4d3f3bd0847c10` |
-| Sub-rota de lote em HTTPS | `https://demo.dataproof.app/tentativas/demo-01/desafio/lote` | `8db65b3c6916bf20cc8fed335f5f542dd156604fc2012299b3dd579da61bea69` |
+| Raiz com trailing slash | `http://localhost:3000/` | `ef0fb5beeb314c73188e7a2aaf51eafe322c7aa4837df2c7cacbe0ec5b4eb2b1` |
+| Rota da prova (main frame / Server Action) | `http://localhost:3000/tentativas/demo-01/desafio` | `69cc8c9354ea338b50298becf01e5429a60682d194b2cc172b6da3076df5332b` |
+| Rota da prova com fragmento `#` (mesmo hash acima) | `http://localhost:3000/tentativas/demo-01/desafio#secao-2` | `69cc8c9354ea338b50298becf01e5429a60682d194b2cc172b6da3076df5332b` |
+| Rota da prova com trailing slash (hash distinto) | `http://localhost:3000/tentativas/demo-01/desafio/` | `e6b9cf5964b6b4a6b39f574f0b943b23fddaff0db57da34783b98ddb026586bc` |
+| Rota com query string | `http://localhost:3000/tentativas/demo-01/desafio?etapa=2&modo=prova` | `dd624f82400728e542c18a40a2faedb0348b6c21325e78afecee970db9f1e440` |
+| Domínio HTTPS (sem porta `:443`) | `https://demo.dataproof.app/tentativas/demo-01/desafio` | `059f0a9eff43702618a1e1b92526b3bc8d5a74ec696635821f7fc607d4630828` |
+| Sub-rota de lote em HTTPS | `https://demo.dataproof.app/tentativas/demo-01/desafio/lote` | `c928b85a2918fa4691e4417d3c96608f429d8999112260f628eba9bc6d0faecf` |
 
 ---
 
@@ -106,7 +106,7 @@ No DataProof Exam, `DataValues.LoadDefaultSettings()` carrega `settings.Browser.
 
 1. **Runtime (ambiente)**: `DATAPROOF_CONFIG_KEY` (exige exatamente 64 caracteres hexadecimais; normalizado para minúsculo).
 2. **Build-time (MSBuild)**: `/p:DataProofConfigKey="<64-hex>"` (gravado como `AssemblyMetadata("DataProof.ConfigKey", ...)` em `SafeExamBrowser.Configuration.Contracts.csproj`).
-3. **Fallback de desenvolvimento local**: `DataProofProtocol.DEFAULT_DEV_CONFIGURATION_KEY` (`7089a074...0c9c`), idêntica à Config Key de `config/dataproof-plano-b-local.seb`.
+3. **Fallback de desenvolvimento local**: `DataProofProtocol.DEFAULT_DEV_CONFIGURATION_KEY` (`27dfe4a1...04a3`), idêntica à Config Key de `config/dataproof-plano-b-local.seb`.
 
 ### Política de segurança e rotação para demo/produção
 
@@ -147,7 +147,7 @@ O arquivo `.seb` gerado por `scripts/Generate-DataProofSeb.ps1` usa exatamente o
 | **Chrome / Edge / Firefox / `curl`** | Nenhuma | Ausente ou inválido | **Recusado (`403` / tela de bloqueio)** |
 
 Em desenvolvimento local, a paridade entre o fork e o Plano B é garantida automaticamente:
-- `DataProofProtocol.DEFAULT_DEV_CONFIGURATION_KEY` == `ConfigurationKey(config/dataproof-plano-b-local.seb)` == `7089a074c0f471188da90a04ad1da53ccc446a3b280cb73b1931fb272cf70c9c`.
+- `DataProofProtocol.DEFAULT_DEV_CONFIGURATION_KEY` == `ConfigurationKey(config/dataproof-plano-b-local.seb)` == `27dfe4a1ae5787845878e0c53e76d46ab61dc07661c22b96cc2a2b157f7f04a3`.
 
 ---
 
@@ -177,6 +177,6 @@ node .\scripts\verify-exam-key-e2e.mjs
      SafeExamBrowser.Runtime.UnitTests\bin\x64\Debug\SafeExamBrowser.Runtime.UnitTests.dll `
      SafeExamBrowser.Browser.UnitTests\bin\x64\Debug\SafeExamBrowser.Browser.UnitTests.dll
    ```
-2. Subir o `frontline-DataProof` com `SEB_CONFIG_KEYS=7089a074c0f471188da90a04ad1da53ccc446a3b280cb73b1931fb272cf70c9c` no `.env.local` (ou chave rotacionada gerada por `Generate-DataProofSeb.ps1`).
+2. Subir o `frontline-DataProof` com `SEB_CONFIG_KEYS=27dfe4a1ae5787845878e0c53e76d46ab61dc07661c22b96cc2a2b157f7f04a3` no `.env.local` (ou chave rotacionada gerada por `Generate-DataProofSeb.ps1`).
 3. Acessar `http://localhost:3000/tentativas/<id>/desafio` no Chrome/Edge comum → confirmar redirecionamento/bloqueio `403` e capturar print.
 4. Abrir `dataproof://prova/<id>/desafio` no DataProof Exam (ou abrir `config/dataproof-plano-b-local.seb` no SEB oficial) → confirmar acesso liberado (`200 OK`) e capturar print.

@@ -63,10 +63,10 @@ namespace SafeExamBrowser.Configuration.UnitTests.Cryptography
 			var key = DataProofProtocol.DEFAULT_DEV_CONFIGURATION_KEY;
 
 			Assert.AreEqual(
-				"48bc3c54e557f1c6d87da2b4d2eb630a30bdf42795c18eb8ed57909b4537269c",
+				"ef0fb5beeb314c73188e7a2aaf51eafe322c7aa4837df2c7cacbe0ec5b4eb2b1",
 				sut.CalculateConfigurationKeyHash(key, "http://localhost:3000/"));
 
-			var expectedChallengeHash = "05333ba20bd5dcd0a42196fb2b5956ac41c03c49f91a06b2c80747e95f90d53f";
+			var expectedChallengeHash = "69cc8c9354ea338b50298becf01e5429a60682d194b2cc172b6da3076df5332b";
 			Assert.AreEqual(
 				expectedChallengeHash,
 				sut.CalculateConfigurationKeyHash(key, "http://localhost:3000/tentativas/demo-01/desafio"));
@@ -75,11 +75,11 @@ namespace SafeExamBrowser.Configuration.UnitTests.Cryptography
 				sut.CalculateConfigurationKeyHash(key, "http://localhost:3000/tentativas/demo-01/desafio#secao-2"));
 
 			Assert.AreEqual(
-				"c091631365726ca39aa970b16c9d67a684db614c371cb27a42dd565a12966023",
+				"e6b9cf5964b6b4a6b39f574f0b943b23fddaff0db57da34783b98ddb026586bc",
 				sut.CalculateConfigurationKeyHash(key, "http://localhost:3000/tentativas/demo-01/desafio/"));
 
 			Assert.AreEqual(
-				"42bd22208d2e40bd211fef14ace589e6508607616e6c0d68ec1aca72c95162b7",
+				"dd624f82400728e542c18a40a2faedb0348b6c21325e78afecee970db9f1e440",
 				sut.CalculateConfigurationKeyHash(key, "http://localhost:3000/tentativas/demo-01/desafio?etapa=2&modo=prova"));
 		}
 	}

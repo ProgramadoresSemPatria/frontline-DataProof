@@ -300,6 +300,12 @@
     <Entry key="MessageBox_ApplicationTerminationFailureTitle">
         Échec de la clôture automatique
     </Entry>
+    <Entry key="MessageBox_ProhibitedApplicationsDetected">
+        DataProof Exam cannot start while the prohibited application(s) listed below are running. Please close them manually and try starting the exam again:
+    </Entry>
+    <Entry key="MessageBox_ProhibitedApplicationsDetectedTitle">
+        Prohibited Application Detected
+    </Entry>
     <Entry key="MessageBox_BrowserHomeQuestion">
         Etes-vous sûr? (Cette fonction ne vous déconnecte pas si vous êtes connecté sur un site web)
     </Entry>

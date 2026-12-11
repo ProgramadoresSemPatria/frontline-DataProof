@@ -315,6 +315,12 @@
     <Entry key="MessageBox_ApplicationTerminationFailureTitle">
         Automatische beëindiging mislukt
     </Entry>
+    <Entry key="MessageBox_ProhibitedApplicationsDetected">
+        DataProof Exam cannot start while the prohibited application(s) listed below are running. Please close them manually and try starting the exam again:
+    </Entry>
+    <Entry key="MessageBox_ProhibitedApplicationsDetectedTitle">
+        Prohibited Application Detected
+    </Entry>
     <Entry key="MessageBox_BrowserHomeQuestion">
         Weet u het zeker? (Deze functie log u niet uit als u bent ingelogd op een website)
     </Entry>

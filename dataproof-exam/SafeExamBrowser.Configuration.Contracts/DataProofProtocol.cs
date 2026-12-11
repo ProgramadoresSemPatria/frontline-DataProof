@@ -68,7 +68,7 @@ namespace SafeExamBrowser.Configuration.Contracts
 		/// Em demo/produção deve ser rotacionada fora do repositório via <c>DataProofConfigKey</c> (build)
 		/// ou <c>DATAPROOF_CONFIG_KEY</c> (ambiente).
 		/// </summary>
-		public const string DEFAULT_DEV_CONFIGURATION_KEY = "7089a074c0f471188da90a04ad1da53ccc446a3b280cb73b1931fb272cf70c9c";
+		public const string DEFAULT_DEV_CONFIGURATION_KEY = "27dfe4a1ae5787845878e0c53e76d46ab61dc07661c22b96cc2a2b157f7f04a3";
 
 		private static readonly string[] DEFAULT_ALLOWED_ORIGINS =
 		{

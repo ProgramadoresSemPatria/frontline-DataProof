@@ -395,6 +395,98 @@ foreach ($origin in $originList) {
     $filterRules.Add($rule)
 }
 
+# Blacklist DataProof (E5) alinhada a SafeExamBrowser.Configuration/ConfigurationData/DataProofBlacklist.cs
+# Garante cobertura das 3 categorias (acesso remoto, câmeras virtuais/gravação e apps de IA com sobreposição) também no Plano B.
+$prohibitedExecutableNames = @(
+    # Acesso remoto
+    "AnyDesk.exe",
+    "mstsc.exe",
+    "parsec.exe",
+    "parsecd.exe",
+    "pservice.exe",
+    "quickassist.exe",
+    "remote_assistance_host.exe",
+    "remoting_host.exe",
+    "remoting_native_messaging_host.exe",
+    "rustdesk.exe",
+    "supremo.exe",
+    "supremohelper.exe",
+    "supremoservice.exe",
+    "TeamViewer.exe",
+    "TeamViewer_Desktop.exe",
+    "TeamViewer_Service.exe",
+    "tv_w32.exe",
+    "tv_x64.exe",
+    "tvnserver.exe",
+    "tvnviewer.exe",
+    "UltraViewer.exe",
+    "UltraViewer_Desktop.exe",
+    "UltraViewer_Service.exe",
+    "vncserver.exe",
+    "vncserverui.exe",
+    "vncviewer.exe",
+    "winvnc.exe",
+    # Câmeras virtuais / gravação
+    "Bandicam.exe",
+    "bdcam.exe",
+    "CamoStudio.exe",
+    "DroidCamApp.exe",
+    "EpocCamService.exe",
+    "IriunWebcam.exe",
+    "iVCam.exe",
+    "ManyCam.exe",
+    "NVIDIA Broadcast.exe",
+    "obs32.exe",
+    "obs64.exe",
+    "ShareX.exe",
+    "SnapCamera.exe",
+    "SplitCam.exe",
+    "Streamlabs Desktop.exe",
+    "Streamlabs OBS.exe",
+    "XSplit.Broadcaster.exe",
+    "XSplit.VCam.exe",
+    # Apps de IA com sobreposição / assistentes desktop
+    "ChatGPT.exe",
+    "Claude.exe",
+    "Cluely.exe",
+    "Copilot.exe",
+    "Cursor.exe",
+    "DeepSeek.exe",
+    "FinalRoundAI.exe",
+    "Gemini.exe",
+    "Grok.exe",
+    "Interview Coder.exe",
+    "InterviewCoder.exe",
+    "InterviewCopilot.exe",
+    "Jan.exe",
+    "LM Studio.exe",
+    "LockedInAI.exe",
+    "ollama app.exe",
+    "ollama.exe",
+    "ParakeetAI.exe",
+    "Perplexity.exe",
+    "Pieces.exe",
+    "PiecesOS.exe",
+    "Poe.exe",
+    "Raycast.exe",
+    "Screenpipe.exe",
+    "Ultracode.exe",
+    "WhisprFlow.exe",
+    "Windsurf.exe",
+    "Wispr Flow.exe"
+)
+
+$prohibitedProcesses = New-Object System.Collections.Generic.List[object]
+foreach ($executable in $prohibitedExecutableNames) {
+    $proc = New-Object "System.Collections.Generic.Dictionary[string, object]"
+    $proc["active"] = $true
+    $proc["executable"] = $executable
+    $proc["originalName"] = $executable
+    $proc["os"] = 1
+    $proc["strongKill"] = $false
+    $prohibitedProcesses.Add($proc)
+}
+
 $rawSettings = New-Object "System.Collections.Generic.Dictionary[string, object]"
 $rawSettings["allowAudioCapture"] = $true
 $rawSettings["allowBrowsingBackForward"] = $false
@@ -431,6 +523,7 @@ $rawSettings["enableStartMenu"] = $false
 $rawSettings["examSessionClearCookiesOnEnd"] = $true
 $rawSettings["examSessionClearCookiesOnStart"] = $true
 $rawSettings["examSessionReconfigureAllow"] = $false
+$rawSettings["prohibitedProcesses"] = $prohibitedProcesses
 $rawSettings["quitURL"] = $quitUrl
 $rawSettings["quitURLConfirm"] = $true
 $rawSettings["removeBrowserProfile"] = $true
