@@ -1,0 +1,154 @@
+name: Build DataProof Exam (Release x64)
+
+on:
+  workflow_dispatch:
+    inputs:
+      exam_url:
+        description: 'URL inicial da prova (ex.: https://demo.dataproof.app/ ou http://localhost:3000/)'
+        required: false
+        default: 'http://localhost:3000/'
+        type: string
+      allowed_origins:
+        description: 'Origens adicionais permitidas separadas por vírgula (opcional)'
+        required: false
+        default: ''
+        type: string
+      run_unit_tests:
+        description: 'Executar testes unitários (.NET Framework 4.8) antes de empacotar'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-package:
+    name: Build Release x64 + Testes + Pacote Portátil
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: dataproof-exam
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configurar Node.js (auditorias E4/E5/E6)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Auditoria automatizada E4, E5 e conformidade MPL 2.0 (E6)
+        run: node .\scripts\verify-e6-compliance.mjs
+
+      - name: Configurar MSBuild (Visual Studio 2022)
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Configurar NuGet CLI
+        uses: nuget/setup-nuget@v2
+
+      - name: Restaurar pacotes NuGet
+        run: nuget restore SafeExamBrowser.sln
+
+      - name: Compilar DataProof Exam (Release | x64)
+        env:
+          DATAPROOF_EXAM_URL_INPUT: ${{ inputs.exam_url }}
+          DATAPROOF_ALLOWED_ORIGINS_INPUT: ${{ inputs.allowed_origins }}
+          DATAPROOF_CONFIG_KEY_SECRET: ${{ secrets.DATAPROOF_CONFIG_KEY }}
+          DATAPROOF_QUIT_PASSWORD_HASH_SECRET: ${{ secrets.DATAPROOF_QUIT_PASSWORD_HASH }}
+        run: |
+          $commonProps = @(
+            '/p:Configuration=Release',
+            '/p:Platform=x64',
+            '/p:LangVersion=latest',
+            '/verbosity:minimal'
+          )
+
+          if (-not [string]::IsNullOrWhiteSpace($env:DATAPROOF_EXAM_URL_INPUT)) {
+            $commonProps += "/p:DataProofExamUrl=$($env:DATAPROOF_EXAM_URL_INPUT)"
+          }
+          if (-not [string]::IsNullOrWhiteSpace($env:DATAPROOF_ALLOWED_ORIGINS_INPUT)) {
+            $commonProps += "/p:DataProofAllowedOrigins=$($env:DATAPROOF_ALLOWED_ORIGINS_INPUT)"
+          }
+          if (-not [string]::IsNullOrWhiteSpace($env:DATAPROOF_CONFIG_KEY_SECRET)) {
+            $commonProps += "/p:DataProofConfigKey=$($env:DATAPROOF_CONFIG_KEY_SECRET)"
+          }
+          if (-not [string]::IsNullOrWhiteSpace($env:DATAPROOF_QUIT_PASSWORD_HASH_SECRET)) {
+            $commonProps += "/p:DataProofQuitPasswordHash=$($env:DATAPROOF_QUIT_PASSWORD_HASH_SECRET)"
+          }
+
+          $projects = @(
+            'SafeExamBrowser.Runtime\SafeExamBrowser.Runtime.csproj',
+            'SafeExamBrowser.Client\SafeExamBrowser.Client.csproj',
+            'SafeExamBrowser.ResetUtility\SafeExamBrowser.ResetUtility.csproj'
+          )
+
+          if ('${{ inputs.run_unit_tests }}' -eq 'true') {
+            $projects += @(
+              'SafeExamBrowser.Configuration.UnitTests\SafeExamBrowser.Configuration.UnitTests.csproj',
+              'SafeExamBrowser.Browser.UnitTests\SafeExamBrowser.Browser.UnitTests.csproj',
+              'SafeExamBrowser.Client.UnitTests\SafeExamBrowser.Client.UnitTests.csproj',
+              'SafeExamBrowser.Runtime.UnitTests\SafeExamBrowser.Runtime.UnitTests.csproj'
+            )
+          }
+
+          foreach ($proj in $projects) {
+            Write-Host "Compilando $proj..." -ForegroundColor Cyan
+            & msbuild $proj @commonProps
+            if ($LASTEXITCODE -ne 0) {
+              throw "Falha na compilação de $proj (código $LASTEXITCODE)."
+            }
+          }
+
+      - name: Executar testes unitários (.NET Framework 4.8)
+        if: ${{ inputs.run_unit_tests }}
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vsPath = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
+          $vstest = Join-Path $vsPath 'Common7\IDE\CommonExtensions\Microsoft\TestWindow\vstest.console.exe'
+          if (-not (Test-Path $vstest)) {
+            throw "vstest.console.exe não encontrado em $vstest"
+          }
+
+          & $vstest `
+            SafeExamBrowser.Configuration.UnitTests\bin\x64\Release\SafeExamBrowser.Configuration.UnitTests.dll `
+            SafeExamBrowser.Browser.UnitTests\bin\x64\Release\SafeExamBrowser.Browser.UnitTests.dll `
+            SafeExamBrowser.Client.UnitTests\bin\x64\Release\SafeExamBrowser.Client.UnitTests.dll `
+            SafeExamBrowser.Runtime.UnitTests\bin\x64\Release\SafeExamBrowser.Runtime.UnitTests.dll `
+            /Platform:x64
+          if ($LASTEXITCODE -ne 0) {
+            throw "Testes unitários falharam (código $LASTEXITCODE)."
+          }
+
+      - name: Empacotar build portátil para a máquina da demo
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP 'DataProofExam-Release-x64'
+          if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
+          New-Item -Path (Join-Path $stage 'DataProofExam') -ItemType Directory -Force | Out-Null
+          New-Item -Path (Join-Path $stage 'ResetUtility') -ItemType Directory -Force | Out-Null
+          New-Item -Path (Join-Path $stage 'scripts') -ItemType Directory -Force | Out-Null
+          New-Item -Path (Join-Path $stage 'config') -ItemType Directory -Force | Out-Null
+
+          Copy-Item 'SafeExamBrowser.Runtime\bin\x64\Release\*' (Join-Path $stage 'DataProofExam') -Recurse -Force
+          Copy-Item 'SafeExamBrowser.ResetUtility\bin\x64\Release\*' (Join-Path $stage 'ResetUtility') -Recurse -Force
+          Copy-Item 'LICENSE.txt' $stage -Force
+          Copy-Item 'docs\validacao-demo-e6.md' $stage -Force
+          Copy-Item 'scripts\Deploy-DataProofDemo.ps1' (Join-Path $stage 'scripts') -Force
+          Copy-Item 'scripts\Register-DataProofProtocol.ps1' (Join-Path $stage 'scripts') -Force
+          Copy-Item 'scripts\Generate-DataProofSeb.ps1' (Join-Path $stage 'scripts') -Force
+          Copy-Item 'config\dataproof-plano-b-local.seb' (Join-Path $stage 'config') -Force
+
+          $zipPath = Join-Path $env:RUNNER_TEMP 'DataProofExam-Release-x64.zip'
+          Compress-Archive -Path "$stage\*" -DestinationPath $zipPath -Force
+          Write-Host "Pacote gerado em: $zipPath" -ForegroundColor Green
+
+      - name: Publicar artefato DataProofExam-Release-x64
+        uses: actions/upload-artifact@v4
+        with:
+          name: DataProofExam-Release-x64
+          path: ${{ runner.temp }}\DataProofExam-Release-x64.zip
+          retention-days: 14

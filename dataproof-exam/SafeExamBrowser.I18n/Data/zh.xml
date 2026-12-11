@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <Text>
     <Entry key="AboutWindow_LicenseInfo">
-        此应用程序受Mozilla Public License, 版本 2.0 的条款约束。防作弊考试专用浏览器使用以下框架和第三方知识库：
+        此应用程序受Mozilla Public License, 版本 2.0 的条款约束。DataProof Exam (based on Safe Exam Browser, ETH Zürich) 使用以下框架和第三方知识库：
     </Entry>
     <Entry key="AboutWindow_Title">
         版本 &amp; 许可证信息
