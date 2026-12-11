@@ -7,15 +7,16 @@ import { col, db } from './db';
 import { ensureDataEngineerExam } from './data-engineer-exam';
 import { getOwnAttempt, NotFoundError, PolicyError } from './learning';
 import type { Session } from './session';
+import { ensurePrivateProfileExam } from './profile-exam';
 
 async function getEditableAttempt(session: Session, attemptId: string) {
   let attempt = await getOwnAttempt(session, attemptId);
   if (!attempt.userId.equals(session.userId)) throw new PolicyError('Só o candidato pode editar as próprias respostas.');
-  if (attempt.trackId !== 'data-engineer') throw new PolicyError('Esta prova não pertence à trilha Data Engineer.');
   if (attempt.state !== 'in_progress') throw new PolicyError('Esta prova já foi enviada ou foi encerrada.');
 
   if (!attempt.privateExam) {
-    await ensureDataEngineerExam(attempt);
+    if (attempt.trackId === 'data-engineer') await ensureDataEngineerExam(attempt);
+    else await ensurePrivateProfileExam(attempt);
     attempt = await getOwnAttempt(session, attemptId);
   }
   if (!attempt.privateExam) throw new Error('A prova privada da tentativa não foi persistida.');
