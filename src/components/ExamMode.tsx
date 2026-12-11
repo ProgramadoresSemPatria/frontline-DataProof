@@ -180,13 +180,27 @@ export function ExamMode({ attemptId, children }: { attemptId: string; children:
         hiddenAt = 0;
       }
     };
-    // Se a página está oculta, o blur já conta como troca de aba.
-    const onBlur = () => { if (!picking.current && !document.hidden) blurAt = Date.now(); };
+    // A perda de foco também cobre navegadores sem visibilitychange ao trocar de aba.
+    const onBlur = () => {
+      if (picking.current) return;
+      blurAt = Date.now();
+      // Alguns navegadores emitem blur sem visibilitychange ao trocar de aba.
+      if (!hiddenAt) {
+        hiddenAt = blurAt;
+        tabSwitchTimer = window.setTimeout(disqualify, 250);
+      }
+    };
     const onFocus = () => {
       if (picking.current) {
         picking.current = false;
         // O seletor pode ter tirado da tela cheia sem evento contado: pausa sem penalizar.
         if (!document.fullscreenElement) setPhase(p => (p === 'running' ? 'paused' : p));
+        return;
+      }
+      if (hiddenAt) {
+        window.clearTimeout(tabSwitchTimer);
+        disqualify();
+        hiddenAt = 0;
         return;
       }
       if (blurAt) { record({ type: 'perdeu_foco', durationMs: Date.now() - blurAt }); blurAt = 0; }
