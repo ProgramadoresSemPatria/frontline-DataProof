@@ -203,17 +203,17 @@ export const TRACK_BADGE_META: Record<
     short: 'Full Stack',
     roleA: 'Full Stack',
     roleB: 'Engineer',
-    variantCode: 'FS-V1 · EM PREPARAÇÃO',
+    variantCode: 'FS-V1 · DISPONÍVEL NA DEMO',
     blocksLabel: `${TRACKS[1].blocks.length} blocos`,
-    statusLabel: 'Em preparação',
+    statusLabel: 'Disponível',
   },
   'ai-engineer': {
     short: 'AI Engineer',
     roleA: 'AI',
     roleB: 'Engineer',
-    variantCode: 'AI-V1 · EM PREPARAÇÃO',
+    variantCode: 'AI-V1 · DISPONÍVEL NA DEMO',
     blocksLabel: `${TRACKS[2].blocks.length} blocos`,
-    statusLabel: 'Em preparação',
+    statusLabel: 'Disponível',
   },
 };
 

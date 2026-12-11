@@ -60,7 +60,7 @@ test('jornada Data Engineer: cadastro, vídeos, desafio e isolamento', async ({ 
 
   // Aluno escolhe a trilha.
   await signUp(page, 'Aluna');
-  await expect(page.locator('[data-track="full-stack"]').getByRole('button', { name: 'Em breve' })).toBeDisabled();
+  await expect(page.locator('[data-track="full-stack"]').getByRole('button', { name: 'Iniciar tentativa' })).toBeEnabled();
   await shot(page, '04-trilhas');
   await page.locator('[data-track="data-engineer"]').getByRole('button', { name: 'Iniciar tentativa' }).click();
   await expect(page).toHaveURL(/\/tentativas\/[a-f0-9]{24}$/);

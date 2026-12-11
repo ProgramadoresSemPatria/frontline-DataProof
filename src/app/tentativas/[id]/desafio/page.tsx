@@ -13,6 +13,9 @@ import { uploadOutputs } from '@/app/submission-actions';
 import { acceptConsent } from '@/app/consent-actions';
 import { ensureDataEngineerExam } from '@/server/data-engineer-exam';
 import { getAiCorrection } from '@/server/ai-correction';
+import { ensurePrivateProfileExam } from '@/server/profile-exam';
+import { toPublicExam } from '@/domain/question-generator';
+import { getTrack } from '@/domain/tracks';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,18 +28,21 @@ export default async function Desafio({ params }: PageProps<'/tentativas/[id]/de
   const { id } = await params;
   const session = await requireUser();
   const attempt = await getOwnAttempt(session, id).catch(e => { if (e instanceof NotFoundError) notFound(); throw e; });
-  if (attempt.trackId !== 'data-engineer') notFound();
+  const track = getTrack(attempt.trackId)!;
+  const isDataEngineer = attempt.trackId === 'data-engineer';
   const [last, count, publicExam, aiCorrection] = await Promise.all([
-    latestSubmission(attempt._id),
-    submissionCount(attempt._id),
-    ensureDataEngineerExam(attempt),
-    getAiCorrection(attempt._id),
+    isDataEngineer ? latestSubmission(attempt._id) : Promise.resolve(null),
+    isDataEngineer ? submissionCount(attempt._id) : Promise.resolve(0),
+    isDataEngineer
+      ? ensureDataEngineerExam(attempt)
+      : ensurePrivateProfileExam(attempt).then(toPublicExam),
+    isDataEngineer ? getAiCorrection(attempt._id) : Promise.resolve(null),
   ]);
   const own = attempt.userId.equals(session.userId);
   // Modo prova só para o próprio aluno com a tentativa aberta; o admin vê o conteúdo direto.
   const exam = own && isOpen(attempt);
   const content = (<>
-    <section className="card" aria-label="Questões da prova Data Engineer">
+    <section className="card" aria-label={`Questões da prova ${track.title}`}>
       <div className="spread"><h2>Questões da prova</h2><span className="muted small">Banco {publicExam.questionBankVersion}</span></div>
       <p className="small muted">Sua variante é fixa nesta tentativa. As respostas corretas e os critérios de avaliação ficam protegidos no servidor.</p>
       <ExamAnswers
@@ -50,7 +56,7 @@ export default async function Desafio({ params }: PageProps<'/tentativas/[id]/de
         <p className="small" role="status">Prova enviada em {attempt.submittedAt.toLocaleString('pt-BR')}.</p>
       )}
     </section>
-    {own && attempt.state === 'submitted' && <section className="card" aria-label="Correção da prova">
+    {isDataEngineer && own && attempt.state === 'submitted' && <section className="card" aria-label="Correção da prova">
       <h3>Correção da prova</h3>
       {aiCorrection?.status === 'completed' && aiCorrection.grade ? <>
         <p>Análise: <b>{aiCorrection.grade.analysisPoints} de 20</b> · Prática: <b>{aiCorrection.grade.practicePoints} de 30</b> · Qualidade: <b>{aiCorrection.grade.qualityPoints} de 15</b>.</p>
@@ -59,13 +65,13 @@ export default async function Desafio({ params }: PageProps<'/tentativas/[id]/de
         ? <p className="small" role="status">A correção por IA não foi concluída. Suas respostas foram preservadas para revisão, sem reprovação automática.</p>
         : <p className="small" role="status">A correção por IA está pendente. Suas respostas foram preservadas.</p>}
     </section>}
-    <section className="card"><h3>1. Baixe o lote da sua tentativa</h3><p className="small muted">Cada tentativa recebe dados diferentes, com dificuldade equivalente.</p><a className="btn" href={`/tentativas/${id}/desafio/lote`} download>Baixar vendas.csv</a></section>
-    {own && attempt.state === 'in_progress' && <section className="card"><h3>2. Envie as saídas</h3><p className="small muted">Envios: {count} de {MAX_SUBMISSIONS}. Cada arquivo até 2 MB.</p>
+    {isDataEngineer && <section className="card"><h3>1. Baixe o lote da sua tentativa</h3><p className="small muted">Cada tentativa recebe dados diferentes, com dificuldade equivalente.</p><a className="btn" href={`/tentativas/${id}/desafio/lote`} download>Baixar vendas.csv</a></section>}
+    {isDataEngineer && own && attempt.state === 'in_progress' && <section className="card"><h3>2. Envie as saídas</h3><p className="small muted">Envios: {count} de {MAX_SUBMISSIONS}. Cada arquivo até 2 MB.</p>
       <ActionForm action={uploadOutputs} submit="Avaliar saídas">
         <input type="hidden" name="attemptId" value={id} />
         {FILES.map(([name, label]) => <label key={name}>{label}<input type="file" name={name} accept=".csv,text/csv" required /></label>)}
       </ActionForm></section>}
-    {last && (<section className="card" aria-label="Avaliação das saídas">
+    {isDataEngineer && last && (<section className="card" aria-label="Avaliação das saídas">
       <div className="spread"><h3>Última avaliação preliminar das saídas</h3><span className="muted small">{last.createdAt.toLocaleString('pt-BR')} · avaliador {last.evaluatorVersion}</span></div>
       <p><b>Funcionamento: {Math.round(last.evaluation.functionality * 100)}%</b></p>
       <table><thead><tr><th>Critério</th><th>Resultado</th><th>Evidência</th></tr></thead><tbody>
@@ -76,9 +82,9 @@ export default async function Desafio({ params }: PageProps<'/tentativas/[id]/de
   </>);
   return (<><Header /><main>
     <p className="small"><Link href={`/tentativas/${id}`}>← Voltar à trilha</Link></p>
-    <h1>Desafio: pipeline de vendas</h1>
-    <p className="muted">Limpe o lote, remova duplicatas, calcule a receita diária por loja e prove que reexecutar o mesmo lote não duplica registros. O enunciado completo está em <a href="https://github.com/ProgramadoresSemPatria/frontline-DataProof/blob/main/challenges/data-engineer/README.md" target="_blank" rel="noreferrer">challenges/data-engineer</a>.</p>
-    <p className="notice small">As respostas das questões são salvas automaticamente e o envio final encerra a tentativa. As saídas CSV continuam disponíveis para avaliação preliminar. O editor executa Python/pandas e SQL/SQLite em um worker local no navegador; os testes visíveis são informativos e não alteram a nota. A correção por IA é aplicada após o envio quando habilitada; a defesa ainda será implementada. Uso de IA permitido com declaração (regra proposta).</p>
+    <h1>Desafio: {track.title}</h1>
+    <p className="muted">{track.challenge}{isDataEngineer && <> O enunciado completo está em <a href="https://github.com/ProgramadoresSemPatria/frontline-DataProof/blob/main/challenges/data-engineer/README.md" target="_blank" rel="noreferrer">challenges/data-engineer</a>.</>}</p>
+    <p className="notice small">As respostas são salvas automaticamente e o envio final encerra a tentativa. Os testes visíveis executam no navegador e não alteram a nota.{isDataEngineer && ' As saídas CSV continuam disponíveis para avaliação preliminar. A correção por IA é aplicada após o envio quando habilitada; a defesa ainda será implementada. Uso de IA permitido com declaração (regra proposta).'}</p>
     {!exam ? content : !hasConsent(attempt.consent) ? <ConsentCard attemptId={id} /> : <ExamMode attemptId={id}>{content}</ExamMode>}
   </main></>);
 }

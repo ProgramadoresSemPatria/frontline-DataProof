@@ -10,9 +10,9 @@ Itens marcados **(proposta)** dependem do fechamento de P01 e não são decisão
 
 | Trilha | Desafio-base | Status |
 |---|---|---|
-| Data Engineer | Pipeline de vendas com dados inválidos e duplicados, reexecutável sem duplicar registros | `available` (primeira integração) |
-| Full Stack Engineer | Sistema de tarefas com autenticação e isolamento entre usuários | `in-preparation` |
-| AI Engineer | Perguntas sobre documentos com respostas fundamentadas, fontes e reconhecimento de ausência de resposta | `in-preparation` |
+| Data Engineer | Pipeline de vendas com dados inválidos e duplicados, reexecutável sem duplicar registros | `available` |
+| Full Stack Engineer | Sistema de tarefas com autenticação e isolamento entre usuários | `available` |
+| AI Engineer | Perguntas sobre documentos com respostas fundamentadas, fontes e reconhecimento de ausência de resposta | `available` |
 
 O MVP só é considerado concluído com as três trilhas.
 

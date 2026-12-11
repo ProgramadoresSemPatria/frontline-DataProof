@@ -3,7 +3,8 @@ import { ObjectId } from 'mongodb';
 import { col, db, type AttemptDoc } from './db';
 import type { Session } from './session';
 import { getTrack, type TrackId } from '@/domain/tracks';
-import { generatePrivateDataEngineerExam } from './data-engineer-exam';
+import { ensureDataEngineerExam, generatePrivateDataEngineerExam } from './data-engineer-exam';
+import { generatePrivateProfileExam, ensurePrivateProfileExam } from './profile-exam';
 
 export class NotFoundError extends Error {}
 export class PolicyError extends Error {}
@@ -32,14 +33,14 @@ export async function startAttempt(session: Session, trackId: TrackId) {
   const d = await db();
   const existing = await col.attempts(d).findOne({ userId: session.userId, trackId, active: true });
   if (existing) {
-    await ensureAttemptExam(d, existing);
+    await ensureAttemptExam(existing);
     return existing._id;
   }
   const now = new Date();
   const attemptId = new ObjectId();
   const privateExam = trackId === 'data-engineer'
     ? await generatePrivateDataEngineerExam(attemptId.toHexString())
-    : undefined;
+    : await generatePrivateProfileExam(trackId, attemptId.toHexString());
   try {
     const r = await col.attempts(d).insertOne({ _id: attemptId, userId: session.userId, trackId, trackVersion: track.version, state: 'in_progress', active: true, createdAt: now, updatedAt: now, ...(privateExam ? { privateExam } : {}) });
     return r.insertedId;
@@ -47,20 +48,19 @@ export async function startAttempt(session: Session, trackId: TrackId) {
     // Corrida entre dois cliques: o índice único parcial garante uma só ativa.
     const again = await col.attempts(d).findOne({ userId: session.userId, trackId, active: true });
     if (again) {
-      await ensureAttemptExam(d, again);
+      await ensureAttemptExam(again);
       return again._id;
     }
     throw error;
   }
 }
 
-async function ensureAttemptExam(d: Awaited<ReturnType<typeof db>>, attempt: AttemptDoc) {
-  if (attempt.trackId !== 'data-engineer' || attempt.privateExam) return;
-  const privateExam = await generatePrivateDataEngineerExam(attempt._id.toHexString());
-  await col.attempts(d).updateOne(
-    { _id: attempt._id, privateExam: { $exists: false } },
-    { $set: { privateExam, updatedAt: new Date() } },
-  );
+async function ensureAttemptExam(attempt: AttemptDoc) {
+  if (attempt.trackId === 'data-engineer') {
+    if (!attempt.privateExam) await ensureDataEngineerExam(attempt);
+    return;
+  }
+  await ensurePrivateProfileExam(attempt);
 }
 
 export async function listVideos(trackId: TrackId) {
