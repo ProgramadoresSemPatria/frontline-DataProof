@@ -34,7 +34,7 @@ export default defineConfig({
     timeout: 240_000,
     reuseExistingServer: !process.env.CI,
     env: {
-      MONGODB_DB: 'dataproof_e2e',
+      MONGODB_DB: process.env.E2E_MONGODB_DB?.trim() || 'dataproof_e2e',
       CREDENTIAL_BASE_URL: 'https://example.test',
       A7_AI_ENABLED: '1',
       OPENAI_API_KEY: 'e2e-test-key',
