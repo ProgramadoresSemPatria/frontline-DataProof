@@ -47,6 +47,7 @@ next-env.d.ts
 
 # banco reservado de questões Data Engineer (mantido fora do Git)
 /.private/
+/seb/
 
 # testes
 /test-results/
