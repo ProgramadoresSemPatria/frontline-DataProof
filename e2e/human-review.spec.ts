@@ -15,7 +15,7 @@ async function signUp(page: Page, label: string) {
   return email;
 }
 
-test('revisão humana reabre defesa expirada sem criar nota', async ({ page, browser }) => {
+test('revisão humana reabre defesa quando as duas falas expiram antes do acompanhamento', async ({ page, browser }) => {
   await signUp(page, 'revisao');
   await page.locator('[data-track="data-engineer"]').getByRole('button', { name: 'Iniciar tentativa' }).click();
   await expect(page).toHaveURL(/\/tentativas\/[a-f0-9]{24}$/);
@@ -34,6 +34,8 @@ test('revisão humana reabre defesa expirada sem criar nota', async ({ page, bro
         { questionId: 'q1', text: 'Por que removeu duplicatas?', quote: 'linha-1' },
         { questionId: 'q2', text: 'Como validou a receita?', quote: 'linha-2' },
       ] },
+      followupQuestion: { questionId: 'acompanhamento', text: 'Como testou a linha-1?', quote: 'Resposta antiga 0', deliveryQuote: 'linha-1' },
+      followupGeneratedAt: new Date(Date.now() - 8 * 86_400_000),
     });
     await database.collection('defenseAnswers').insertMany([0, 1].map(questionIndex => ({
       _id: new ObjectId(), submissionId, attemptId, userId: attempt!.userId, questionIndex,
@@ -85,6 +87,7 @@ test('revisão humana reabre defesa expirada sem criar nota', async ({ page, bro
     await page.getByRole('link', { name: 'Responder novamente' }).click();
     await expect(page.getByRole('button', { name: 'Começar resposta 1' })).toBeVisible();
     await expect(page.getByText('Resposta antiga 0')).toHaveCount(0);
+    expect((await (await page.request.get(`/tentativas/${attemptId}/defesa/transcricao`)).json()).followupQuestion).toBeNull();
     await shot(page, '34-defesa-reaberta-primeira');
     expect((await database.collection('attempts').findOne({ _id: attemptId }))?.defenseAnsweredIndices).toEqual([]);
     expect(await database.collection('decisions').countDocuments({ attemptId })).toBe(0);

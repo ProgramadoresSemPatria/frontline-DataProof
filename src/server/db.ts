@@ -4,7 +4,7 @@ import { MongoClient, type Binary, type Db, type MongoClientOptions, type Object
 import { env } from './env';
 import type { AttemptState } from '@/domain/attempt';
 import type { Evaluation } from '@/domain/data-engineer/evaluate';
-import type { Decision, InterviewQuestions } from '@/domain/decision';
+import type { Decision, FollowupQuestion, InterviewQuestions } from '@/domain/decision';
 import type { DefenseEvaluation } from '@/domain/defense-evaluation';
 import type { QualityAssessment } from '@/domain/decision-readiness';
 import type { ScoreResult } from '@/domain/scoring';
@@ -44,13 +44,13 @@ export type VideoDoc = { _id: ObjectId; trackId: TrackId; blockId: string; title
 export type VideoProgressDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; videoId: ObjectId; watchedAt: Date };
 
 /** Envio das saídas do desafio Data Engineer (avaliação preliminar; execução isolada pendente — P10). */
-export type SubmissionDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; sizes: Record<string, number>; excerpts?: { file: string; text: string }[]; interviewQuestions?: InterviewQuestions; interviewPromptVersion?: string; defenseEvaluation?: DefenseEvaluation; qualityAssessment?: QualityAssessment; evaluation: Evaluation; evaluatorVersion: string; createdAt: Date };
+export type SubmissionDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; sizes: Record<string, number>; excerpts?: { file: string; text: string }[]; interviewQuestions?: InterviewQuestions; followupQuestion?: FollowupQuestion; followupGeneratedAt?: Date; followupPromptVersion?: string; defenseEvaluation?: DefenseEvaluation; qualityAssessment?: QualityAssessment; evaluation: Evaluation; evaluatorVersion: string; createdAt: Date };
 /** Registro auditável: decisões são imutáveis; uma por tentativa. */
 export type DecisionDoc = { _id: ObjectId; attemptId: ObjectId; submissionId: ObjectId; userId: ObjectId; decision: Decision; score: ScoreResult; signals: string[]; integrityIndex: number; createdAt: Date };
 /** Contestação única por decisão; a revisão não altera o registro da IA. */
 export type AppealDoc = { _id: ObjectId; decisionId: ObjectId; kind?: 'expired_defense'; attemptId: ObjectId; userId: ObjectId; reason: string; createdAt: Date; review?: { outcome: Decision['outcome'] | 'nova_defesa'; reason: string; reviewerId: ObjectId; reviewedAt: Date } };
 /** O áudio não é salvo. A transcrição expira em sete dias; o índice respondido permanece na entrega. */
-export type DefenseAnswerDoc = { _id: ObjectId; submissionId: ObjectId; attemptId: ObjectId; userId: ObjectId; questionIndex: 0 | 1; status: 'processing' | 'complete'; transcript?: string; createdAt: Date; expiresAt: Date };
+export type DefenseAnswerDoc = { _id: ObjectId; submissionId: ObjectId; attemptId: ObjectId; userId: ObjectId; questionIndex: 0 | 1 | 2; status: 'processing' | 'complete'; transcript?: string; createdAt: Date; expiresAt: Date };
 /** Evento de integridade; `at` é carimbado pelo servidor. */
 export type IntegrityEventDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; type: IntegrityEventType; durationMs?: number; evidence?: string; origin: 'app' | 'navegador'; at: Date };
 /** Foto pequena (JPEG) tirada só no momento de um alerta de rosto. */

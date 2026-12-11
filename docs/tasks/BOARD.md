@@ -19,10 +19,17 @@ Branch: `frente-b/defesa-decisao`.
 | B11 | Atualizar o consentimento para áudio e transcrição da defesa | P0 | teste do aceite versionado; prints desktop e mobile | feita |
 | B12 | Tratar transcrição sem palavras na avaliação | P0 | teste unitário e guarda antes da chamada à IA | feita |
 | B13 | Validar duração da resposta no servidor | P1 | teste de API com áudio acima do prazo | feita |
-| B14 | Integrar B à main e exigir envio final antes da decisão | P0 | `npm run check` + E2E da jornada integrada | feita |
+| B14 | Integrar B à main e exigir envio final antes da decisão | P0 | `npm run check` + E2E da jornada integrada | em andamento (PR #16 aberta; merge e E2E da integração pendentes) |
 | B15 | Revogar acesso admin quando o papel mudar | P0 | teste de ex-admin com cookie antigo | feita |
 | B16 | Impedir aprovação humana de nota reprovada | P0 | testes do servidor e E2E com prints desktop/mobile | feita |
 | B17 | Recuperar transcrição interrompida | P1 | testes de lease expirado e disputa simultânea | feita |
+| B18 | Conduzir defesa em chat com pergunta de acompanhamento baseada na fala | P0 | unitários, E2E desktop/mobile e prints; rubrica inclui toda a conversa | feita |
+| B19 | Testar gravação, transcrição e resposta com voz sintética no microfone falso | P0 | E2E com áudio falado sintético e transcrição conferida | feita (mock; provedor real separado) |
+| B20 | Validar conversa inteira com microfone falso e provedor real | P0 | E2E com três áudios, transcrição real, pergunta adaptativa e rubrica real | feita (desktop e mobile, 2/2) |
+| B21 | Validar voz humana no microfone e execução em HTTPS/máquina real | P1 | sessão assistida, prints e resultado da transcrição; ambiente HTTPS autorizado | pendente (precisa pessoa falando e acesso ao ambiente HTTPS) |
+| B22 | Aplicar design system da landing à entrevista com IA após a prova | P0 | check 123/123; E2E voz 2/2 e estados 4/4 desktop/mobile; prints conferidos | feita (na frente B; integração à main pendente) |
+| B23 | Aplicar design system da landing à página Trilhas da frente B | P0 | check 123/123; E2E desktop/mobile 2/2; prints conferidos; servidor 3001 reiniciado | feita |
+| B24 | Abrir a entrevista automaticamente após o envio final da prova | P0 | E2E da jornada desktop/mobile 2/2; prints da entrevista conferidos | feita |
 
 ## Frente C — integridade
 
@@ -49,7 +56,7 @@ Branch: `frente-d/certificado-verificavel`.
 | # | Task | Prioridade | Prova exigida | Status |
 |---|---|---|---|---|
 | D17 | Definir formato mínimo e limites de conformidade Open Badge 3.0 | P0 | fontes oficiais e exemplo validado externamente | feita |
-| D18 | Emitir credencial assinada apenas após aprovação, sem duplicar | P0 | testes de emissão, chave e concorrência | em andamento (falta integrar B) |
+| D18 | Emitir credencial assinada apenas após aprovação, sem duplicar | P0 | testes de emissão, chave e concorrência | em andamento (integração B em andamento na branch `frente-b/defesa-decisao`; emissão em HTTPS ainda pendente) |
 | D19 | Revogar com motivo e preservar histórico de chaves | P0 | testes de revogação e rotação | em andamento |
 | D20 | Verificar publicamente assinatura e estado atual | P0 | original, adulterado, revogado e chave antiga | feita |
 | D21 | Exibir certificado e QR com link público | P1 | E2E desktop/mobile e prints conferidos | feita |

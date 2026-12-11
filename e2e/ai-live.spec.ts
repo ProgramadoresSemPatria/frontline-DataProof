@@ -48,6 +48,18 @@ test('gera perguntas e avalia defesa com o modelo real usando dados sintéticos'
       status: 'complete', transcript, createdAt: new Date(), expiresAt: new Date(Date.now() + 7 * 86_400_000),
     })));
     await database.collection('attempts').updateOne({ _id: attemptId }, { $set: { defenseAnsweredIndices: [0, 1] } });
+    const followupResponse = await page.request.post(`/tentativas/${attemptId}/defesa/acompanhamento`);
+    expect(followupResponse.status(), await followupResponse.text()).toBe(200);
+    const followup = await followupResponse.json();
+    expect(transcripts.some(text => text.includes(followup.quote))).toBe(true);
+    expect((await database.collection('submissions').findOne({ _id: submissionId }))?.followupQuestion).toEqual(followup);
+    const finalTranscript = 'Conferi o pedido-17 após a limpeza e comparei o total por loja com a reexecução.';
+    transcripts.push(finalTranscript);
+    await database.collection('defenseAnswers').insertOne({
+      _id: new ObjectId(), submissionId, attemptId, userId: attempt!.userId, questionIndex: 2,
+      status: 'complete', transcript: finalTranscript, createdAt: new Date(), expiresAt: new Date(Date.now() + 7 * 86_400_000),
+    });
+    await database.collection('attempts').updateOne({ _id: attemptId }, { $addToSet: { defenseAnsweredIndices: 2 } });
     const response = await page.request.post(`/tentativas/${attemptId}/defesa/avaliacao`);
     expect(response.status(), await response.text()).toBe(200);
     const evaluation = await response.json();

@@ -40,7 +40,7 @@ export function defenseQuoteOptions(transcripts: readonly string[]): string[] {
 
 /** A IA justifica cada critério com fala realmente transcrita; a soma é calculada pelo servidor. */
 export function parseDefenseEvaluation(raw: unknown, transcripts: readonly string[]) {
-  if (transcripts.length !== 2 || transcripts.some(text => !text.trim())) throw new Error('Defesa incompleta');
+  if (transcripts.length !== 3 || transcripts.some(text => !text.trim())) throw new Error('Defesa incompleta');
   const result = defenseEvaluationSchema.parse(raw);
   for (const item of result.criteria) {
     if (!transcripts.some(text => text.includes(item.quote))) throw new Error(`Evidência não consta da transcrição: ${item.id}`);

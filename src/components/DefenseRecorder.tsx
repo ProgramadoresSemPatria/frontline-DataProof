@@ -1,21 +1,22 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { InterviewQuestions } from '@/domain/decision';
+import type { FollowupQuestion, InterviewQuestions } from '@/domain/decision';
 
 const LIMIT_SECONDS = 75;
 const MAX_AUDIO_BYTES = 5 * 1024 * 1024;
 
-type Phase = 'ready' | 'recording' | 'sending' | 'retry' | 'blocked' | 'done';
+type Phase = 'ready' | 'recording' | 'sending' | 'retry' | 'blocked' | 'preparing' | 'followupRetry' | 'done';
 
 /** Uma gravação por pergunta. Em falha de rede, reenvia o mesmo áudio. */
-export function DefenseRecorder({ attemptId, questions, initialProgress }: { attemptId: string; questions: InterviewQuestions['questions']; initialProgress: { completed: number[]; transcripts: { questionIndex: number; transcript: string }[] } }) {
-  const nextIndex = questions.findIndex((_, i) => !initialProgress.completed.includes(i));
-  const [index, setIndex] = useState(Math.max(0, nextIndex));
-  const [phase, setPhase] = useState<Phase>(nextIndex < 0 ? 'done' : 'ready');
+export function DefenseRecorder({ attemptId, questions, initialProgress }: { attemptId: string; questions: InterviewQuestions['questions']; initialProgress: { completed: number[]; transcripts: { questionIndex: number; transcript: string }[]; followupQuestion?: FollowupQuestion | null } }) {
+  const nextIndex = [0, 1, 2].find(i => !initialProgress.completed.includes(i)) ?? 3;
+  const [index, setIndex] = useState(nextIndex);
+  const [phase, setPhase] = useState<Phase>(nextIndex === 3 ? 'done' : nextIndex === 2 && !initialProgress.followupQuestion ? 'preparing' : 'ready');
+  const [followup, setFollowup] = useState<FollowupQuestion | null>(initialProgress.followupQuestion ?? null);
   const [remaining, setRemaining] = useState(LIMIT_SECONDS);
   const [error, setError] = useState('');
-  const [transcripts, setTranscripts] = useState<string[]>(questions.map((_, i) => initialProgress.transcripts.find(x => x.questionIndex === i)?.transcript ?? ''));
+  const [transcripts, setTranscripts] = useState<string[]>([0, 1, 2].map(i => initialProgress.transcripts.find(x => x.questionIndex === i)?.transcript ?? ''));
   const [evaluation, setEvaluation] = useState<'pending' | 'sending' | 'retry' | 'blocked' | 'complete'>('pending');
   const [evaluationError, setEvaluationError] = useState('');
   const recorder = useRef<MediaRecorder | null>(null);
@@ -25,7 +26,23 @@ export function DefenseRecorder({ attemptId, questions, initialProgress }: { att
   const clip = useRef<Blob | null>(null);
   const deadline = useRef(0);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
-  const question = questions[index];
+  const allQuestions = followup ? [...questions, followup] : questions;
+  const question = allQuestions[index];
+
+  useEffect(() => {
+    if (phase !== 'preparing') return;
+    const run = async () => {
+      try {
+        const response = await fetch(`/tentativas/${attemptId}/defesa/acompanhamento`, { method: 'POST' });
+        if (!response.ok) throw new Error('Acompanhamento indisponível');
+        const result = await response.json() as FollowupQuestion;
+        if (result.questionId !== 'acompanhamento' || !result.text) throw new Error('Pergunta inválida');
+        setFollowup(result);
+        setPhase('ready');
+      } catch { setPhase('followupRetry'); }
+    };
+    void run();
+  }, [attemptId, phase]);
 
   useEffect(() => {
     mounted.current = true;
@@ -80,8 +97,8 @@ export function DefenseRecorder({ attemptId, questions, initialProgress }: { att
       if (typeof transcript !== 'string') throw new Error('Transcrição inválida');
       setTranscripts(previous => previous.map((value, i) => i === questionIndex ? transcript : value));
       clip.current = null;
-      if (questionIndex + 1 === questions.length) setPhase('done');
-      else { setIndex(questionIndex + 1); setRemaining(LIMIT_SECONDS); setPhase('ready'); }
+      if (questionIndex === 2) setPhase('done');
+      else { setIndex(questionIndex + 1); setRemaining(LIMIT_SECONDS); setPhase(questionIndex === 1 ? 'preparing' : 'ready'); }
     } catch {
       setError('Não foi possível enviar o áudio. Você pode reenviar a mesma gravação.');
       setPhase('retry');
@@ -141,23 +158,30 @@ export function DefenseRecorder({ attemptId, questions, initialProgress }: { att
     }
   }
 
-  if (phase === 'done') return <section className="card" aria-label="Defesa concluída"><h2>Defesa concluída</h2><p>As duas respostas foram enviadas para avaliação.</p>
+  const conversation = <ol aria-label="Conversa da defesa" className="defense-chat">{allQuestions.slice(0, Math.min(index + 1, 3)).map((item, i) => <li key={item.questionId}>
+    <p className="defense-chat-model"><b>Entrevistador:</b> {item.text}</p>
+    {transcripts[i] && <p className="defense-chat-student"><b>Você:</b> {transcripts[i]}</p>}
+    {!transcripts[i] && initialProgress.completed.includes(i) && <p className="defense-chat-student"><b>Você:</b> Transcrição removida após o prazo de retenção.</p>}
+  </li>)}</ol>;
+
+  if (phase === 'done') return <section className="defense-panel defense-finished" aria-label="Defesa concluída"><div className="defense-panel-heading"><span className="defense-step">Conversa completa</span><h2>Defesa concluída</h2><p>As três respostas foram enviadas para avaliação.</p></div>
     {evaluation === 'sending' && <p role="status">Avaliando a defesa…</p>}
     {evaluation === 'retry' && <><p role="alert">A avaliação está temporariamente indisponível. Suas respostas foram guardadas.</p><button onClick={() => setEvaluation('pending')}>Tentar avaliação novamente</button></>}
     {evaluation === 'blocked' && <p role="alert">{evaluationError}</p>}
     {evaluation === 'complete' && <p role="status">Avaliação registrada.</p>}
-    <ol>{transcripts.map((text, i) => <li key={i}><b>Resposta {i + 1}:</b> {text || 'Transcrição removida após o prazo de retenção.'}</li>)}</ol></section>;
+    {conversation}</section>;
 
-  return <section className="card" aria-label="Defesa em áudio">
-    <div className="spread"><h2>Defesa técnica</h2><span className="tag">Pergunta {index + 1} de {questions.length}</span></div>
-    <p className="small muted">Você tem {LIMIT_SECONDS} segundos por resposta. A gravação termina sozinha, sem pausa ou regravação após o envio. Se você sair antes do fim, o áudio parcial é descartado e poderá começar de novo.</p>
-    <blockquote>{question.text}</blockquote>
-    <p className="small muted">Trecho da sua entrega: <q>{question.quote}</q></p>
-    <p role="timer" aria-live="off"><b>Tempo restante: {remaining} s</b></p>
+  return <section className="defense-panel" aria-label="Defesa em áudio">
+    <div className="defense-panel-heading"><span className="defense-step">Pergunta {index + 1} de 3</span><h2>Defesa técnica</h2><p>Você tem {LIMIT_SECONDS} segundos por resposta. A gravação termina sozinha, sem pausa ou regravação após o envio. Se você sair antes do fim, o áudio parcial é descartado e poderá começar de novo.</p></div>
+    {conversation}
+    {question && <p className="defense-quote">{index === 2 ? 'Trecho da sua fala' : 'Trecho da sua entrega'}: <q>{question.quote}</q></p>}
+    <div className={`defense-controls${phase === 'recording' ? ' is-recording' : ''}`}><p role="timer" aria-live="off"><b>Tempo restante: {remaining} s</b></p>
     {phase === 'ready' && <button onClick={() => void start()}>Começar resposta {index + 1}</button>}
     {phase === 'recording' && <p role="status">Gravando. O envio começa automaticamente ao fim do tempo.</p>}
     {phase === 'sending' && <p role="status">Enviando e transcrevendo áudio…</p>}
+    {phase === 'preparing' && <p role="status">Preparando pergunta de acompanhamento…</p>}
+    {phase === 'followupRetry' && <><p role="alert">Não foi possível preparar a pergunta de acompanhamento. Suas respostas continuam salvas.</p><button onClick={() => setPhase('preparing')}>Tentar pergunta novamente</button></>}
     {phase === 'retry' && <button onClick={() => { if (clip.current) void send(clip.current, index); }}>Reenviar a mesma gravação</button>}
-    {error && <p className="error" role="alert">{error}</p>}
+    {error && <p className="error" role="alert">{error}</p>}</div>
   </section>;
 }

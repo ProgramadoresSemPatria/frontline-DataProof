@@ -8,6 +8,7 @@ import { col, db } from './db';
 import { getOwnAttempt, PolicyError } from './learning';
 import type { Session } from './session';
 import { audioDurationSeconds, MAX_ANSWER_SECONDS } from './audio-duration';
+import { currentFollowup } from './followup';
 
 export const TRANSCRIPT_RETENTION_DAYS = 7;
 export const TRANSCRIPTION_PROCESSING_LEASE_MS = 120_000;
@@ -28,11 +29,11 @@ export async function defenseProgress(session: Session, attemptId: string) {
     await col.attempts(d).updateOne({ _id: attempt._id }, { $addToSet: { defenseAnsweredIndices: { $each: answers.map(answer => answer.questionIndex) } } });
   }
   const completed = new Set([...(attempt.defenseAnsweredIndices ?? []), ...answers.map(x => x.questionIndex)]);
-  return { completed: [...completed].sort(), transcripts: answers.map(x => ({ questionIndex: x.questionIndex, transcript: x.transcript ?? '' })) };
+  return { completed: [...completed].sort(), transcripts: answers.map(x => ({ questionIndex: x.questionIndex, transcript: x.transcript ?? '' })), followupQuestion: currentFollowup(submission, attempt) };
 }
 
 /** Grava apenas a transcrição por sete dias; a marca de conclusão continua após o TTL. */
-export async function transcribeAnswer(session: Session, attemptId: string, questionIndex: 0 | 1, mimeType: 'audio/webm' | 'audio/ogg' | 'audio/mp4', bytes: Uint8Array) {
+export async function transcribeAnswer(session: Session, attemptId: string, questionIndex: 0 | 1 | 2, mimeType: 'audio/webm' | 'audio/ogg' | 'audio/mp4', bytes: Uint8Array) {
   if (!bytes.length || bytes.length > MAX_AUDIO_BYTES) throw new PolicyError('Áudio vazio ou grande demais.');
   const attempt = await getOwnAttempt(session, attemptId);
   if (!attempt.userId.equals(session.userId)) throw new PolicyError('Só o aluno responde à própria defesa.');
@@ -40,7 +41,10 @@ export async function transcribeAnswer(session: Session, attemptId: string, ques
   const d = await db();
   const submissions = col.submissions(d);
   const submission = await submissions.find({ attemptId: attempt._id }).sort({ createdAt: -1 }).limit(1).next();
-  if (!submission?.interviewQuestions?.questions[questionIndex]) throw new PolicyError('As perguntas ainda não foram geradas.');
+  if (!submission?.interviewQuestions || (questionIndex < 2 ? !submission.interviewQuestions.questions[questionIndex]
+    : !currentFollowup(submission, attempt) || ![0, 1].every(index => attempt.defenseAnsweredIndices?.includes(index)))) {
+    throw new PolicyError('A pergunta ainda não foi gerada ou as respostas anteriores faltam.');
+  }
   if (attempt.defenseAnsweredIndices?.includes(questionIndex)) throw new PolicyError('Esta pergunta já foi respondida.');
   const answers = col.defenseAnswers(d);
   const saved = await answers.findOne({ attemptId: attempt._id, questionIndex, status: 'complete', expiresAt: { $gt: new Date() },

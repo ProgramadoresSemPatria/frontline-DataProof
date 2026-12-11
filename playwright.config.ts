@@ -8,6 +8,10 @@ const PORT = 3100;
 // Câmera e microfone falsos do Chrome (sem rosto; bipe curto no áudio) e permissões concedidas.
 const fakeMedia = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'];
 const camera = { permissions: ['camera', 'microphone'], launchOptions: { args: fakeMedia } };
+// Fala sintetizada de teste: o Chrome lê o WAV como se viesse do microfone.
+const fakeVoice = { permissions: ['camera', 'microphone'], launchOptions: {
+  args: [...fakeMedia, '--use-file-for-fake-audio-capture=e2e/fixtures/defesa-fala-sintetica.wav'],
+} };
 // Foto com dois rostos (pessoas fictícias) como câmera; o .y4m é gerado em e2e/global-setup.ts.
 export const TWO_FACES_Y4M = 'e2e/fixtures/.generated/dois-rostos.y4m';
 const twoFaces = { ...camera, launchOptions: { args: [...fakeMedia, `--use-file-for-fake-video-capture=${TWO_FACES_Y4M}`] } };
@@ -24,15 +28,25 @@ export default defineConfig({
     video: process.env.E2E_RECORD_VIDEO === '1' ? 'on' : 'off',
   },
   projects: [
-    { name: 'desktop', testIgnore: /two-faces/, use: { viewport: { width: 1440, height: 1000 }, ...camera } },
-    { name: 'mobile', testIgnore: /two-faces/, use: { ...devices['Pixel 7'], ...camera } },
+    { name: 'desktop', testIgnore: /two-faces|voice-chat|voice-real/, use: { viewport: { width: 1440, height: 1000 }, ...camera } },
+    { name: 'mobile', testIgnore: /two-faces|voice-chat|voice-real/, use: { ...devices['Pixel 7'], ...camera } },
     { name: 'desktop-dois-rostos', testMatch: /two-faces\.spec\.ts/, use: { viewport: { width: 1440, height: 1000 }, ...twoFaces } },
+    { name: 'desktop-voz', testMatch: /voice-chat\.spec\.ts/, use: { viewport: { width: 1440, height: 1000 }, ...fakeVoice } },
+    { name: 'mobile-voz', testMatch: /voice-chat\.spec\.ts/, use: { ...devices['Pixel 7'], ...fakeVoice } },
+    { name: 'desktop-voz-real', testMatch: /voice-real\.spec\.ts/, use: { viewport: { width: 1440, height: 1000 }, ...fakeVoice } },
+    { name: 'mobile-voz-real', testMatch: /voice-real\.spec\.ts/, use: { ...devices['Pixel 7'], ...fakeVoice } },
   ],
   webServer: {
     command: `npm run build && npx next start -p ${PORT} -H 127.0.0.1`,
     url: `http://127.0.0.1:${PORT}`,
     timeout: 240_000,
     reuseExistingServer: !process.env.CI,
-    env: { MONGODB_DB: 'dataproof_e2e' },
+    env: {
+      MONGODB_DB: 'dataproof_e2e',
+      ...(!process.env.OPENAI_API_KEY ? {
+        OPENAI_API_KEY: 'e2e-test-key', OPENAI_MODEL: 'e2e-mock',
+        NODE_OPTIONS: '--require ./e2e/mock-defense-openai.cjs',
+      } : {}),
+    },
   },
 });

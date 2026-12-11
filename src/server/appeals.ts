@@ -19,17 +19,17 @@ export async function getOwnAppeal(session: Session, attemptId: string) {
   return appeal;
 }
 
-/** A solicitação só cabe quando as duas respostas foram marcadas e seus textos já expiraram. */
+/** Uma transcrição vencida antes da nota exige nova defesa, mesmo se o último turno ainda não ocorreu. */
 export async function canRequestDefenseReview(session: Session, attemptId: string) {
   const attempt = await getOwnAttempt(session, attemptId);
-  if (!attempt.userId.equals(session.userId) || ![0, 1].every(index => attempt.defenseAnsweredIndices?.includes(index))) return false;
+  if (!attempt.userId.equals(session.userId) || !attempt.defenseAnsweredIndices?.length || attempt.defenseReopenedAt) return false;
   const d = await db();
   const submission = await col.submissions(d).find({ attemptId: attempt._id }).sort({ createdAt: -1 }).limit(1).next();
   if (!submission?.interviewQuestions || submission.defenseEvaluation) return false;
   if (await col.decisions(d).findOne({ attemptId: attempt._id })) return false;
-  const answers = await col.defenseAnswers(d).countDocuments({ submissionId: submission._id, status: 'complete', expiresAt: { $gt: new Date() } });
-  // A nova defesa substituirá registros antigos apenas após o prazo de ambos terminar.
-  return answers === 0;
+  const answers = await col.defenseAnswers(d).countDocuments({ submissionId: submission._id, status: 'complete', expiresAt: { $gt: new Date() },
+    ...(attempt.defenseReopenedAt ? { createdAt: { $gte: attempt.defenseReopenedAt } } : {}) });
+  return answers < attempt.defenseAnsweredIndices.length;
 }
 
 export async function requestDefenseReview(session: Session, attemptId: string) {
@@ -101,7 +101,7 @@ export async function reviewAppeal(session: Session, appealId: string, raw: unkn
   }
   if (appeal.kind === 'expired_defense' && !appeal.review) {
     const attempt = await col.attempts(d).findOne({ _id: appeal.attemptId });
-    if (!attempt || ![0, 1].every(index => attempt.defenseAnsweredIndices?.includes(index))) throw new PolicyError('Defesa já reaberta.');
+    if (!attempt?.defenseAnsweredIndices?.length || attempt.defenseReopenedAt) throw new PolicyError('Defesa já reaberta.');
   }
   if (value.outcome === 'aprovar') {
     const decision = await col.decisions(d).findOne({ _id: appeal.decisionId });

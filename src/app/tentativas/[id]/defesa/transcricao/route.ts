@@ -41,7 +41,7 @@ export async function POST(req: Request, ctx: RouteContext<'/tentativas/[id]/def
   if (!hasAudioSignature(input.data.mimeType, bytes)) return new NextResponse('Arquivo de áudio inválido', { status: 400 });
   const { id } = await ctx.params;
   try {
-    const transcript = await transcribeAnswer(session, id, input.data.questionIndex as 0 | 1, input.data.mimeType, bytes);
+    const transcript = await transcribeAnswer(session, id, input.data.questionIndex as 0 | 1 | 2, input.data.mimeType, bytes);
     return NextResponse.json({ transcript }, { headers: { 'cache-control': 'private, no-store' } });
   } catch (error) {
     if (error instanceof NotFoundError) return new NextResponse('Não encontrado', { status: 404 });

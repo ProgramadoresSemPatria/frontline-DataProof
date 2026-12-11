@@ -1,5 +1,6 @@
 'use client';
 import { useActionState, useRef, useState, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
 import type { CandidateAnswer, PublicExam, PublicQuestion } from '@/domain/contracts';
 import type { FormState } from '@/app/action-state';
 import { saveCandidateAnswersAction, submitCandidateAnswersAction } from '@/app/exam-answer-actions';
@@ -12,13 +13,6 @@ function initialAnswer(question: PublicQuestion, existing: CandidateAnswer | und
   return question.kind === 'analysis'
     ? { kind: 'analysis', questionId: question.id, selectedOptionId: null, justification: '' }
     : { kind: 'practice', questionId: question.id, code: '' };
-}
-
-function submittedAction(previous: FormState, form: FormData): Promise<FormState> {
-  return submitCandidateAnswersAction(previous, form).then(async (result) => {
-    if (result?.ok && document.fullscreenElement) await document.exitFullscreen().catch(() => {});
-    return result;
-  });
 }
 
 export function ExamAnswers({
@@ -34,6 +28,7 @@ export function ExamAnswers({
   canEdit: boolean;
   showAnswers: boolean;
 }) {
+  const router = useRouter();
   const savedById = new Map(initialAnswers.map((answer) => [answer.questionId, answer]));
   const [answers, setAnswers] = useState(() => exam.questions.map((question) => initialAnswer(question, savedById.get(question.id))));
   const latestAnswers = useRef(answers);
@@ -41,7 +36,14 @@ export function ExamAnswers({
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   const revision = useRef(0);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>(initialAnswers.length ? 'saved' : 'waiting');
-  const [submitState, submitAction, submitting] = useActionState(submittedAction, undefined);
+  const [submitState, submitAction, submitting] = useActionState(async (previous: FormState, form: FormData) => {
+    const result = await submitCandidateAnswersAction(previous, form);
+    if (result?.ok) {
+      if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+      router.push(`/tentativas/${attemptId}/defesa`);
+    }
+    return result;
+  }, undefined);
 
   function updateAnswer(answer: CandidateAnswer) {
     const next = latestAnswers.current.map((current) => current.questionId === answer.questionId ? answer : current);

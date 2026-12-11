@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const MAX_AUDIO_BYTES = 5 * 1024 * 1024;
 export const audioInputSchema = z.object({
-  questionIndex: z.enum(['0', '1']).transform(Number),
+  questionIndex: z.enum(['0', '1', '2']).transform(Number),
   mimeType: z.enum(['audio/webm', 'audio/ogg', 'audio/mp4']),
 });
 

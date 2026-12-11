@@ -5,7 +5,7 @@ import { CONSENT_VERSION } from '../src/domain/integrity';
 
 const shot = (page: Page, name: string) => page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-${name}.png`, fullPage: true });
 
-test('defesa grava duas respostas sem pausa nem regravação', async ({ page }) => {
+test('defesa grava três respostas em conversa sem pausa nem regravação', async ({ page }) => {
   await page.goto('/cadastro');
   await page.getByLabel('Nome').fill('Defesa');
   await page.getByLabel('E-mail').fill(`defesa-${randomBytes(4).toString('hex')}@example.test`);
@@ -39,6 +39,9 @@ test('defesa grava duas respostas sem pausa nem regravação', async ({ page }) 
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ transcript: `Resposta ${sent} transcrita` }) });
   });
   await page.route('**/defesa/avaliacao', route => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await page.route('**/defesa/acompanhamento', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+    questionId: 'acompanhamento', text: 'Você disse “Resposta 1”. Como conferiu a deduplicação?', quote: 'Resposta 1', deliveryQuote: 'id,loja,receita',
+  }) }));
 
   await page.goto(`/tentativas/${attemptId}/defesa`);
   await expect(page.getByText('Por que você removeu registros repetidos pela chave id?')).toBeVisible();
@@ -53,9 +56,13 @@ test('defesa grava duas respostas sem pausa nem regravação', async ({ page }) 
   await page.getByRole('button', { name: 'Começar resposta 2' }).click();
   await expect(page.getByText('Gravando. O envio começa automaticamente ao fim do tempo.')).toBeVisible();
   await page.clock.fastForward(76_000);
+  await expect(page.getByText('Você disse “Resposta 1”. Como conferiu a deduplicação?')).toBeVisible();
+  await page.getByRole('button', { name: 'Começar resposta 3' }).click();
+  await expect(page.getByText('Gravando. O envio começa automaticamente ao fim do tempo.')).toBeVisible();
+  await page.clock.fastForward(76_000);
   await expect(page.getByRole('heading', { name: 'Defesa concluída' })).toBeVisible();
   await expect(page.getByText('Avaliação registrada.')).toBeVisible();
-  expect(sent).toBe(2);
+  expect(sent).toBe(3);
   await shot(page, '20-defesa-concluida');
 });
 
@@ -142,7 +149,7 @@ test('transcrição retoma resposta salva e bloqueia novo áudio para o mesmo í
   expect(repeated.status()).toBe(409);
   const earlyEvaluation = await page.request.post(`/tentativas/${attemptId}/defesa/avaliacao`);
   expect(earlyEvaluation.status()).toBe(409);
-  expect(await earlyEvaluation.text()).toContain('Responda às duas perguntas');
+  expect(await earlyEvaluation.text()).toContain('Entrega e perguntas necessárias');
   const earlyDecision = await page.request.post(`/tentativas/${attemptId}/decisao`);
   expect(earlyDecision.status()).toBe(409);
   expect(await earlyDecision.text()).toContain('Envie a prova final');
@@ -175,6 +182,7 @@ test('recupera resposta salva sem marcador e sinaliza avaliação após expiraç
         { questionId: 'q1', text: 'Por que você removeu registros repetidos pela chave id?', quote: 'pedido-17' },
         { questionId: 'q2', text: 'Como você testaria a soma diária por loja?', quote: 'loja-B' },
       ] },
+      followupQuestion: { questionId: 'acompanhamento', text: 'Como você verificou o pedido-17 na reexecução?', quote: 'Resposta recuperada', deliveryQuote: 'pedido-17' },
     });
     await database.collection('defenseAnswers').insertOne({
       submissionId, attemptId, userId: attempt!.userId, questionIndex: 0, status: 'complete', transcript: 'Resposta recuperada.',
@@ -186,7 +194,7 @@ test('recupera resposta salva sem marcador e sinaliza avaliação após expiraç
     expect(recovered.status()).toBe(200);
     expect((await recovered.json()).transcript).toBe('Resposta recuperada.');
     expect((await database.collection('attempts').findOne({ _id: attemptId }))?.defenseAnsweredIndices).toEqual([0]);
-    await database.collection('attempts').updateOne({ _id: attemptId }, { $addToSet: { defenseAnsweredIndices: 1 } });
+    await database.collection('attempts').updateOne({ _id: attemptId }, { $addToSet: { defenseAnsweredIndices: { $each: [1, 2] } } });
     await database.collection('defenseAnswers').deleteOne({ attemptId, questionIndex: 0 });
   } finally { await client.close(); }
   const evaluation = await page.request.post(`/tentativas/${attemptId}/defesa/avaliacao`);

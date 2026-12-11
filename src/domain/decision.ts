@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { EVENT_LABELS, type IntegrityEventType } from './integrity';
+import { defenseQuoteOptions } from './defense-evaluation';
 
 /**
  * Frente B: contrato da saída da IA (perguntas da entrevista e decisão) e travas da decisão.
@@ -41,6 +42,33 @@ export type InterviewSource = {
   excerpts: { file: string; text: string }[];
   criteria: { id: string; label: string; evidence: string }[];
 };
+
+export const followupQuestionSchema = z.object({
+  questionId: z.literal('acompanhamento'),
+  text: z.string().min(10).max(400),
+  quote: z.string().min(4).max(160),
+  deliveryQuote: z.string().min(1).max(160),
+});
+export type FollowupQuestion = z.infer<typeof followupQuestionSchema>;
+
+export function followupQuoteOptions(transcripts: string[], excerpts: { text: string }[]) {
+  const speech = defenseQuoteOptions(transcripts).filter(quote => quote.length >= 4 && quote.length <= 160).slice(0, 30);
+  const delivery = [...new Set(excerpts.flatMap(item => item.text.split(/\r?\n/))
+    .map(line => line.trim().slice(0, 160)).filter(Boolean))].slice(0, 30);
+  return { speech, delivery };
+}
+
+/** Impede uma pergunta solta ou apoiada em evidência que o aluno nunca deu. */
+export function parseFollowupQuestion(raw: unknown, transcripts: string[], excerpts: { text: string }[]): FollowupQuestion {
+  const question = followupQuestionSchema.parse(raw);
+  if (!transcripts.some(text => text.includes(question.quote))) throw new Error('Acompanhamento não cita a fala do aluno');
+  if (!excerpts.some(item => item.text.includes(question.deliveryQuote))) throw new Error('Acompanhamento não cita a entrega');
+  if (question.text.includes(question.quote) || question.text.includes(question.deliveryQuote)) return question;
+  // O modelo pode parafrasear a evidência apesar de citar a fonte corretamente.
+  // A âncora literal entra no texto exibido sem depender de uma segunda chamada.
+  const prefix = `Você disse “${question.quote}”. `;
+  return { ...question, text: `${prefix}${question.text.slice(0, 400 - prefix.length).trimEnd()}` };
+}
 
 /** A citação precisa existir literalmente na entrega, não apenas na imaginação do modelo. */
 export function parseInterviewQuestions(raw: unknown, source: InterviewSource): InterviewQuestions {

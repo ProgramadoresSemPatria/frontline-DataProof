@@ -221,6 +221,10 @@ test('jornada Data Engineer: cadastro, vídeos, desafio e isolamento', async ({ 
   await otherPage.screenshot({ path: `e2e/screenshots/${test.info().project.name}-09-isolamento.png`, fullPage: true });
   await other.close();
   await page.getByRole('button', { name: 'Enviar prova final' }).click();
+  await expect(page).toHaveURL(`${attemptUrl}/defesa`);
+  await expect(page.getByRole('heading', { name: 'Defesa da sua entrega' })).toBeVisible();
+  await shot(page, '10-entrevista-apos-prova');
+  await page.goto(`${attemptUrl}/desafio`);
   await expect(page.getByText('Prova enviada em')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Enviar prova final' })).toHaveCount(0);
   await expect(page.getByLabel('Execução 1: clean.csv')).toHaveCount(0);

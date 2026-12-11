@@ -4,6 +4,7 @@ import { defenseQuoteOptions, hasRecognizableSpeech, parseDefenseEvaluation } fr
 const transcripts = [
   'Removi duplicatas por order_id e mantive a primeira linha válida.',
   'Na reexecução comparei receita por loja e dia para detectar divergência.',
+  'Também conferi o total após remover o pedido repetido.',
 ];
 
 function evaluation(scores: [number, number, number], quotes = ['order_id', 'primeira linha válida', 'receita por loja e dia']) {
@@ -19,7 +20,7 @@ describe('evals da defesa com saídas simuladas do modelo', () => {
     expect(defenseQuoteOptions(['...!?', '?'])).toEqual([]);
     expect(hasRecognizableSpeech('não sei')).toBe(true);
   });
-  it('oferece só trechos literais das duas respostas ao modelo', () => {
+  it('oferece só trechos literais das três respostas ao modelo', () => {
     const options = defenseQuoteOptions(transcripts);
     expect(options.length).toBeGreaterThanOrEqual(2);
     expect(options.every(quote => transcripts.some(text => text.includes(quote)))).toBe(true);
@@ -33,7 +34,7 @@ describe('evals da defesa com saídas simuladas do modelo', () => {
   });
 
   it('resposta genérica/colada só passa com citações da transcrição e nota baixa', () => {
-    const generic = ['Eu não sei explicar a entrega.', 'Usei uma resposta pronta e não conferi os dados.'];
+    const generic = ['Eu não sei explicar a entrega.', 'Usei uma resposta pronta e não conferi os dados.', 'Também não sei explicar o teste.'];
     const raw = evaluation([0, 0, 0], ['não sei explicar', 'resposta pronta', 'não conferi os dados']);
     expect(parseDefenseEvaluation(raw, generic).points).toBe(0);
     expect(() => parseDefenseEvaluation(evaluation([5, 5, 5]), generic)).toThrow('Evidência não consta');

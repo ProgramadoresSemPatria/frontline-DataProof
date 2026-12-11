@@ -4,6 +4,7 @@ import { getOwnAttempt, PolicyError } from './learning';
 import type { Session } from './session';
 import { defenseQuoteOptions, hasRecognizableSpeech, parseDefenseEvaluation, type DefenseEvaluation } from '@/domain/defense-evaluation';
 import { hasConsent } from '@/domain/integrity';
+import { currentFollowup } from './followup';
 
 export const DEFENSE_PROMPT_VERSION = 'rubrica-defesa-v1';
 
@@ -15,16 +16,16 @@ export async function evaluateDefense(session: Session, attemptId: string): Prom
   const d = await db();
   const submissions = col.submissions(d);
   const submission = await submissions.find({ attemptId: attempt._id }).sort({ createdAt: -1 }).limit(1).next();
-  if (!submission?.interviewQuestions || !submission.excerpts?.length || !submission.evaluation) {
+  if (!submission?.interviewQuestions || !currentFollowup(submission, attempt) || !submission.excerpts?.length || !submission.evaluation) {
     throw new PolicyError('Entrega e perguntas necessárias antes da avaliação.');
   }
   if (submission.defenseEvaluation) return submission.defenseEvaluation;
   const answers = await col.defenseAnswers(d).find({ submissionId: submission._id, status: 'complete', expiresAt: { $gt: new Date() },
     ...(attempt.defenseReopenedAt ? { createdAt: { $gte: attempt.defenseReopenedAt } } : {}) }).toArray();
-  const transcripts = [0, 1].map(index => answers.find(answer => answer.questionIndex === index)?.transcript ?? '');
+  const transcripts = [0, 1, 2].map(index => answers.find(answer => answer.questionIndex === index)?.transcript ?? '');
   if (transcripts.some(text => !text.trim())) {
-    if (attempt.defenseAnsweredIndices?.length === 2) throw new PolicyError('As transcrições expiraram antes da avaliação. Solicite revisão humana.');
-    throw new PolicyError('Responda às duas perguntas antes da avaliação.');
+    if ([0, 1, 2].every(index => attempt.defenseAnsweredIndices?.includes(index))) throw new PolicyError('As transcrições expiraram antes da avaliação. Solicite revisão humana.');
+    throw new PolicyError('Responda às três perguntas antes da avaliação.');
   }
   if (transcripts.some(text => !hasRecognizableSpeech(text))) throw new PolicyError('Uma transcrição não contém fala reconhecível. Solicite revisão humana.');
   const model = process.env.OPENAI_MODEL;
@@ -33,7 +34,7 @@ export async function evaluateDefense(session: Session, attemptId: string): Prom
   const context = {
     delivery: submission.excerpts,
     correction: submission.evaluation.criteria.map(({ id, label, passed, score, evidence }) => ({ id, label, passed, score, evidence })),
-    answers: submission.interviewQuestions.questions.map((question, index) => ({ question, transcript: transcripts[index] })),
+    answers: [...submission.interviewQuestions.questions, currentFollowup(submission, attempt)!].map((question, index) => ({ question, transcript: transcripts[index] })),
   };
   const allowedQuotes = defenseQuoteOptions(transcripts);
   if (!allowedQuotes.length) throw new PolicyError('A transcrição não contém trechos para avaliação. Solicite revisão humana.');

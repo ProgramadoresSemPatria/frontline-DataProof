@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { audioInputSchema, hasAudioSignature } from './defense-audio';
 
 describe('entrada de áudio da defesa', () => {
-  it('aceita somente os dois índices e os três formatos', () => {
+  it('aceita somente os três índices e os três formatos', () => {
     expect(audioInputSchema.parse({ questionIndex: '0', mimeType: 'audio/webm' }).questionIndex).toBe(0);
     expect(audioInputSchema.safeParse({ questionIndex: null, mimeType: 'audio/webm' }).success).toBe(false);
-    expect(audioInputSchema.safeParse({ questionIndex: '2', mimeType: 'audio/webm' }).success).toBe(false);
+    expect(audioInputSchema.safeParse({ questionIndex: '2', mimeType: 'audio/webm' }).success).toBe(true);
+    expect(audioInputSchema.safeParse({ questionIndex: '3', mimeType: 'audio/webm' }).success).toBe(false);
     expect(audioInputSchema.safeParse({ questionIndex: '1', mimeType: 'audio/mpeg' }).success).toBe(false);
   });
 

@@ -1,0 +1,38 @@
+body:has(.defense-page){--bg:#07090a;--card:#0e1213;--text:#edf1f0;--muted:#a4b6b0;--line:#26342f;--brand:#6ee7c8;--brand-ink:#07110e;--bad:#ff9c94;color-scheme:dark;background:#07090a;color:#edf1f0;font-family:var(--font-geist),system-ui,sans-serif}
+body:has(.defense-page) header.top{background:#07090a;border-color:#26342f}
+body:has(.defense-page) header.top nav a{color:#b7d8cb}
+body:has(.defense-page) header.top nav .btn{color:#07110e}
+.defense-page{max-width:none;min-height:calc(100svh - 64px);padding:0 24px 88px}
+.defense-shell{max-width:1080px;margin:0 auto}
+.defense-back{display:inline-block;margin:36px 0 48px;color:#a4b6b0;text-decoration:none;font-size:13px}
+.defense-back:hover,.defense-result:hover{color:#6ee7c8}
+.defense-page a:focus-visible,.defense-page button:focus-visible{outline:2px solid #edf1f0;outline-offset:4px}
+.defense-intro{margin:0 0 44px}
+.defense-kicker{margin:0;color:#6ee7c8;font-size:12px;font-weight:700}
+.defense-intro h1{max-width:900px;margin:14px 0 14px;font-size:clamp(44px,6vw,76px);font-weight:600;letter-spacing:-.06em;line-height:1.02}
+.defense-intro>p:last-child{max-width:680px;margin:0;color:#a4b6b0;font-size:16px;line-height:1.6}
+.defense-alert{padding:22px 26px;border:1px solid #315044;border-radius:14px;background:#102019;color:#d3e6db}
+.defense-panel{padding:32px 36px;border:1px solid #26342f;border-radius:18px;background:#0e1213}
+.defense-panel-heading{padding-bottom:26px;border-bottom:1px solid #26342f}
+.defense-step{display:inline-flex;padding:7px 12px;border:1px solid #315044;border-radius:999px;background:#13251f;color:#9bf1d6;font-size:12px;font-weight:700}
+.defense-panel h2{margin:18px 0 10px;color:#edf1f0;font-size:clamp(26px,3vw,38px);letter-spacing:-.045em;line-height:1.12}
+.defense-panel-heading>p{max-width:780px;margin:0;color:#a4b6b0;font-size:14px;line-height:1.65}
+.defense-page .defense-chat{margin:30px 0;padding:0;gap:24px}
+.defense-page .defense-chat li{gap:10px}
+.defense-page .defense-chat p{max-width:82%;padding:16px 20px;border:1px solid #26342f;border-radius:14px;color:#edf1f0;font-size:15px;line-height:1.6;overflow-wrap:anywhere}
+.defense-page .defense-chat-model{background:#151c1a;justify-self:start;border-bottom-left-radius:4px}
+.defense-page .defense-chat-student{background:#143128;justify-self:end;border-color:#315044;border-bottom-right-radius:4px}
+.defense-page .defense-chat b{color:#93edd0}
+.defense-quote{margin:0 0 20px;padding:16px 20px;border-left:3px solid #6ee7c8;background:#101b17;color:#bcd1c7;font-size:13px;line-height:1.6}
+.defense-quote q{color:#edf1f0}
+.defense-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 24px;padding:18px 20px;border:1px solid #315044;border-radius:12px;background:#102019}
+.defense-controls.is-recording{border-color:#b76b62;background:#291918}
+.defense-controls p{margin:0;color:#c9dbd2;font-size:14px}
+.defense-controls [role=timer]{color:#edf1f0;font-variant-numeric:tabular-nums}
+.defense-controls button,.defense-finished button{min-height:44px;padding:10px 16px;border-color:#6ee7c8;background:#6ee7c8;color:#07110e}
+.defense-controls button:hover,.defense-finished button:hover{background:#a8f4dd}
+.defense-controls [role=alert],.defense-finished [role=alert],.defense-controls .error{flex-basis:100%;color:#ffbbb5}
+.defense-finished>p{color:#c9dbd2}
+.defense-result{display:inline-flex;gap:14px;align-items:center;margin-top:24px;color:#b7d8cb;font-size:14px;font-weight:600;text-decoration:none}
+.defense-result span{color:#6ee7c8}
+@media(max-width:700px){.defense-page{padding:0 20px 64px}.defense-back{margin:24px 0 38px}.defense-intro{margin-bottom:32px}.defense-intro h1{font-size:clamp(39px,10vw,54px)}.defense-intro>p:last-child{font-size:15px}.defense-panel{padding:24px 18px}.defense-page .defense-chat p{max-width:92%;padding:14px 16px;font-size:14px}.defense-controls{display:grid;padding:16px}.defense-controls button{width:100%}.defense-result{margin-top:28px}}
