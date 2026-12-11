@@ -78,17 +78,49 @@ vercel
 vercel --prod
 ```
 
-### Opção C — GitHub Actions (manual, portável por Secrets)
+### Opção C — GitHub Actions (deploy automático em `main`, sem integração Git da Vercel)
 
-O workflow [.github/workflows/deploy-vercel.yml](../.github/workflows/deploy-vercel.yml) roda apenas sob demanda (`workflow_dispatch`) e não interfere na integração Git da Vercel.
+O workflow [.github/workflows/deploy-vercel.yml](../.github/workflows/deploy-vercel.yml) publica automaticamente em **produção** na Vercel a cada `push` na branch `main` (e também aceita disparo manual via **Actions → Deploy Vercel (produção) → Run workflow**), sem depender da integração Git nativa do painel da Vercel.
 
-Para usá-lo com qualquer conta Vercel, cadastre nos **GitHub Repository Secrets**:
+#### Como o pipeline funciona
 
-- `VERCEL_TOKEN` — token pessoal ou do time da conta alvo;
-- `VERCEL_ORG_ID` — valor `orgId` gerado em `.vercel/project.json` após `vercel link`;
-- `VERCEL_PROJECT_ID` — valor `projectId` gerado em `.vercel/project.json`.
+1. **Concorrência segura:** usa `concurrency` agrupado por branch com `cancel-in-progress: false`, evitando deploys simultâneos sem cancelar um deploy de produção em andamento.
+2. **Gate de qualidade (`check`):** instala dependências com `npm ci` (Node.js 22 com cache) e executa `npm run check` (`lint`, `typecheck` e testes `vitest`). Se qualquer check falhar, o deploy é bloqueado.
+3. **Build e publicação (`deploy`):** autentica apenas por variáveis de ambiente (sem `--token` na CLI), usa versão fixa da Vercel CLI (`vercel@69.0.0`) e executa `vercel pull --yes --environment=production`, `vercel build --prod` (que aciona automaticamente `prebuild` para copiar os assets do MediaPipe e dos runtimes do navegador) e `vercel deploy --prebuilt --prod`. O projeto não depende de variáveis de sistema da Vercel (`VERCEL_*`) em tempo de build, por isso o fluxo `--prebuilt` é totalmente compatível.
 
-Depois execute **Actions → Deploy Vercel (manual)** escolhendo `preview` ou `production`.
+> **Importante:** para evitar deploys duplicados, mantenha a integração Git nativa da Vercel desconectada (ou com deploy automático desativado) ao usar este workflow.
+
+#### Configuração única necessária (passos manuais)
+
+1. **Obter `VERCEL_ORG_ID` e `VERCEL_PROJECT_ID` via `vercel link`:**
+   Na raiz do repositório local, autentique-se e vincule o projeto à conta/time alvo na Vercel:
+   ```bash
+   npx vercel@69.0.0 login
+   npx vercel@69.0.0 link
+   ```
+   O comando cria `.vercel/project.json` (já listado no `.gitignore` — **nunca** commite `.vercel/`). Leia os dois campos gerados:
+   ```json
+   {
+     "orgId": "team_xxxxxxxxxxxxxxxxxxxxxxxx",
+     "projectId": "prj_xxxxxxxxxxxxxxxxxxxxxxxx"
+   }
+   ```
+   - `orgId` → valor de `VERCEL_ORG_ID`
+   - `projectId` → valor de `VERCEL_PROJECT_ID`
+
+2. **Gerar `VERCEL_TOKEN` na conta Vercel:**
+   - Acesse **Vercel Dashboard → Account Settings → Tokens** (`https://vercel.com/account/tokens`).
+   - Clique em **Create**, defina um nome descritivo (ex.: `github-actions-dataproof`), selecione o **Scope** da conta/time onde o projeto está hospedado e escolha uma validade adequada.
+   - Copie o token gerado imediatamente (ele só é exibido uma vez).
+
+3. **Cadastrar os 3 secrets no GitHub:**
+   - No repositório do GitHub, acesse **Settings → Secrets and variables → Actions → Repository secrets → New repository secret**.
+   - Cadastre exatamente os três segredos abaixo:
+     - `VERCEL_TOKEN` — token criado no passo 2;
+     - `VERCEL_ORG_ID` — valor `orgId` obtido em `.vercel/project.json`;
+     - `VERCEL_PROJECT_ID` — valor `projectId` obtido em `.vercel/project.json`.
+
+Após cadastrar os 3 secrets (e as variáveis da aplicação descritas na seção 2 no painel da Vercel), todo merge/push em `main` executará os checks e publicará em produção automaticamente.
 
 ---
 
