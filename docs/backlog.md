@@ -87,6 +87,7 @@ Plano detalhado em `docs/hackathon.md`. Prioridade sobre as demais tarefas duran
 
 Progresso P44 / H9 (E2 — Dia 2): `em andamento` — fork Windows importado em `dataproof-exam/` com rebranding DataProof Exam (ícones `.ico`, `SplashScreen.png`, `Logo.png`, `AssemblyInfo.cs`, janelas WPF Desktop/Mobile, 14 idiomas I18n, `SEBUIStrings*.resx`, instalador WiX e créditos MPL 2.0 / ETH Zürich preservados); pendentes build x64, testes unitários `.NET` e prints do app em execução.
 Progresso P45 / H9 (E3 — Dia 3): `em andamento` — configuração embutida (kiosk `CreateNewDesktop`, tela cheia, bloqueio de atalhos/DevTools/print, câmera/mic liberados) e protocolo `dataproof://` com trava contra open-redirect aplicados em `dataproof-exam/`, além de scripts de registro no Windows e testes unitários `.NET`; pendente compilação/execução em Windows.
+Progresso P45 / H7 (E4 — Dia 4): `em andamento` — chave do exame (`X-SafeExamBrowser-ConfigKeyHash`, sem `BrowserExamKey` divergente) configurada em `dataproof-exam/` com precedência `DATAPROOF_CONFIG_KEY` → MSBuild `DataProofConfigKey` → chave dev local, paridade validada com o Plano B (`config/dataproof-plano-b-local.seb`), contrato formal em `dataproof-exam/docs/contrato-chave-exame-c7.md` e verificação E2E local aprovada (`verify-exam-key-e2e.mjs`).
 
 ## Decisões abertas (bloqueiam P01)
 

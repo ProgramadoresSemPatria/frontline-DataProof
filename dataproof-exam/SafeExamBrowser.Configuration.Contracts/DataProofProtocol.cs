@@ -50,11 +50,25 @@ namespace SafeExamBrowser.Configuration.Contracts
 		public const string ENV_QUIT_PASSWORD_HASH = "DATAPROOF_QUIT_PASSWORD_HASH";
 
 		/// <summary>
+		/// Variável de ambiente opcional com a ConfigurationKey (64 hex) enviada em X-SafeExamBrowser-ConfigKeyHash.
+		/// </summary>
+		public const string ENV_CONFIGURATION_KEY = "DATAPROOF_CONFIG_KEY";
+
+		/// <summary>
 		/// Chaves de AssemblyMetadata preenchidas opcionalmente no momento do build via MSBuild.
 		/// </summary>
 		public const string BUILD_METADATA_START_URL = "DataProof.ExamUrl";
 		public const string BUILD_METADATA_ALLOWED_ORIGINS = "DataProof.AllowedOrigins";
 		public const string BUILD_METADATA_QUIT_PASSWORD_HASH = "DataProof.QuitPasswordHash";
+		public const string BUILD_METADATA_CONFIGURATION_KEY = "DataProof.ConfigKey";
+
+		/// <summary>
+		/// ConfigurationKey determinística exclusiva de desenvolvimento local (equivalente à Config Key
+		/// do arquivo <c>config/dataproof-plano-b-local.seb</c>, sem segredos).
+		/// Em demo/produção deve ser rotacionada fora do repositório via <c>DataProofConfigKey</c> (build)
+		/// ou <c>DATAPROOF_CONFIG_KEY</c> (ambiente).
+		/// </summary>
+		public const string DEFAULT_DEV_CONFIGURATION_KEY = "7089a074c0f471188da90a04ad1da53ccc446a3b280cb73b1931fb272cf70c9c";
 
 		private static readonly string[] DEFAULT_ALLOWED_ORIGINS =
 		{
@@ -119,6 +133,38 @@ namespace SafeExamBrowser.Configuration.Contracts
 			}
 
 			return null;
+		}
+
+		/// <summary>
+		/// Verifica se o valor informado corresponde a uma ConfigurationKey SHA-256 válida (64 caracteres hexadecimais).
+		/// </summary>
+		public static bool IsValidConfigurationKey(string value)
+		{
+			return IsValidSha256Hash(value);
+		}
+
+		/// <summary>
+		/// Obtém a ConfigurationKey determinística da sessão respeitando a precedência:
+		/// variável de ambiente (<c>DATAPROOF_CONFIG_KEY</c>) -> metadado de build (<c>DataProof.ConfigKey</c>) ->
+		/// chave canônica de desenvolvimento local alinhada ao Plano B (<c>config/dataproof-plano-b-local.seb</c>).
+		/// </summary>
+		public static string GetConfigurationKey(Func<string, string> environmentProvider = null, Func<string, string> buildMetadataProvider = null)
+		{
+			var envValue = ReadEnvironment(ENV_CONFIGURATION_KEY, environmentProvider);
+
+			if (IsValidSha256Hash(envValue))
+			{
+				return envValue.Trim().ToLowerInvariant();
+			}
+
+			var buildValue = ReadBuildMetadata(BUILD_METADATA_CONFIGURATION_KEY, buildMetadataProvider);
+
+			if (IsValidSha256Hash(buildValue))
+			{
+				return buildValue.Trim().ToLowerInvariant();
+			}
+
+			return DEFAULT_DEV_CONFIGURATION_KEY;
 		}
 
 		/// <summary>

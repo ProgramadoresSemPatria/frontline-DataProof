@@ -372,6 +372,66 @@ namespace SafeExamBrowser.Browser.UnitTests.Handlers
 			Assert.IsFalse(sut.OnProtocolExecution(default, default, default, request.Object));
 		}
 
+		[TestMethod]
+		public void MustAppendConfigKeyHashOnlyForSameDomainXhrAndServerActions()
+		{
+			var browser = new Mock<IWebBrowser>();
+			var headers = default(NameValueCollection);
+			var request = new Mock<IRequest>();
+			var expectedHash = "05333ba20bd5dcd0a42196fb2b5956ac41c03c49f91a06b2c80747e95f90d53f";
+
+			browser.SetupGet(b => b.Address).Returns("http://LOCALHOST:3000/tentativas/demo-01/desafio");
+			keyGenerator
+				.Setup(g => g.CalculateConfigurationKeyHash(DataProofProtocol.DEFAULT_DEV_CONFIGURATION_KEY, "http://localhost:3000/tentativas/demo-01/desafio"))
+				.Returns(expectedHash);
+			request.SetupGet(r => r.ResourceType).Returns(ResourceType.Xhr);
+			request.SetupGet(r => r.Headers).Returns(new NameValueCollection());
+			request.SetupGet(r => r.Url).Returns("http://localhost:3000/tentativas/demo-01/desafio");
+			request.SetupSet(r => r.Headers = It.IsAny<NameValueCollection>()).Callback<NameValueCollection>(h => headers = h);
+			settings.ConfigurationKey = DataProofProtocol.DEFAULT_DEV_CONFIGURATION_KEY;
+			settings.SendConfigurationKey = true;
+			settings.SendBrowserExamKey = false;
+
+			var result = sut.OnBeforeResourceLoad(browser.Object, Mock.Of<IBrowser>(), Mock.Of<IFrame>(), request.Object, Mock.Of<IRequestCallback>());
+
+			Assert.AreEqual(CefReturnValue.Continue, result);
+			Assert.AreEqual(expectedHash, headers["X-SafeExamBrowser-ConfigKeyHash"]);
+			Assert.IsNull(headers["X-SafeExamBrowser-RequestHash"]);
+		}
+
+		[TestMethod]
+		public void MustCalculateConfigKeyHashAfterResolvingDataProofScheme()
+		{
+			var browser = new Mock<IWebBrowser>();
+			var headers = default(NameValueCollection);
+			var request = new Mock<IRequest>();
+			var currentUrl = "dataproof://prova/demo-01/desafio";
+			var expectedUrl = "http://localhost:3000/tentativas/demo-01/desafio";
+			var expectedHash = "05333ba20bd5dcd0a42196fb2b5956ac41c03c49f91a06b2c80747e95f90d53f";
+
+			appConfig.DataProofUriScheme = DataProofProtocol.SCHEME;
+			settings.StartUrl = DataProofProtocol.DEFAULT_START_URL;
+			settings.ConfigurationKey = DataProofProtocol.DEFAULT_DEV_CONFIGURATION_KEY;
+			settings.SendConfigurationKey = true;
+			settings.SendBrowserExamKey = false;
+
+			keyGenerator
+				.Setup(g => g.CalculateConfigurationKeyHash(DataProofProtocol.DEFAULT_DEV_CONFIGURATION_KEY, expectedUrl))
+				.Returns(expectedHash);
+			request.SetupGet(r => r.ResourceType).Returns(ResourceType.MainFrame);
+			request.SetupGet(r => r.Headers).Returns(new NameValueCollection());
+			request.SetupGet(r => r.Url).Returns(() => currentUrl);
+			request.SetupSet(r => r.Url = It.IsAny<string>()).Callback<string>(u => currentUrl = u);
+			request.SetupSet(r => r.Headers = It.IsAny<NameValueCollection>()).Callback<NameValueCollection>(h => headers = h);
+
+			var result = sut.OnBeforeResourceLoad(browser.Object, Mock.Of<IBrowser>(), Mock.Of<IFrame>(), request.Object, Mock.Of<IRequestCallback>());
+
+			Assert.AreEqual(CefReturnValue.Continue, result);
+			Assert.AreEqual(expectedUrl, currentUrl);
+			Assert.AreEqual(expectedHash, headers["X-SafeExamBrowser-ConfigKeyHash"]);
+			keyGenerator.Verify(g => g.CalculateConfigurationKeyHash(DataProofProtocol.DEFAULT_DEV_CONFIGURATION_KEY, expectedUrl), Times.Once);
+		}
+
 		private class TestableResourceHandler : ResourceHandler
 		{
 			internal TestableResourceHandler(

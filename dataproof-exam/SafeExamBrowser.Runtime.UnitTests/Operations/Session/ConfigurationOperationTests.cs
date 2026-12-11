@@ -735,6 +735,9 @@ namespace SafeExamBrowser.Runtime.UnitTests.Operations.Session
 			var defaultSettings = new AppSettings();
 			var loadedSettings = default(AppSettings);
 			defaultSettings.Browser.StartUrl = DataProofProtocol.DEFAULT_START_URL;
+			defaultSettings.Browser.ConfigurationKey = DataProofProtocol.DEFAULT_DEV_CONFIGURATION_KEY;
+			defaultSettings.Browser.SendConfigurationKey = true;
+			defaultSettings.Browser.SendBrowserExamKey = false;
 			appConfig.DataProofUriScheme = DataProofProtocol.SCHEME;
 
 			repository.Setup(r => r.LoadDefaultSettings()).Returns(defaultSettings);
@@ -747,6 +750,9 @@ namespace SafeExamBrowser.Runtime.UnitTests.Operations.Session
 			Assert.AreEqual(OperationResult.Success, result);
 			Assert.AreSame(defaultSettings, nextSession.Settings);
 			Assert.AreEqual(DataProofProtocol.DEFAULT_START_URL, nextSession.Settings.Browser.StartUrl);
+			Assert.AreEqual(DataProofProtocol.DEFAULT_DEV_CONFIGURATION_KEY, nextSession.Settings.Browser.ConfigurationKey);
+			Assert.IsTrue(nextSession.Settings.Browser.SendConfigurationKey);
+			Assert.IsFalse(nextSession.Settings.Browser.SendBrowserExamKey);
 		}
 
 		[TestMethod]

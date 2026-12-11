@@ -89,7 +89,7 @@
   </ItemGroup>
   <ItemGroup />
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
-  <Target Name="GenerateDataProofBuildMetadata" BeforeTargets="CoreCompile" Condition="'$(DataProofExamUrl)' != '' or '$(DataProofAllowedOrigins)' != '' or '$(DataProofQuitPasswordHash)' != ''">
+  <Target Name="GenerateDataProofBuildMetadata" BeforeTargets="CoreCompile" Condition="'$(DataProofExamUrl)' != '' or '$(DataProofAllowedOrigins)' != '' or '$(DataProofQuitPasswordHash)' != '' or '$(DataProofConfigKey)' != ''">
     <ItemGroup>
       <DataProofAssemblyMetadata Include="System.Reflection.AssemblyMetadataAttribute" Condition="'$(DataProofExamUrl)' != ''">
         <_Parameter1>DataProof.ExamUrl</_Parameter1>
@@ -102,6 +102,10 @@
       <DataProofAssemblyMetadata Include="System.Reflection.AssemblyMetadataAttribute" Condition="'$(DataProofQuitPasswordHash)' != ''">
         <_Parameter1>DataProof.QuitPasswordHash</_Parameter1>
         <_Parameter2>$(DataProofQuitPasswordHash)</_Parameter2>
+      </DataProofAssemblyMetadata>
+      <DataProofAssemblyMetadata Include="System.Reflection.AssemblyMetadataAttribute" Condition="'$(DataProofConfigKey)' != ''">
+        <_Parameter1>DataProof.ConfigKey</_Parameter1>
+        <_Parameter2>$(DataProofConfigKey)</_Parameter2>
       </DataProofAssemblyMetadata>
     </ItemGroup>
     <WriteCodeFragment Language="C#" OutputFile="$(IntermediateOutputPath)DataProofBuildMetadata.g.cs" AssemblyAttributes="@(DataProofAssemblyMetadata)" />

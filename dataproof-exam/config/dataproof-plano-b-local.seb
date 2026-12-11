@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>allowAudioCapture</key>
+  <true />
+  <key>allowBrowsingBackForward</key>
+  <false />
+  <key>allowDeveloperConsole</key>
+  <false />
+  <key>allowDictation</key>
+  <false />
+  <key>allowDisplayMirroring</key>
+  <false />
+  <key>allowDownloads</key>
+  <true />
+  <key>allowDownUploads</key>
+  <true />
+  <key>allowedDisplaysIgnoreFailure</key>
+  <false />
+  <key>allowedDisplaysMaxNumber</key>
+  <integer>1</integer>
+  <key>allowPreferencesWindow</key>
+  <false />
+  <key>allowPrint</key>
+  <false />
+  <key>allowQuit</key>
+  <true />
+  <key>allowScreenSharing</key>
+  <false />
+  <key>allowSiri</key>
+  <false />
+  <key>allowSpellCheck</key>
+  <false />
+  <key>allowUploads</key>
+  <true />
+  <key>allowVideoCapture</key>
+  <true />
+  <key>allowVirtualMachine</key>
+  <false />
+  <key>browserViewMode</key>
+  <integer>1</integer>
+  <key>browserWindowAllowAddressBar</key>
+  <false />
+  <key>browserWindowAllowReload</key>
+  <true />
+  <key>createNewDesktop</key>
+  <true />
+  <key>downloadAndOpenSebConfig</key>
+  <false />
+  <key>enableAltEsc</key>
+  <false />
+  <key>enableAltF4</key>
+  <false />
+  <key>enableAltTab</key>
+  <false />
+  <key>enableBrowserWindowToolbar</key>
+  <false />
+  <key>enableCtrlEsc</key>
+  <false />
+  <key>enableF12</key>
+  <false />
+  <key>enablePrintScreen</key>
+  <false />
+  <key>enableRightMouse</key>
+  <false />
+  <key>enableStartMenu</key>
+  <false />
+  <key>examSessionClearCookiesOnEnd</key>
+  <true />
+  <key>examSessionClearCookiesOnStart</key>
+  <true />
+  <key>examSessionReconfigureAllow</key>
+  <false />
+  <key>quitURL</key>
+  <string>http://localhost:3000/sair-prova</string>
+  <key>quitURLConfirm</key>
+  <true />
+  <key>removeBrowserProfile</key>
+  <true />
+  <key>sebConfigPurpose</key>
+  <integer>0</integer>
+  <key>sebServiceIgnore</key>
+  <true />
+  <key>sendBrowserExamKey</key>
+  <true />
+  <key>showReloadWarning</key>
+  <true />
+  <key>startURL</key>
+  <string>http://localhost:3000/</string>
+  <key>URLFilterEnable</key>
+  <true />
+  <key>URLFilterEnableContentFilter</key>
+  <false />
+  <key>URLFilterRules</key>
+  <array>
+    <dict>
+      <key>action</key>
+      <integer>1</integer>
+      <key>active</key>
+      <true />
+      <key>expression</key>
+      <string>http://localhost:3000</string>
+      <key>regex</key>
+      <false />
+    </dict>
+    <dict>
+      <key>action</key>
+      <integer>1</integer>
+      <key>active</key>
+      <true />
+      <key>expression</key>
+      <string>http://.127.0.0.1:3000</string>
+      <key>regex</key>
+      <false />
+    </dict>
+  </array>
+</dict>
+</plist>

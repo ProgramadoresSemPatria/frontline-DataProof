@@ -8,10 +8,16 @@
  */
 
 using System;
+using System.IO;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
 using SafeExamBrowser.Configuration.ConfigurationData;
 using SafeExamBrowser.Configuration.Contracts;
+using SafeExamBrowser.Configuration.Contracts.DataCompression;
+using SafeExamBrowser.Configuration.DataFormats;
+using SafeExamBrowser.Logging.Contracts;
+using SafeExamBrowser.Settings;
 using SafeExamBrowser.Settings.Browser;
 using SafeExamBrowser.Settings.Browser.Filter;
 using SafeExamBrowser.Settings.Security;
@@ -57,6 +63,50 @@ namespace SafeExamBrowser.Configuration.UnitTests.ConfigurationData
 			Assert.AreEqual(validHash.ToLowerInvariant(), DataProofProtocol.GetQuitPasswordHash(_ => validHash, _ => null));
 			Assert.IsNull(DataProofProtocol.GetQuitPasswordHash(_ => "senha-em-texto-plano", _ => null));
 			Assert.IsNull(DataProofProtocol.GetQuitPasswordHash(_ => null, _ => null));
+		}
+
+		[TestMethod]
+		public void GetConfigurationKey_MustReturnDeterministicDevDefaultWhenNoOverride()
+		{
+			var key = DataProofProtocol.GetConfigurationKey(_ => null, _ => null);
+
+			Assert.AreEqual(DataProofProtocol.DEFAULT_DEV_CONFIGURATION_KEY, key);
+			Assert.IsTrue(DataProofProtocol.IsValidConfigurationKey(key));
+		}
+
+		[TestMethod]
+		public void GetConfigurationKey_MustRespectEnvironmentOverBuildMetadata()
+		{
+			var envKey = new string('A', 64);
+			var buildKey = new string('b', 64);
+
+			var key = DataProofProtocol.GetConfigurationKey(
+				name => name == DataProofProtocol.ENV_CONFIGURATION_KEY ? $"  {envKey}  " : null,
+				name => name == DataProofProtocol.BUILD_METADATA_CONFIGURATION_KEY ? buildKey : null);
+
+			Assert.AreEqual(envKey.ToLowerInvariant(), key);
+		}
+
+		[TestMethod]
+		public void GetConfigurationKey_MustUseBuildMetadataWhenEnvironmentIsInvalid()
+		{
+			var buildKey = new string('C', 64);
+
+			var key = DataProofProtocol.GetConfigurationKey(
+				name => name == DataProofProtocol.ENV_CONFIGURATION_KEY ? "chave-invalida" : null,
+				name => name == DataProofProtocol.BUILD_METADATA_CONFIGURATION_KEY ? buildKey : null);
+
+			Assert.AreEqual(buildKey.ToLowerInvariant(), key);
+		}
+
+		[TestMethod]
+		public void GetConfigurationKey_MustFallbackToDevDefaultWhenAllOverridesAreInvalid()
+		{
+			var key = DataProofProtocol.GetConfigurationKey(
+				name => name == DataProofProtocol.ENV_CONFIGURATION_KEY ? "1234" : null,
+				name => name == DataProofProtocol.BUILD_METADATA_CONFIGURATION_KEY ? "nao-hex" : null);
+
+			Assert.AreEqual(DataProofProtocol.DEFAULT_DEV_CONFIGURATION_KEY, key);
 		}
 
 		[TestMethod]
@@ -202,6 +252,54 @@ namespace SafeExamBrowser.Configuration.UnitTests.ConfigurationData
 			Assert.IsFalse(settings.Browser.Filter.ProcessContentRequests);
 			Assert.IsTrue(settings.Browser.Filter.Rules.Any(r => r.Result == FilterResult.Allow && r.Expression == "http://localhost:3000"));
 			Assert.IsTrue(settings.Browser.Filter.Rules.Any(r => r.Result == FilterResult.Allow && r.Expression == "http://.127.0.0.1:3000"));
+
+			Assert.IsTrue(settings.Browser.SendConfigurationKey);
+			Assert.IsFalse(settings.Browser.SendBrowserExamKey);
+			Assert.IsTrue(DataProofProtocol.IsValidConfigurationKey(settings.Browser.ConfigurationKey));
+		}
+
+		[TestMethod]
+		public void PlanBLocalSebFile_MustProduceSameConfigurationKeyAsDefaultDevKey()
+		{
+			var sebPath = FindRepoFile("config", "dataproof-plano-b-local.seb");
+
+			Assert.IsNotNull(sebPath, "Arquivo config/dataproof-plano-b-local.seb não encontrado na árvore do repositório.");
+
+			var compressor = new Mock<IDataCompressor>();
+			compressor.Setup(c => c.IsCompressed(It.IsAny<Stream>())).Returns(false);
+
+			var parser = new XmlParser(compressor.Object, new Mock<ILogger>().Object);
+			var processor = new DataProcessor();
+			var settings = new AppSettings();
+
+			using (var stream = File.OpenRead(sebPath))
+			{
+				var parseResult = parser.TryParse(stream);
+
+				Assert.AreEqual(LoadStatus.Success, parseResult.Status);
+				processor.Process(parseResult.RawData, settings);
+			}
+
+			Assert.AreEqual(DataProofProtocol.DEFAULT_DEV_CONFIGURATION_KEY, settings.Browser.ConfigurationKey);
+		}
+
+		private static string FindRepoFile(params string[] relativeSegments)
+		{
+			var dir = new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
+
+			while (dir != null)
+			{
+				var candidate = Path.Combine(new[] { dir.FullName }.Concat(relativeSegments).ToArray());
+
+				if (File.Exists(candidate))
+				{
+					return candidate;
+				}
+
+				dir = dir.Parent;
+			}
+
+			return null;
 		}
 	}
 }
