@@ -84,6 +84,11 @@ namespace SafeExamBrowser.Browser.Handlers
 				return true;
 			}
 
+			if (TryHandleDataProofProtocol(webBrowser, frame, request))
+			{
+				return true;
+			}
+
 			if (Block(request))
 			{
 				if (request.ResourceType == ResourceType.MainFrame)
@@ -116,6 +121,44 @@ namespace SafeExamBrowser.Browser.Handlers
 				default:
 					return base.OnOpenUrlFromTab(webBrowser, browser, frame, targetUrl, targetDisposition, userGesture);
 			}
+		}
+
+		private bool TryHandleDataProofProtocol(IWebBrowser webBrowser, IFrame frame, IRequest request)
+		{
+			if (request == null || string.IsNullOrWhiteSpace(request.Url))
+			{
+				return false;
+			}
+
+			if (!Uri.TryCreate(request.Url, UriKind.Absolute, out var uri) || !DataProofProtocol.IsDataProofUri(uri, appConfig.DataProofUriScheme))
+			{
+				return false;
+			}
+
+			if (DataProofProtocol.TryResolveTargetUrl(uri, settings.StartUrl, out var targetUri, out var errorReason, appConfig.DataProofUriScheme))
+			{
+				logger.Info($"Redirecionando link de protocolo DataProof autorizado para '{(windowSettings.UrlPolicy.CanLog() ? targetUri.AbsoluteUri : "[URL oculta]")}'.");
+
+				if (frame != null)
+				{
+					frame.LoadUrl(targetUri.AbsoluteUri);
+				}
+				else
+				{
+					webBrowser?.Load(targetUri.AbsoluteUri);
+				}
+
+				return true;
+			}
+
+			logger.Warn($"Navegação bloqueada para link DataProof não autorizado: {errorReason}");
+
+			if (request.ResourceType == ResourceType.MainFrame)
+			{
+				RequestBlocked?.Invoke(request.Url);
+			}
+
+			return true;
 		}
 
 		private bool IsConfigurationFile(IRequest request, out string downloadUrl)

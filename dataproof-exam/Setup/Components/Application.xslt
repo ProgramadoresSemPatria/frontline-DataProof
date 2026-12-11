@@ -20,6 +20,12 @@
                 <wix:Verb Id="open" Command="Open" Argument="&quot;%1&quot;" TargetFile="MainExecutable" />
             </wix:Extension>
         </wix:ProgId>
+        <wix:RegistryKey Root="HKCR" Key="dataproof">
+            <wix:RegistryValue Value="URL:DataProof Exam Protocol" Type="string" />
+            <wix:RegistryValue Name="URL Protocol" Value="" Type="string" />
+            <wix:RegistryValue Key="DefaultIcon" Value="[#ApplicationIconFile]" Type="string" />
+            <wix:RegistryValue Key="shell\open\command" Value="&quot;[ApplicationDirectory]$(var.SafeExamBrowser.Runtime.TargetFileName)&quot; &quot;%1&quot;" Type="string" />
+        </wix:RegistryKey>
         <wix:RegistryKey Root="HKCR" Key="seb">
             <wix:RegistryValue Value="URL:Safe Exam Browser Protocol" Type="string" />
             <wix:RegistryValue Name="URL Protocol" Value="" Type="string" />

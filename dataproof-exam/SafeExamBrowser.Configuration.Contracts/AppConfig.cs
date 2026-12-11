@@ -142,6 +142,11 @@ namespace SafeExamBrowser.Configuration.Contracts
 		public string RuntimeLogFilePath { get; set; }
 
 		/// <summary>
+		/// Esquema URI customizado do protocolo DataProof Exam (ex.: dataproof://).
+		/// </summary>
+		public string DataProofUriScheme { get; set; }
+
+		/// <summary>
 		/// The URI scheme for SEB resources.
 		/// </summary>
 		public string SebUriScheme { get; set; }

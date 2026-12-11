@@ -728,5 +728,74 @@ namespace SafeExamBrowser.Runtime.UnitTests.Operations.Session
 
 			Assert.AreEqual(OperationResult.Success, result);
 		}
+
+		[TestMethod]
+		public void Perform_MustLoadEmbeddedSettingsForDataProofStartUri()
+		{
+			var defaultSettings = new AppSettings();
+			var loadedSettings = default(AppSettings);
+			defaultSettings.Browser.StartUrl = DataProofProtocol.DEFAULT_START_URL;
+			appConfig.DataProofUriScheme = DataProofProtocol.SCHEME;
+
+			repository.Setup(r => r.LoadDefaultSettings()).Returns(defaultSettings);
+
+			var sut = new ConfigurationOperation(new[] { "SafeExamBrowser.exe", "dataproof://start" }, dependencies, fileSystem.Object, hashAlgorithm.Object, repository.Object, uiFactory.Object);
+			var result = sut.Perform();
+
+			repository.Verify(r => r.LoadDefaultSettings(), Times.Once);
+			repository.Verify(r => r.TryLoadSettings(It.IsAny<Uri>(), out loadedSettings, It.IsAny<PasswordParameters>()), Times.Never);
+			Assert.AreEqual(OperationResult.Success, result);
+			Assert.AreSame(defaultSettings, nextSession.Settings);
+			Assert.AreEqual(DataProofProtocol.DEFAULT_START_URL, nextSession.Settings.Browser.StartUrl);
+		}
+
+		[TestMethod]
+		public void Perform_MustResolveAuthorizedDataProofExamUrl()
+		{
+			var defaultSettings = new AppSettings();
+			defaultSettings.Browser.StartUrl = DataProofProtocol.DEFAULT_START_URL;
+			appConfig.DataProofUriScheme = DataProofProtocol.SCHEME;
+
+			repository.Setup(r => r.LoadDefaultSettings()).Returns(defaultSettings);
+
+			var sut = new ConfigurationOperation(
+				new[] { "SafeExamBrowser.exe", "dataproof://exam?url=http%3A%2F%2Flocalhost%3A3000%2Ftentativas%2F42" },
+				dependencies,
+				fileSystem.Object,
+				hashAlgorithm.Object,
+				repository.Object,
+				uiFactory.Object);
+			var result = sut.Perform();
+
+			Assert.AreEqual(OperationResult.Success, result);
+			Assert.AreEqual("http://localhost:3000/tentativas/42", nextSession.Settings.Browser.StartUrl);
+		}
+
+		[TestMethod]
+		public void Perform_MustRejectUnauthorizedDataProofExamUrl()
+		{
+			var defaultSettings = new AppSettings();
+			var loadedSettings = default(AppSettings);
+			var text = new Mock<IText>();
+
+			defaultSettings.Browser.StartUrl = DataProofProtocol.DEFAULT_START_URL;
+			appConfig.DataProofUriScheme = DataProofProtocol.SCHEME;
+			text.Setup(t => t.Get(It.IsAny<TextKey>())).Returns(string.Empty);
+			dependencies = new Dependencies(dependencies.ClientBridge, dependencies.Logger, dependencies.MessageBox, dependencies.RuntimeWindow, dependencies.RuntimeContext, text.Object);
+			repository.Setup(r => r.LoadDefaultSettings()).Returns(defaultSettings);
+
+			var sut = new ConfigurationOperation(
+				new[] { "SafeExamBrowser.exe", "dataproof://exam?url=https%3A%2F%2Fevil.example.com%2F" },
+				dependencies,
+				fileSystem.Object,
+				hashAlgorithm.Object,
+				repository.Object,
+				uiFactory.Object);
+			var result = sut.Perform();
+
+			Assert.AreEqual(OperationResult.Failed, result);
+			messageBox.Verify(m => m.Show(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<MessageBoxAction>(), It.IsAny<MessageBoxIcon>(), It.IsAny<IWindow>()), Times.Once);
+			repository.Verify(r => r.TryLoadSettings(It.IsAny<Uri>(), out loadedSettings, It.IsAny<PasswordParameters>()), Times.Never);
+		}
 	}
 }

@@ -85,6 +85,11 @@ namespace SafeExamBrowser.Browser.Handlers
 				return CefReturnValue.Cancel;
 			}
 
+			if (!TryHandleDataProofScheme(request))
+			{
+				return CefReturnValue.Cancel;
+			}
+
 			AppendCustomHeaders(webBrowser, request);
 			ReplaceSebScheme(request);
 
@@ -93,6 +98,12 @@ namespace SafeExamBrowser.Browser.Handlers
 
 		protected override bool OnProtocolExecution(IWebBrowser webBrowser, IBrowser browser, IFrame frame, IRequest request)
 		{
+			if (request != null && Uri.TryCreate(request.Url, UriKind.Absolute, out var uri) && DataProofProtocol.IsDataProofUri(uri, appConfig.DataProofUriScheme))
+			{
+				// Impede delegar dataproof:// ao SO quando já estamos dentro da sessão (evita segunda instância).
+				return false;
+			}
+
 			return true;
 		}
 
@@ -196,6 +207,28 @@ namespace SafeExamBrowser.Browser.Handlers
 			}
 
 			return redirect;
+		}
+
+		private bool TryHandleDataProofScheme(IRequest request)
+		{
+			if (request == null || string.IsNullOrWhiteSpace(request.Url))
+			{
+				return true;
+			}
+
+			if (!Uri.TryCreate(request.Url, UriKind.Absolute, out var uri) || !DataProofProtocol.IsDataProofUri(uri, appConfig.DataProofUriScheme))
+			{
+				return true;
+			}
+
+			if (DataProofProtocol.TryResolveTargetUrl(uri, settings.StartUrl, out var targetUri, out var errorReason, appConfig.DataProofUriScheme))
+			{
+				request.Url = targetUri.AbsoluteUri;
+				return true;
+			}
+
+			logger.Warn($"Recurso com protocolo DataProof bloqueado: {errorReason}");
+			return false;
 		}
 
 		private void ReplaceSebScheme(IRequest request)

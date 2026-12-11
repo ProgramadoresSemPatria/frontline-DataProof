@@ -291,6 +291,42 @@ namespace SafeExamBrowser.Browser.UnitTests.Handlers
 			callback.Verify(c => c.Continue(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
 		}
 
+		[TestMethod]
+		public void MustRedirectAuthorizedDataProofProtocolLink()
+		{
+			var frame = new Mock<IFrame>();
+			var request = new Mock<IRequest>();
+
+			appConfig.DataProofUriScheme = DataProofProtocol.SCHEME;
+			settings.StartUrl = DataProofProtocol.DEFAULT_START_URL;
+			request.SetupGet(r => r.Url).Returns("dataproof://exam?url=http%3A%2F%2Flocalhost%3A3000%2Ftentativas%2F10");
+
+			var handled = sut.OnBeforeBrowse(Mock.Of<IWebBrowser>(), Mock.Of<IBrowser>(), frame.Object, request.Object, true, false);
+
+			Assert.IsTrue(handled);
+			frame.Verify(f => f.LoadUrl("http://localhost:3000/tentativas/10"), Times.Once);
+		}
+
+		[TestMethod]
+		public void MustBlockUnauthorizedDataProofProtocolLink()
+		{
+			var blockedEventFired = false;
+			var frame = new Mock<IFrame>();
+			var request = new Mock<IRequest>();
+
+			appConfig.DataProofUriScheme = DataProofProtocol.SCHEME;
+			settings.StartUrl = DataProofProtocol.DEFAULT_START_URL;
+			request.SetupGet(r => r.ResourceType).Returns(ResourceType.MainFrame);
+			request.SetupGet(r => r.Url).Returns("dataproof://exam?url=https%3A%2F%2Fevil.com");
+			sut.RequestBlocked += _ => blockedEventFired = true;
+
+			var handled = sut.OnBeforeBrowse(Mock.Of<IWebBrowser>(), Mock.Of<IBrowser>(), frame.Object, request.Object, true, false);
+
+			Assert.IsTrue(handled);
+			Assert.IsTrue(blockedEventFired);
+			frame.Verify(f => f.LoadUrl(It.IsAny<string>()), Times.Never);
+		}
+
 		private class TestableRequestHandler : RequestHandler
 		{
 			internal TestableRequestHandler(

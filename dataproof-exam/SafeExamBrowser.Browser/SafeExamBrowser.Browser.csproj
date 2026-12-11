@@ -112,6 +112,7 @@
     <Compile Include="Handlers\DragHandler.cs" />
     <Compile Include="Handlers\FocusHandler.cs" />
     <Compile Include="Handlers\KeyboardHandler.cs" />
+    <Compile Include="Handlers\PermissionHandler.cs" />
     <Compile Include="Handlers\RenderProcessMessageHandler.cs" />
     <Compile Include="Handlers\RequestHandler.cs" />
     <Compile Include="Handlers\ResourceHandler.cs" />

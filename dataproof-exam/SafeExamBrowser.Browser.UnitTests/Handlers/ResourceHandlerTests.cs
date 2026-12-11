@@ -329,6 +329,49 @@ namespace SafeExamBrowser.Browser.UnitTests.Handlers
 			Assert.AreEqual("456", userId);
 		}
 
+		[TestMethod]
+		public void MustReplaceAuthorizedDataProofScheme()
+		{
+			var request = new Mock<IRequest>();
+			var url = default(string);
+
+			appConfig.DataProofUriScheme = DataProofProtocol.SCHEME;
+			settings.StartUrl = DataProofProtocol.DEFAULT_START_URL;
+			request.SetupGet(r => r.Headers).Returns(new NameValueCollection());
+			request.SetupGet(r => r.Url).Returns("dataproof://prova/abc123");
+			request.SetupSet(r => r.Url = It.IsAny<string>()).Callback<string>(u => url = u);
+
+			var result = sut.OnBeforeResourceLoad(Mock.Of<IWebBrowser>(), Mock.Of<IBrowser>(), Mock.Of<IFrame>(), request.Object, Mock.Of<IRequestCallback>());
+
+			Assert.AreEqual(CefReturnValue.Continue, result);
+			Assert.AreEqual("http://localhost:3000/tentativas/abc123", url);
+		}
+
+		[TestMethod]
+		public void MustCancelUnauthorizedDataProofScheme()
+		{
+			var request = new Mock<IRequest>();
+
+			appConfig.DataProofUriScheme = DataProofProtocol.SCHEME;
+			settings.StartUrl = DataProofProtocol.DEFAULT_START_URL;
+			request.SetupGet(r => r.Url).Returns("dataproof://exam?url=https%3A%2F%2Fevil.com");
+
+			var result = sut.OnBeforeResourceLoad(Mock.Of<IWebBrowser>(), Mock.Of<IBrowser>(), Mock.Of<IFrame>(), request.Object, Mock.Of<IRequestCallback>());
+
+			Assert.AreEqual(CefReturnValue.Cancel, result);
+		}
+
+		[TestMethod]
+		public void MustNotDelegateDataProofProtocolToOperatingSystem()
+		{
+			var request = new Mock<IRequest>();
+
+			appConfig.DataProofUriScheme = DataProofProtocol.SCHEME;
+			request.SetupGet(r => r.Url).Returns("dataproof://start");
+
+			Assert.IsFalse(sut.OnProtocolExecution(default, default, default, request.Object));
+		}
+
 		private class TestableResourceHandler : ResourceHandler
 		{
 			internal TestableResourceHandler(

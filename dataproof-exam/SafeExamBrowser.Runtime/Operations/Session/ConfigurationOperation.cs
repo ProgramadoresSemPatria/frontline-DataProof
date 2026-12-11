@@ -52,7 +52,11 @@ namespace SafeExamBrowser.Runtime.Operations.Session
 			var result = OperationResult.Failed;
 			var isValidUri = TryInitializeSettingsUri(out var uri, out var source);
 
-			if (isValidUri)
+			if (isValidUri && source == UriSource.CommandLine && IsDataProofProtocolUri(uri))
+			{
+				result = LoadSettingsForDataProofProtocol(uri);
+			}
+			else if (isValidUri)
 			{
 				result = LoadSettingsForStartup(uri, source);
 			}
@@ -99,6 +103,34 @@ namespace SafeExamBrowser.Runtime.Operations.Session
 			Context.Next.Settings = repository.LoadDefaultSettings();
 
 			return OperationResult.Success;
+		}
+
+		private OperationResult LoadSettingsForDataProofProtocol(Uri uri)
+		{
+			Logger.Info($"Protocolo DataProof detectado na linha de comando: '{uri}'. Carregando configuração embutida...");
+
+			var settings = repository.LoadDefaultSettings();
+			var scheme = Context.Next?.AppConfig?.DataProofUriScheme;
+
+			if (DataProofProtocol.TryResolveTargetUrl(uri, settings.Browser.StartUrl, out var targetUri, out var errorReason, scheme))
+			{
+				settings.Browser.StartUrl = targetUri.AbsoluteUri;
+				Context.Next.Settings = settings;
+
+				Logger.Info($"Link DataProof validado com sucesso. URL da prova definida para '{targetUri.AbsoluteUri}'.");
+
+				return OperationResult.Success;
+			}
+
+			Logger.Warn($"Link DataProof rejeitado por política de segurança ('{uri}'): {errorReason}");
+			ShowFailureMessage(LoadStatus.NotSupported, uri);
+
+			return OperationResult.Failed;
+		}
+
+		private bool IsDataProofProtocolUri(Uri uri)
+		{
+			return DataProofProtocol.IsDataProofUri(uri, Context.Next?.AppConfig?.DataProofUriScheme);
 		}
 
 		private OperationResult LoadSettingsForStartup(Uri uri, UriSource source)
