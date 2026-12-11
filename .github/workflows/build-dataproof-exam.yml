@@ -61,10 +61,13 @@ jobs:
           DATAPROOF_CONFIG_KEY_SECRET: ${{ secrets.DATAPROOF_CONFIG_KEY }}
           DATAPROOF_QUIT_PASSWORD_HASH_SECRET: ${{ secrets.DATAPROOF_QUIT_PASSWORD_HASH }}
         run: |
+          $solutionDir = (Join-Path (Get-Location).Path '')
+          if (-not $solutionDir.EndsWith('\')) { $solutionDir += '\' }
           $commonProps = @(
             '/p:Configuration=Release',
             '/p:Platform=x64',
             '/p:LangVersion=latest',
+            "/p:SolutionDir=$solutionDir",
             '/verbosity:minimal'
           )
 
