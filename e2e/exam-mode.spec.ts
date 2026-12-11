@@ -52,16 +52,7 @@ test('modo prova: consentimento, tela cheia, pausa, colar e sessão única', asy
   });
   expect(prevented).toBe(true);
 
-  // 4. Sair da tela cheia pausa e esconde o conteúdo.
-  await page.evaluate(() => document.exitFullscreen());
-  await expect(page.getByRole('heading', { name: 'Prova pausada' })).toBeVisible();
-  await expect(page.getByText('Baixar vendas.csv')).toHaveCount(0);
-  await shot(page, '12-pausada');
-  await page.getByRole('button', { name: 'Voltar para a tela cheia' }).click();
-  await expect(page.getByText('Baixar vendas.csv')).toBeVisible();
-  await expect.poll(() => eventTypes(page, eventsUrl), { timeout: 10_000 }).toEqual(expect.arrayContaining(['saiu_tela_cheia', 'tentou_colar']));
-
-  // 5. Segunda aba no mesmo navegador: a primeira é bloqueada.
+  // 4. Segunda aba no mesmo navegador: a primeira é bloqueada.
   const second = await page.context().newPage();
   await second.goto(desafio);
   await second.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();
@@ -72,6 +63,7 @@ test('modo prova: consentimento, tela cheia, pausa, colar e sessão única', asy
   expect(await eventTypes(page, eventsUrl)).toContain('segunda_sessao');
   await second.close();
 });
+
 
 test('I1: recarga retoma a sessão; troca real de aba desclassifica no servidor', async ({ page }) => {
   test.setTimeout(90_000);
@@ -115,6 +107,32 @@ test('I1: recarga retoma a sessão; troca real de aba desclassifica no servidor'
   // O estado persiste após refresh; conteúdo e envio ficam bloqueados.
   await page.reload();
   await expect(page.getByRole('alert').getByRole('heading', { name: 'Tentativa desclassificada' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Enviar prova final' })).toHaveCount(0);
+  if (process.env.E2E_RECORD_VIDEO === '1') await page.waitForTimeout(11_000);
+});
+
+test('sair da tela cheia desclassifica e não permite retomar', async ({ page }) => {
+  await signUp(page, 'SaiuTelaCheia');
+  await page.locator('[data-track="data-engineer"]').getByRole('button', { name: 'Iniciar tentativa' }).click();
+  await expect(page).toHaveURL(/\/tentativas\/[a-f0-9]{24}$/);
+  const attemptUrl = new URL(page.url()).pathname;
+  const challengeUrl = `${attemptUrl}/desafio`;
+  const eventsUrl = `${attemptUrl}/eventos`;
+  await page.goto(challengeUrl);
+  await page.getByLabel(/Li e aceito/).check();
+  await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
+  await page.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();
+  await expect(page.getByText('Baixar vendas.csv')).toBeVisible();
+
+  await page.evaluate(() => document.exitFullscreen());
+  await expect(page.getByRole('alert').getByRole('heading', { name: 'Tentativa desclassificada' })).toBeVisible();
+  await expect(page.getByText('Baixar vendas.csv')).toHaveCount(0);
+  expect(await eventTypes(page, eventsUrl)).toContain('saiu_tela_cheia');
+  await shot(page, '15-saida-tela-cheia-desclassificada');
+
+  await page.reload();
+  await expect(page.getByRole('alert').getByRole('heading', { name: 'Tentativa desclassificada' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Iniciar prova (tela cheia)' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Enviar prova final' })).toHaveCount(0);
   if (process.env.E2E_RECORD_VIDEO === '1') await page.waitForTimeout(11_000);
 });
