@@ -32,9 +32,28 @@ const interviewQuestion = z.object({
 
 export const interviewQuestionsSchema = z.object({
   questions: z.array(interviewQuestion).length(2),
-});
+}).refine((value) => value.questions.length !== 2 || value.questions[0].questionId !== value.questions[1].questionId, 'Perguntas precisam ter IDs distintos.');
 
 export type InterviewQuestions = z.infer<typeof interviewQuestionsSchema>;
+
+/** Entrada da geração de perguntas da defesa consumida pela Frente B. */
+export type InterviewSource = {
+  excerpts: { file: string; text: string }[];
+  criteria: { id: string; label: string; evidence: string }[];
+};
+
+/** A citação precisa existir literalmente nas respostas exportadas pela Frente A. */
+export function parseInterviewQuestions(raw: unknown, source: InterviewSource): InterviewQuestions {
+  const parsed = interviewQuestionsSchema.parse(raw);
+  const excerpts = source.excerpts.map((excerpt) => excerpt.text);
+  if (parsed.questions.some((question) => !excerpts.some((text) => text.includes(question.quote)))) {
+    throw new Error('Pergunta cita trecho que não consta da entrega.');
+  }
+  if (parsed.questions[0].quote === parsed.questions[1].quote) {
+    throw new Error('Perguntas precisam abordar trechos distintos.');
+  }
+  return parsed;
+}
 
 const evidenceItem = z.object({
   type: z.string().min(1),
