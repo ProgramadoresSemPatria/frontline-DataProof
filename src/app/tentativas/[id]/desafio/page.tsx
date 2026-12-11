@@ -103,8 +103,8 @@ function ConsentCard({ attemptId }: { attemptId: string }) {
     <ul className="small">
       <li><b>Finalidade:</b> garantir a integridade da prova e da certificação.</li>
       <li><b>Câmera e microfone:</b> são medidos só no seu navegador, sem gravação contínua. Uma foto só é guardada quando há alerta.</li>
-      <li><b>Troca de aba:</b> ocultar a prova ao mudar de aba desclassifica a tentativa. Recarregar esta mesma aba retoma a sessão; abrir o seletor de arquivos não desclassifica.</li>
-      <li><b>Outros eventos:</b> sair da tela cheia, perder o foco, colar texto, abrir a prova em outra aba, usar um segundo monitor e falar sem parar por 10 s ou mais são registrados e contam para um índice de integridade.</li>
+      <li><b>Saída da prova:</b> trocar de aba, perder o foco ou sair da tela cheia desclassifica a tentativa e bloqueia a retomada. Recarregar retoma apenas se a tentativa continuar aberta; o seletor de arquivos é exceção.</li>
+      <li><b>Outros eventos:</b> colar texto, abrir a prova em outra aba, usar um segundo monitor e falar sem parar por 10 s ou mais são registrados e contam para um índice de integridade.</li>
       <li><b>Retenção:</b> {RETENTION_DAYS} dias; depois eventos e fotos são apagados automaticamente.</li>
       <li><b>Seus direitos:</b> decisões tomadas com apoio de IA podem ser contestadas e revistas por uma pessoa (LGPD, art. 20).</li>
     </ul>
