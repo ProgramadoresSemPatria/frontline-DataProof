@@ -6,6 +6,7 @@ import { evaluateMultipleChoice } from './multiple-choice';
 const text = z.string().trim().min(1).max(800);
 const evidence = z.string().max(300);
 const criterion = z.object({ id: z.string(), points: z.number().finite().min(0), justification: text, evidenceLine: z.number().int().min(0) }).strict();
+const resolvedCriterion = criterion.extend({ evidence });
 
 export const AiCorrectionSchema = z.object({
   practice: z.array(z.object({ questionId: z.string(), criteria: z.array(criterion) }).strict()),
@@ -14,8 +15,24 @@ export const AiCorrectionSchema = z.object({
   manipulation: z.object({ detected: z.boolean(), evidence }).strict(),
 }).strict();
 
+/** Formato validado da correção persistida, usado também pelo contrato interno da Frente B. */
+export const GradedCorrectionSchema = z.object({
+  practice: z.array(z.object({ questionId: z.string(), criteria: z.array(resolvedCriterion) }).strict()),
+  quality: z.object({ criteria: z.array(resolvedCriterion) }).strict(),
+  analysis: AiCorrectionSchema.shape.analysis,
+  manipulation: AiCorrectionSchema.shape.manipulation,
+  analysisPoints: z.number().finite().min(0),
+  practicePoints: z.number().finite().min(0),
+  qualityPoints: z.number().finite().min(0),
+  functionalityPoints: z.number().finite().min(0),
+  promptVersion: z.string().min(1),
+  model: z.string().min(1),
+  questionBankVersion: z.string().min(1),
+  rubricVersions: z.record(z.string(), z.string().min(1)),
+}).strict();
+
 export type AiCorrectionOutput = z.infer<typeof AiCorrectionSchema>;
-type ResolvedCriterion = z.infer<typeof criterion> & { evidence: string };
+type ResolvedCriterion = z.infer<typeof resolvedCriterion>;
 export type GradedCorrection = Omit<AiCorrectionOutput, 'practice' | 'quality'> & {
   practice: { questionId: string; criteria: ResolvedCriterion[] }[];
   quality: { criteria: ResolvedCriterion[] };
