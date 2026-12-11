@@ -78,7 +78,7 @@ describe('emissão interna de credencial', () => {
     const config = await testConfig();
     mocked.getOwnAttempt.mockResolvedValueOnce({ ...attempt, submittedAt: undefined });
     await expect(issueApprovedCredential(session, String(attemptId), config)).rejects.toThrow('entrega final');
-    for (const state of ['in_progress', 'infra_failure', 'failed'] as const) {
+    for (const state of ['in_progress', 'infra_failure', 'failed', 'disqualified'] as const) {
       mocked.getOwnAttempt.mockResolvedValueOnce({ ...attempt, state });
       await expect(issueApprovedCredential(session, String(attemptId), config)).rejects.toThrow('entrega final');
     }

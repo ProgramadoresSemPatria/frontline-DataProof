@@ -20,7 +20,7 @@ export type CredentialIssueConfig = { baseUrl: string; issuerName: string; signi
 export class CredentialConfigurationError extends Error {}
 
 async function canIssueCredential(database: Db, attempt: AttemptDoc): Promise<boolean> {
-  if (!attempt.submittedAt || ['created', 'in_progress', 'infra_failure', 'failed'].includes(attempt.state) ||
+  if (!attempt.submittedAt || ['created', 'in_progress', 'infra_failure', 'failed', 'disqualified'].includes(attempt.state) ||
       DEFAULT_POLICY.status !== 'approved') return false;
   const ownership = { attemptId: attempt._id, userId: attempt.userId };
   const decision = await col.decisions(database).findOne(ownership);

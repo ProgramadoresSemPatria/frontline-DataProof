@@ -4,7 +4,7 @@ import { EVENT_LABELS, type ClientEvent, type IntegrityEventType } from '@/domai
 import { useFaceAlerts } from './exam/useFaceAlerts';
 import { useMicAlerts } from './exam/useMicAlerts';
 
-type Phase = 'idle' | 'running' | 'paused' | 'blocked';
+type Phase = 'idle' | 'running' | 'paused' | 'blocked' | 'disqualified';
 type Summary = { index: number; events: { type: IntegrityEventType; at: string }[] };
 
 /**
@@ -38,10 +38,26 @@ export function ExamMode({ attemptId, children }: { attemptId: string; children:
     }
     // Trava teclas como Esc (só Chrome/Edge em tela cheia); sem suporte, segue normalmente.
     try { await (navigator as Navigator & { keyboard?: { lock?: () => Promise<void> } }).keyboard?.lock?.(); } catch {}
-    const res = await fetch(`${base}/sessao`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'start' }) }).catch(() => null);
+    const sessionKey = `dp-exam-session-${attemptId}`;
+    let resumeId = sessionStorage.getItem(sessionKey) ?? undefined;
+    if (resumeId && channel.current) {
+      const probeId = crypto.randomUUID();
+      let anotherTabHasSession = false;
+      const onSessionProbe = (event: MessageEvent) => {
+        const message = event.data as { type?: string; probeId?: string; sessionId?: string };
+        if (message.type === 'session-present' && message.probeId === probeId && message.sessionId === resumeId) anotherTabHasSession = true;
+      };
+      channel.current.addEventListener('message', onSessionProbe);
+      channel.current.postMessage({ type: 'probe-session', probeId, sessionId: resumeId });
+      await new Promise(resolve => window.setTimeout(resolve, 150));
+      channel.current.removeEventListener('message', onSessionProbe);
+      if (anotherTabHasSession) resumeId = undefined;
+    }
+    const res = await fetch(`${base}/sessao`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'start', resumeId }) }).catch(() => null);
     if (!res?.ok) { setError('Não foi possível iniciar a prova. Recarregue a página.'); return; }
     sessionId.current = (await res.json()).id;
-    channel.current?.postMessage('nova-sessao');
+    sessionStorage.setItem(sessionKey, sessionId.current);
+    channel.current?.postMessage({ type: 'nova-sessao', sessionId: sessionId.current });
     setPhase('running');
   }
 
@@ -102,7 +118,14 @@ export function ExamMode({ attemptId, children }: { attemptId: string; children:
 
   useEffect(() => {
     const c = channel.current = new BroadcastChannel(`dp-exam-${attemptId}`);
-    c.onmessage = e => { if (e.data === 'nova-sessao') setPhase(p => (p === 'idle' ? p : 'blocked')); };
+    c.onmessage = e => {
+      const message = e.data as { type?: string; probeId?: string; sessionId?: string };
+      if (message.type === 'probe-session' && message.sessionId === sessionId.current && sessionId.current) {
+        c.postMessage({ type: 'session-present', probeId: message.probeId, sessionId: sessionId.current });
+      } else if (message.type === 'nova-sessao' && message.sessionId !== sessionId.current) {
+        setPhase(p => (p === 'idle' ? p : 'blocked'));
+      }
+    };
     return () => c.close();
   }, [attemptId]);
 
@@ -114,6 +137,26 @@ export function ExamMode({ attemptId, children }: { attemptId: string; children:
   useEffect(() => {
     if (!active) return;
     let hiddenAt = 0, blurAt = 0;
+    let pageLeaving = false;
+    let disqualificationStarted = false;
+    let tabSwitchTimer = 0;
+    const disqualify = () => {
+      if (!hiddenAt || pageLeaving || picking.current || disqualificationStarted) return;
+      disqualificationStarted = true;
+      const durationMs = Date.now() - hiddenAt;
+      fetch(`${base}/eventos`, {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ events: [{ type: 'trocou_aba', durationMs }] }), keepalive: true,
+      }).then(res => {
+        if (res.ok) { queue.current = []; setPhase('disqualified'); }
+        else disqualificationStarted = false;
+      }).catch(() => { disqualificationStarted = false; });
+    };
+    const onPageHide = () => {
+      // visibilitychange(hidden) também ocorre antes de recarregar/navegar; pagehide cancela o falso positivo.
+      pageLeaving = true;
+      window.clearTimeout(tabSwitchTimer);
+    };
     const onFullscreen = () => {
       if (!document.fullscreenElement) {
         if (picking.current) return;
@@ -127,8 +170,15 @@ export function ExamMode({ attemptId, children }: { attemptId: string; children:
     };
     const onVisibility = () => {
       if (picking.current) return;
-      if (document.hidden) hiddenAt = Date.now();
-      else if (hiddenAt) { record({ type: 'trocou_aba', durationMs: Date.now() - hiddenAt }); hiddenAt = 0; }
+      if (document.hidden) {
+        hiddenAt = Date.now();
+        // Adia até o próximo ciclo para deixar o pagehide de recarga cancelar a classificação.
+        tabSwitchTimer = window.setTimeout(disqualify, 250);
+      } else if (hiddenAt) {
+        window.clearTimeout(tabSwitchTimer);
+        disqualify();
+        hiddenAt = 0;
+      }
     };
     // Se a página está oculta, o blur já conta como troca de aba.
     const onBlur = () => { if (!picking.current && !document.hidden) blurAt = Date.now(); };
@@ -143,19 +193,27 @@ export function ExamMode({ attemptId, children }: { attemptId: string; children:
     };
     document.addEventListener('fullscreenchange', onFullscreen);
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', onPageHide);
     window.addEventListener('blur', onBlur);
     window.addEventListener('focus', onFocus);
     return () => {
       document.removeEventListener('fullscreenchange', onFullscreen);
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', onPageHide);
+      window.clearTimeout(tabSwitchTimer);
       window.removeEventListener('blur', onBlur);
       window.removeEventListener('focus', onFocus);
     };
-  }, [active, record]);
+  }, [active, base, record]);
 
   if (phase === 'blocked') return (
     <section className="card" role="alert"><h3>Esta prova foi aberta em outra aba ou dispositivo</h3>
       <p className="small muted">Só uma sessão de prova pode ficar aberta. Continue na outra aba ou recarregue esta página para retomar aqui (a outra será encerrada e o evento fica registrado).</p></section>
+  );
+
+  if (phase === 'disqualified') return (
+    <section className="card" role="alert"><h3>Tentativa desclassificada</h3>
+      <p className="small muted">A prova ficou oculta ao trocar de aba. O servidor encerrou esta tentativa e não aceita mais respostas.</p></section>
   );
 
   if (phase === 'idle') return (
@@ -164,12 +222,12 @@ export function ExamMode({ attemptId, children }: { attemptId: string; children:
       <details className="challenge-disclosure"><summary>Regras de integridade da prova</summary>
       <ul className="small">
         <li>A prova roda em tela cheia. Ao sair dela, o conteúdo some até você voltar.</li>
-        <li>Trocar de aba, perder o foco da janela e colar texto viram eventos de integridade.</li>
+        <li>Trocar de aba desclassifica a tentativa. Perder o foco e colar texto viram eventos de integridade.</li>
         <li>Copiar, colar, recortar, arrastar e o clique direito ficam bloqueados na área da prova.</li>
         <li>Câmera e microfone ficam ligados: sem rosto, mais de um rosto e fala contínua por 10 s viram eventos (nada é gravado).</li>
         <li>Um segundo monitor conectado também é registrado.</li>
         <li>Só uma aba ou dispositivo por vez: abrir a prova em outro lugar bloqueia este.</li>
-        <li>Para enviar arquivos, o seletor do sistema pode ser aberto sem penalidade.</li>
+        <li>Recarregar esta mesma aba permite retomar. O seletor de arquivos pode ser aberto sem penalidade.</li>
       </ul>
       </details>
       {error && <p className="error" role="alert">{error}</p>}

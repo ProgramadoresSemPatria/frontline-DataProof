@@ -29,7 +29,7 @@ Etapas: 1 Avaliação · 2 Fundação · 3 Trabalho real · 4 Credencial · 5 En
 | P19 | Ciclo de vida (revogação, rotação) | 4 | P18 | em andamento | Revogação local e chave histórica implementadas; falta fechar E2E administrativo e lista de status portátil |
 | P20 | Verificação pública | 4 | P18, P19 | concluída (ambiente de teste) | Assinatura, validade e estado atual testados; origem HTTPS real pendente |
 | P21 | Compartilhamento | 4 | P20 | em andamento | URL, QR, JSON, PDF imprimível, PNG e LinkedIn em teste |
-| P22 | Testar certificação | 4 | P18–P21 | em andamento | Original, alterado e revogado testados em Mongo real; jornada de aprovação B ainda pendente |
+| P22 | Testar certificação | 4 | P18–P21 | em andamento | Jornada B até a verificação testada com dados sintéticos, incluindo certificado alterado e revogado; HTTPS real pendente |
 | P23 | Testar jornadas das três trilhas | 5 | P12–P16, P22 | parcial (A9: escolha, questões e envio nos três Paths em E2E local) | Aprovação e reprovação por trilha; falha de infra; emissão duplicada |
 | P24 | Demonstração e operação | 5 | P23, P36 | pendente | Roteiro, contas demo, custos, retenção, registro de uso de IA |
 | P25 | Blocos das trilhas | C | P01 | parcial (blocos em código, conteúdo a revisar) | Objetivos e pré-requisitos conferidos |
@@ -68,7 +68,7 @@ Plano detalhado em `docs/hackathon.md`. Prioridade sobre as demais tarefas duran
 | # | Task | Prioridade | Prova |
 |---|---|---|---|
 | P37 | Consentimento LGPD + check-in (teste de câmera, selfie, documento) | alta | E2E com prints; sem consentimento não libera o desafio |
-| P38 | Sessão de prova: tela cheia, uma sessão ativa, relógio no servidor | alta | E2E: segunda aba/sessão bloqueada; saída da tela cheia registrada |
+| P38 | Sessão de prova: tela cheia, uma sessão ativa, relógio no servidor; I1 desclassifica por troca real de aba e permite retomar após recarga | alta | E2E: segunda aba/sessão bloqueada; troca de aba encerra atomicamente; recarga e seletor de arquivo não desclassificam |
 | P39 | Registro de eventos de integridade + pontuação de risco por tentativa | alta | testes unitários da pontuação; eventos visíveis no admin |
 | P40 | Fotos aleatórias da webcam + detecção de rosto no navegador | média | E2E com câmera falsa; alerta de rosto ausente/dois rostos |
 | P41 | Defesa com IA ao vivo sobre o código e a variante do aluno | alta | evals com respostas certas e coladas |
@@ -86,6 +86,12 @@ Para Yago: a troca de aba durante uma prova ativa deve encerrar a tentativa imed
 | P46 | Lista remota de programas proibidos, câmera virtual, segundo monitor e acesso remoto | alta | testes em máquina real: cada caso bloqueia ou gera evento |
 | P47 | Telemetria/batimento e impressão digital do equipamento | média | eventos no registro da tentativa; mesma máquina em 2 contas gera alerta |
 | P48 | Assinatura, instalador, atualização automática e guia do aluno | alta | instalação limpa sem aviso de app não confiável no Windows e no macOS |
+
+Progresso P44 / H9 (E2 — Dia 2): `em andamento` — fork Windows importado em `dataproof-exam/` com rebranding DataProof Exam (ícones `.ico`, `SplashScreen.png`, `Logo.png`, `AssemblyInfo.cs`, janelas WPF Desktop/Mobile, 14 idiomas I18n, `SEBUIStrings*.resx`, instalador WiX e créditos MPL 2.0 / ETH Zürich preservados); pendentes build x64, testes unitários `.NET` e prints do app em execução.
+Progresso P45 / H9 (E3 — Dia 3): `em andamento` — configuração embutida (kiosk `CreateNewDesktop`, tela cheia, bloqueio de atalhos/DevTools/print, câmera/mic liberados) e protocolo `dataproof://` com trava contra open-redirect aplicados em `dataproof-exam/`, além de scripts de registro no Windows e testes unitários `.NET`; pendente compilação/execução em Windows.
+Progresso P45 / H7 (E4 — Dia 4): `em andamento` — chave do exame (`X-SafeExamBrowser-ConfigKeyHash`, sem `BrowserExamKey` divergente) configurada em `dataproof-exam/` com precedência `DATAPROOF_CONFIG_KEY` → MSBuild `DataProofConfigKey` → chave dev local, paridade validada com o Plano B (`config/dataproof-plano-b-local.seb`), contrato formal em `dataproof-exam/docs/contrato-chave-exame-c7.md` e verificação E2E local aprovada (`verify-exam-key-e2e.mjs`).
+Progresso P46 / H9 (E5 — Dia 5): `em andamento` — blacklist de 73 processos proibidos em 3 categorias (27 acesso remoto, 18 câmeras virtuais/gravação, 28 apps de IA) em `DataProofBlacklist.cs`, bloqueio imediato sem bypass em `ApplicationsOperation.cs`, 14 idiomas i18n, paridade 1:1 com o `.seb` do Plano B (`verify-prohibited-apps-e5.mjs` aprovado) e gate documentado em `dataproof-exam/docs/gate-plano-b-dia5.md`.
+Progresso H9 (E6 — Dias 6–7): `em andamento` — script de deploy limpo (`Deploy-DataProofDemo.ps1`), auditoria automatizada MPL 2.0 (`verify-e6-compliance.mjs` aprovada), workflow manual GitHub Actions `.github/workflows/build-dataproof-exam.yml` (`Release | x64`) e runbook (`dataproof-exam/docs/validacao-demo-e6.md`) integrados na `main`; pendentes execução do build na aba Actions, validação em máquina real da demo e gravação do vídeo de backup.
 
 ## Decisões abertas (bloqueiam P01)
 

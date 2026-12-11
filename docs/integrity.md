@@ -75,7 +75,7 @@ Limites do SEB sozinho: não vê a pessoa nem o ambiente (identidade, segunda pe
 | **Janela agendada e tempo** | Abertura e fim definidos pelo servidor; relógio do cliente ignorado | `fora_da_janela` |
 | **Sessão única** | Trava no servidor por tentativa + `BroadcastChannel` entre abas; nova sessão derruba a anterior | `segunda_sessao` |
 | **Tela cheia** | `requestFullscreen` no clique de início; `navigator.keyboard.lock()` no Chrome/Edge (Esc precisa ser segurado) | — |
-| **Saída da prova** | Sair da tela cheia pausa e oculta o conteúdo; perder foco e trocar de aba geram eventos. A desqualificação imediata por troca de aba foi registrada para Yago no backlog e ainda depende de validação contra falsos positivos. | `saiu_tela_cheia`, `trocou_aba`, `perdeu_foco` |
+| **Saída da prova** | `fullscreenchange`, `visibilitychange`, `blur`: a prova pausa e esconde ao sair da tela cheia; troca real de aba encerra a tentativa atomicamente no servidor. Recarga é retomada pela mesma sessão da aba; seletor de arquivos é ignorado | `saiu_tela_cheia`, `trocou_aba`, `perdeu_foco` (com duração); troca de aba transiciona `in_progress` → `disqualified` e bloqueia salvamento/envio |
 | **Copiar/colar** | Bloqueio de `paste`, `copy`, `cut`, `contextmenu` e arrastar na área da prova | `tentou_colar` |
 | **Digitação** | No editor de código: ritmo de digitação, rajadas de texto e blocos grandes surgindo de uma vez | `texto_em_bloco`, `ritmo_anomalo` |
 | **Execução de código** | Python/pandas e SQL/SQLite rodam em worker no navegador; código e saída não são enviados ao servidor | execucao_codigo (idioma, estado e contagem de testes; peso 0) |

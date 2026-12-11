@@ -29,6 +29,14 @@ export default async function Desafio({ params }: PageProps<'/tentativas/[id]/de
   const track = getTrack(attempt.trackId);
   if (!track) notFound();
   const dataEngineer = attempt.trackId === 'data-engineer';
+  if (attempt.userId.equals(session.userId) && attempt.state === 'disqualified') return (<><Header /><main className="challenge-page">
+    <p className="small"><Link href={`/tentativas/${id}`}>← Voltar à trilha</Link></p>
+    <h1>Desafio: {track.title}</h1>
+    <section className="card" role="alert"><h2>Tentativa desclassificada</h2>
+      <p>A prova ficou oculta ao trocar de aba. A tentativa foi encerrada no servidor e as respostas não podem mais ser alteradas ou enviadas.</p>
+      <p className="small muted">Se isso ocorreu por engano, fale com a equipe responsável pela avaliação.</p>
+    </section>
+  </main></>);
   const [last, count, publicExam, aiCorrection] = await Promise.all([
     dataEngineer ? latestSubmission(attempt._id) : null,
     dataEngineer ? submissionCount(attempt._id) : 0,
@@ -119,7 +127,8 @@ function ConsentCard({ attemptId, includesDefense }: { attemptId: string; includ
       <li><b>Correção:</b> quando ativada, o DataProof envia respostas e código à OpenAI para avaliar a prova.</li>
       <li><b>Câmera e microfone:</b> são medidos só no seu navegador, sem gravação contínua. Uma foto só é guardada quando há alerta.</li>
       {includesDefense && <li><b>Entrevista com IA:</b> até três respostas gravadas, de 75 segundos cada. A OpenAI recebe trechos da entrega para gerar as perguntas, o áudio para transcrever e as transcrições para preparar a última pergunta e avaliar a conversa. O DataProof não guarda o áudio. As transcrições expiram após 7 dias.</li>}
-      <li><b>Eventos:</b> sair da tela cheia, trocar de aba, perder o foco, colar texto, abrir a prova em outra aba, usar um segundo monitor e falar sem parar por 10 s ou mais são registrados e contam para um índice de integridade.</li>
+      <li><b>Troca de aba:</b> ocultar a prova ao mudar de aba desclassifica a tentativa. Recarregar esta mesma aba retoma a sessão; abrir o seletor de arquivos não desclassifica.</li>
+      <li><b>Outros eventos:</b> sair da tela cheia, perder o foco, colar texto, abrir a prova em outra aba, usar um segundo monitor e falar sem parar por 10 s ou mais são registrados e contam para um índice de integridade.</li>
       <li><b>Retenção:</b> {RETENTION_DAYS} dias; depois eventos e fotos são apagados automaticamente.</li>
       <li><b>Seus direitos:</b> decisões tomadas com apoio de IA podem ser contestadas e revistas por uma pessoa (LGPD, art. 20).</li>
     </ul>

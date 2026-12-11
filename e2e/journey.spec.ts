@@ -210,16 +210,6 @@ test('jornada Data Engineer: cadastro, desafio e isolamento', async ({ page, bro
   await expect(page.getByRole('heading', { name: 'Prova pausada' })).toHaveCount(0);
   await shot(page, '08-desafio-reexecucao-falha');
 
-  // Isolamento: outro aluno não vê a tentativa nem baixa o lote.
-  const other = await browser.newContext();
-  const otherPage = await other.newPage();
-  await signUp(otherPage, 'Outro');
-  const res = await otherPage.goto(attemptUrl);
-  expect(res?.status()).toBe(404);
-  await expect(otherPage.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible();
-  expect((await otherPage.request.get(`${attemptUrl}/desafio/lote`)).status()).toBe(404);
-  await otherPage.screenshot({ path: `e2e/screenshots/${test.info().project.name}-09-isolamento.png`, fullPage: true });
-  await other.close();
   await goToQuestion(8);
   await page.getByRole('button', { name: 'Enviar prova final' }).click();
   await expect(page).toHaveURL(`${attemptUrl}/defesa`);
@@ -236,5 +226,16 @@ test('jornada Data Engineer: cadastro, desafio e isolamento', async ({ page, bro
   await page.getByText('Prova enviada em').scrollIntoViewIfNeeded();
   await page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-10-prova-enviada-viewport.png` });
   await shot(page, '10-prova-enviada');
+
+  // Isolamento: outro aluno não vê a tentativa nem baixa o lote.
+  const other = await browser.newContext();
+  const otherPage = await other.newPage();
+  await signUp(otherPage, 'Outro');
+  const res = await otherPage.goto(attemptUrl);
+  expect(res?.status()).toBe(404);
+  await expect(otherPage.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible();
+  expect((await otherPage.request.get(`${attemptUrl}/desafio/lote`)).status()).toBe(404);
+  await otherPage.screenshot({ path: `e2e/screenshots/${test.info().project.name}-09-isolamento.png`, fullPage: true });
+  await other.close();
   if (process.env.E2E_RECORD_VIDEO === '1') await page.waitForTimeout(11_000);
 });

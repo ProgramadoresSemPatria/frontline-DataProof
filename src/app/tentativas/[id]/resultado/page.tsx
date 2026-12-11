@@ -20,6 +20,13 @@ export default async function Resultado({ params }: PageProps<'/tentativas/[id]/
   const { id } = await params;
   const session = await requireUser();
   const attempt = await getOwnAttempt(session, id).catch(error => { if (error instanceof NotFoundError) notFound(); throw error; });
+  if (attempt.state === 'disqualified') return <><Header /><main className="challenge-page">
+    <p className="small"><Link href={`/tentativas/${id}`}>← Voltar à trilha</Link></p>
+    <h1>Resultado da tentativa</h1>
+    <section className="card" role="alert"><h2>Tentativa desclassificada</h2>
+      <p>A tentativa foi encerrada após a troca de aba durante a prova.</p>
+    </section>
+  </main></>;
   const [record, latestAppeal] = await Promise.all([getAttemptDecision(session, id), getOwnAppeal(session, id)]);
   const appeal = record && latestAppeal?.kind === 'expired_defense' ? null : latestAppeal;
   const own = attempt.userId.equals(session.userId);
@@ -31,7 +38,7 @@ export default async function Resultado({ params }: PageProps<'/tentativas/[id]/
   const decisionLabel = record?.decision.model === SERVER_DECISION_MODEL
     ? (appeal?.review ? 'Resultado original' : 'Resultado final')
     : (appeal?.review ? 'Decisão original da IA' : 'Decisão da IA');
-  return <><Header /><main>
+  return <><Header /><main className="challenge-page">
     <p className="small"><Link href={`/tentativas/${id}`}>← Voltar à trilha</Link></p>
     <h1>Resultado da tentativa</h1>
     {!record ? <section className="card" aria-label="Resultado pendente"><h2>Decisão pendente</h2>
