@@ -173,7 +173,7 @@ export function ExamAnswers({
           {saveStatus === 'error' && 'Não foi possível salvar. Verifique a conexão; você também pode tentar enviar novamente.'}
         </p>
         {currentQuestion === lastQuestion && <p className="notice small">O envio encerra a tentativa e bloqueia novas alterações. Questões sem resposta serão registradas como omitidas.</p>}
-        {currentQuestion === lastQuestion && defenseHref && <p className="small">Após o envio, você seguirá para a entrevista com IA. Ela usa o código ou as justificativas da sua prova.</p>}
+        {currentQuestion === lastQuestion && defenseHref && <p className="small">Após o envio, você seguirá para a entrevista com IA. Ela precisa de código, justificativa escrita ou trechos de um CSV enviado anteriormente. Se enviar só alternativas e não houver CSV, sua prova ficará registrada com a decisão pendente.</p>}
         {submitState?.error && <p className="error" role="alert">{submitState.error}</p>}
         <div className="exam-question-nav">
           {currentQuestion > 0 && <button type="button" className="ghost" onClick={() => setCurrentQuestion(currentQuestion - 1)} disabled={submitting}>Questão anterior</button>}

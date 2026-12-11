@@ -22,13 +22,13 @@ Etapas: 1 Avaliação · 2 Fundação · 3 Trabalho real · 4 Credencial · 5 En
 | P12 | Testes Full Stack | 3 | P02, P10, P11 | pendente | Referência passa; falhas conhecidas reprovam nos critérios certos |
 | P13 | Testes AI Engineer | 3 | P03, P10, P11 | pendente | Métricas, versão do avaliador; ambíguos vão para revisão |
 | P14 | Testes Data Engineer | 3 | P04, P10, P11 | parcial (PR inicial) | Saídas, tipos, qualidade, consultas e reexecução contra dados reservados |
-| P15 | Revisão e defesa com IA | 3 | P05, P11 | parcial (A7 nos três perfis; defesa Data Engineer; voz humana e HTTPS pendentes) | Saída estruturada por critério; indisponibilidade retomável |
+| P15 | Revisão e defesa com IA | 3 | P05, P11 | parcial (A7 nos três perfis; defesa Data Engineer com tratamento de material insuficiente e reserva por etapa; voz humana e HTTPS pendentes) | Saída estruturada por critério; indisponibilidade retomável |
 | P16 | Resultado e revisão humana | 3 | P15, P28 | parcial (decisão determinística e revisão humana no fluxo Data Engineer) | Cálculo determinístico testado; revisão com motivo e histórico |
 | P17 | Validar desenho Open Badge 3.0 | 4 | P16 | concluída | Exemplo validado por ferramenta independente |
 | P18 | Emissão assinada | 4 | P17 | em andamento | Emissão idempotente após aprovação no resultado; chave externa ao MongoDB e HTTPS real |
 | P19 | Ciclo de vida (revogação, rotação) | 4 | P18 | em andamento | Revogação local e chave histórica implementadas; falta fechar E2E administrativo e lista de status portátil |
 | P20 | Verificação pública | 4 | P18, P19 | concluída (ambiente de teste) | Assinatura, validade e estado atual testados; origem HTTPS real pendente |
-| P21 | Compartilhamento | 4 | P20 | em andamento | URL, QR, JSON, PDF imprimível, PNG e LinkedIn em teste |
+| P21 | Compartilhamento | 4 | P20 | em andamento | Verificador com o visual da landing validado em desktop, celular e PDF A4; inclui URL, QR, JSON, PNG e LinkedIn |
 | P22 | Testar certificação | 4 | P18–P21 | em andamento | Jornada B até a verificação testada com dados sintéticos, incluindo certificado alterado e revogado; HTTPS real pendente |
 | P23 | Testar jornadas das três trilhas | 5 | P12–P16, P22 | parcial (A9: escolha, questões e envio nos três Paths em E2E local) | Aprovação e reprovação por trilha; falha de infra; emissão duplicada |
 | P24 | Demonstração e operação | 5 | P23, P36 | pendente | Roteiro, contas demo, custos, retenção, registro de uso de IA |

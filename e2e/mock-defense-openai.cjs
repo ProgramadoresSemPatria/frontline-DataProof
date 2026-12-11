@@ -27,9 +27,19 @@ globalThis.fetch = async (url, options) => {
     if (options?.headers?.authorization !== 'Bearer e2e-test-key') throw new Error('Chave E2E inesperada.');
     const request = JSON.parse(String(options.body));
     const name = request.text?.format?.name;
+    const input = JSON.parse(request.input);
+    // Somente a fixture INT7 marca a entrega para contar as chamadas no teste entre processos.
+    const marker = (input.excerpts ?? input.delivery)?.[0]?.file?.match(/^int7-([a-f0-9]{24})$/);
+    if (marker) {
+      const { appendFile } = await import('node:fs/promises');
+      const { tmpdir } = await import('node:os');
+      const { join } = await import('node:path');
+      await appendFile(join(tmpdir(), `dataproof-int7-${marker[1]}.log`), `${name}\n`);
+      await new Promise(resolve => setTimeout(resolve, 200));
+    }
     let output;
     if (name === 'interview_questions') {
-      const source = JSON.parse(request.input);
+      const source = input;
       const quotes = [...new Set(source.excerpts.map((item) => item.text.trim()).filter(Boolean))];
       if (quotes.length === 1 && quotes[0].length > 1) quotes.push(quotes[0].slice(0, Math.ceil(quotes[0].length / 2)));
       if (quotes.length < 2) throw new Error('Entrevista sem dois trechos distintos da entrega.');
@@ -38,7 +48,6 @@ globalThis.fetch = async (url, options) => {
         { questionId: 'q2', text: 'Como você testaria se a reexecução mantém o resultado?', quote: quotes[1] },
       ] };
     } else if (name === 'defense_followup') {
-      const input = JSON.parse(request.input);
       if (!input.transcripts.every((item) => item === transcript)) throw new Error('Acompanhamento sem as falas transcritas.');
       const quote = input.allowedQuotes?.speech?.[0];
       const deliveryQuote = input.allowedQuotes?.delivery?.[0];
@@ -52,7 +61,6 @@ globalThis.fetch = async (url, options) => {
         quote, deliveryQuote,
       };
     } else if (name === 'defense_rubric') {
-      const input = JSON.parse(request.input);
       if (input.answers.length !== 3 || input.answers.some((item) => item.transcript !== transcript)) {
         throw new Error('A rubrica não recebeu toda a conversa.');
       }

@@ -1,6 +1,7 @@
 import 'server-only';
 import { MongoServerError, ObjectId, type Db } from 'mongodb';
 import { resolveDecision } from '@/domain/decision';
+import { writtenDefenseLines } from '@/domain/defense-material';
 import { canDecideAttempt, decisionSignals, readyScore } from '@/domain/decision-readiness';
 import { integrityIndex } from '@/domain/integrity';
 import { DEFAULT_POLICY } from '@/domain/scoring';
@@ -16,9 +17,15 @@ function latestDefenseSubmission(database: Db, attempt: AttemptDoc) {
     .sort({ createdAt: -1 }).limit(1).next();
 }
 
-export async function hasEvaluatedDefense(attempt: AttemptDoc) {
-  if (!canDecideAttempt(attempt.state, attempt.submittedAt)) return false;
-  return Boolean((await latestDefenseSubmission(await db(), attempt))?.defenseEvaluation);
+export async function getDefenseReadiness(attempt: AttemptDoc) {
+  if (!canDecideAttempt(attempt.state, attempt.submittedAt) || attempt.trackId !== 'data-engineer') return 'pending';
+  const submission = await latestDefenseSubmission(await db(), attempt);
+  if (submission?.defenseEvaluation) return 'evaluated';
+  if (submission?.interviewQuestions || submission?.excerpts?.length) return 'pending';
+  if (attempt.privateExam && attempt.candidateAnswers
+    && !attempt.candidateAnswers.some(answer => answer.kind === 'practice'
+      ? writtenDefenseLines(answer.code).length : writtenDefenseLines(answer.justification, answer.selectedOptionId).length)) return 'missing_material';
+  return 'pending';
 }
 
 async function finalScore(session: Session, attempt: AttemptDoc, submission: SubmissionDoc) {

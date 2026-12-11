@@ -6,7 +6,7 @@ import { FinalizeDecision } from '@/components/FinalizeDecision';
 import { issueCredentialAction } from '@/app/credential-actions';
 import { contestDecision, requestReviewForExpiredDefense } from '@/app/appeal-actions';
 import { canRequestDefenseReview, getOwnAppeal } from '@/server/appeals';
-import { getAttemptDecision, hasEvaluatedDefense } from '@/server/decision';
+import { getAttemptDecision, getDefenseReadiness } from '@/server/decision';
 import { getOwnCredentialStatus } from '@/server/credential';
 import { SERVER_DECISION_MODEL } from '@/domain/decision';
 import { getOwnAttempt, NotFoundError } from '@/server/learning';
@@ -30,8 +30,8 @@ export default async function Resultado({ params }: PageProps<'/tentativas/[id]/
   const [record, latestAppeal] = await Promise.all([getAttemptDecision(session, id), getOwnAppeal(session, id)]);
   const appeal = record && latestAppeal?.kind === 'expired_defense' ? null : latestAppeal;
   const own = attempt.userId.equals(session.userId);
-  const [canFinalize, reviewAvailable, certificate] = await Promise.all([
-    !record && own && hasEvaluatedDefense(attempt),
+  const [defenseStatus, reviewAvailable, certificate] = await Promise.all([
+    !record && own && getDefenseReadiness(attempt),
     !record && own && !appeal && canRequestDefenseReview(session, id),
     record && own ? getOwnCredentialStatus(session, id) : null,
   ]);
@@ -42,7 +42,8 @@ export default async function Resultado({ params }: PageProps<'/tentativas/[id]/
     <p className="small"><Link href={`/tentativas/${id}`}>← Voltar à trilha</Link></p>
     <h1>Resultado da tentativa</h1>
     {!record ? <section className="card" aria-label="Resultado pendente"><h2>Decisão pendente</h2>
-      {canFinalize ? <FinalizeDecision attemptId={id} />
+      {defenseStatus === 'missing_material' ? <p>Faltam trechos da entrega para realizar a entrevista. A prova continua enviada e a decisão permanece pendente.</p>
+        : defenseStatus === 'evaluated' ? <FinalizeDecision attemptId={id} />
         : <p>Esta tentativa aguarda a correção da prova e a avaliação da entrevista.</p>}
       {appeal?.kind === 'expired_defense' && (appeal.review ? <p role="status">Nova defesa autorizada. <Link href={`/tentativas/${id}/defesa`}>Responder novamente</Link>.</p>
         : <p role="status">Seu pedido está em revisão humana.</p>)}

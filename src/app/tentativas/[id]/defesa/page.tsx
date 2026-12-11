@@ -6,7 +6,7 @@ import { Header } from '@/components/Header';
 import { DefenseRecorder } from '@/components/DefenseRecorder';
 import { hasConsent } from '@/domain/integrity';
 import { getOwnDefenseAttempt } from '@/server/defense-attempt';
-import { getInterviewQuestions } from '@/server/interview';
+import { getInterviewQuestions, MissingDefenseMaterialError } from '@/server/interview';
 import { defenseProgress } from '@/server/transcription';
 import { NotFoundError, PolicyError } from '@/server/learning';
 import { requireUser, type Session } from '@/server/session';
@@ -23,6 +23,7 @@ async function loadInterview(session: Session, id: string) {
     return { status: 'ready', questions, progress } as const;
   } catch (error) {
     if (error instanceof NotFoundError) notFound();
+    if (error instanceof MissingDefenseMaterialError) return { status: 'missing_material' } as const;
     const message = error instanceof PolicyError ? error.message : 'A entrevista está indisponível. Recarregue a página para tentar de novo.';
     return { status: 'error', message } as const;
   }
@@ -50,9 +51,15 @@ export default async function Defesa({ params }: PageProps<'/tentativas/[id]/def
     <header className="defense-intro">
       <p className="defense-kicker">Entrevista após a prova</p>
       <h1>{ready ? 'Defesa da sua entrega' : 'Defesa técnica'}</h1>
-      <p>{ready ? 'Explique suas escolhas em voz alta. Suas respostas aparecem aqui depois da transcrição.' : 'Converse sobre as decisões da sua entrega.'}</p>
+      <p>{ready ? 'Explique suas escolhas em voz alta. Suas respostas aparecem aqui depois da transcrição.' : interview.status === 'missing_material' ? 'Sua prova foi enviada.' : 'Converse sobre as decisões da sua entrega.'}</p>
     </header>
     {interview.status === 'consent' && <DefenseConsent id={id} />}
+    {interview.status === 'missing_material' && <section className="defense-panel" aria-labelledby="missing-material">
+      <h2 id="missing-material">Faltam trechos para a entrevista</h2>
+      <p>A entrega precisa ter um trecho de código, uma justificativa escrita ou dados de um CSV enviado antes da prova final para gerar perguntas. Marcar alternativas, por si só, não fornece esse material.</p>
+      <p>Suas respostas estão salvas. A decisão permanece pendente.</p>
+      <Link className="defense-result" href={`/tentativas/${id}/resultado`}>Consultar situação da tentativa</Link>
+    </section>}
     {interview.status === 'error' && <p className="defense-alert" role="status">{interview.message}</p>}
     {ready && <>
       <DefenseRecorder attemptId={id} questions={interview.questions.questions} initialProgress={interview.progress} />

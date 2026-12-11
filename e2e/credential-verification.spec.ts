@@ -73,6 +73,7 @@ test('mostra estados assinado, revogado e adulterado com QR só para os íntegro
       await page.goto(`/verify/${record._id}`);
       await expect(page.getByTestId('credential-status')).toHaveText(label);
       await expect(page.getByRole('img', { name: /QR code/ })).toHaveCount(hasQr ? 1 : 0);
+      await expect(page.getByRole('img', { name: /Selo DataProof/ })).toHaveCount(label === 'Credencial válida' ? 1 : 0);
       if (hasQr) {
         await expect(page.getByRole('link', { name: 'Baixar QR em PNG' })).toHaveAttribute('download', `dataproof-qr-${record._id}.png`);
         await expect(page.getByRole('button', { name: 'Imprimir ou salvar em PDF' })).toBeVisible();
@@ -85,6 +86,11 @@ test('mostra estados assinado, revogado e adulterado com QR só para os íntegro
           await expect(page.locator('html')).toHaveAttribute('data-print-called', 'true');
           await page.emulateMedia({ media: 'print' });
           await expect(page.getByRole('button', { name: 'Imprimir ou salvar em PDF' })).toBeHidden();
+          await expect(page.getByTestId('credential-status')).toBeVisible();
+          await expect(page.getByRole('img', { name: /QR code/ })).toBeVisible();
+          if (test.info().project.name === 'desktop') {
+            await page.pdf({ path: test.info().outputPath('certificado.pdf'), format: 'A4', preferCSSPageSize: true, printBackground: true });
+          }
           await page.emulateMedia({ media: 'screen' });
         } else await expect(page.getByRole('link', { name: 'Adicionar ao LinkedIn' })).toHaveCount(0);
       } else {

@@ -42,7 +42,7 @@ export type AttemptDoc = {
   disqualification?: { reason: 'trocou_aba'; at: Date; durationMs?: number; eventId: ObjectId };
 };
 /** Envio das saídas do desafio Data Engineer (avaliação preliminar; execução isolada pendente — P10). */
-export type SubmissionDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; sizes: Record<string, number>; excerpts?: { file: string; text: string }[]; interviewQuestions?: InterviewQuestions; interviewPromptVersion?: string; followupQuestion?: FollowupQuestion; followupGeneratedAt?: Date; followupPromptVersion?: string; defenseEvaluation?: DefenseEvaluation; qualityAssessment?: QualityAssessment; evaluatorVersion: string; createdAt: Date } & (
+export type SubmissionDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; sizes: Record<string, number>; generationLeases?: Partial<Record<'interviewQuestions' | 'followupQuestion' | 'defenseEvaluation', { token: string; expiresAt: Date }>>; excerpts?: { file: string; text: string }[]; interviewQuestions?: InterviewQuestions; interviewPromptVersion?: string; followupQuestion?: FollowupQuestion; followupGeneratedAt?: Date; followupPromptVersion?: string; defenseEvaluation?: DefenseEvaluation; qualityAssessment?: QualityAssessment; evaluatorVersion: string; createdAt: Date } & (
   | { source?: 'csv'; evaluation: Evaluation }
   | { source: 'exam'; evaluation?: never; interviewCriteria: { id: string; label: string; evidence: string }[] }
 );
