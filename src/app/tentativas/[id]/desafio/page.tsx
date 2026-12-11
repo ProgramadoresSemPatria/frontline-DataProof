@@ -87,7 +87,7 @@ export default async function Desafio({ params }: PageProps<'/tentativas/[id]/de
     {own && attempt.state === 'submitted'
       ? <details className="exam-review"><summary>Revisar questões e respostas da prova</summary>{questionSection}</details>
       : questionSection}
-    {dataEngineer && <details className="exam-resources" open={!exam}>
+    {dataEngineer && <details className="exam-resources" {...(!exam ? { open: true } : {})}>
       <summary>Dados e entregas do desafio</summary>
     <section className="card"><h3>1. Baixe o lote da sua tentativa</h3><p className="small muted">Cada tentativa recebe dados diferentes, com dificuldade equivalente.</p><a className="btn" href={`/tentativas/${id}/desafio/lote`} download>Baixar vendas.csv</a></section>
     {own && attempt.state === 'in_progress' && <section className="card"><h3>2. Envie as saídas</h3><p className="small muted">Envios: {count} de {MAX_SUBMISSIONS}. Cada arquivo até 2 MB.</p>
@@ -127,8 +127,8 @@ function ConsentCard({ attemptId, includesDefense }: { attemptId: string; includ
       <li><b>Correção:</b> quando ativada, o DataProof envia respostas e código à OpenAI para avaliar a prova.</li>
       <li><b>Câmera e microfone:</b> são medidos só no seu navegador, sem gravação contínua. Uma foto só é guardada quando há alerta.</li>
       {includesDefense && <li><b>Entrevista com IA:</b> até três respostas gravadas, de 75 segundos cada. A OpenAI recebe trechos da entrega para gerar as perguntas, o áudio para transcrever e as transcrições para preparar a última pergunta e avaliar a conversa. O DataProof não guarda o áudio. As transcrições expiram após 7 dias.</li>}
-      <li><b>Troca de aba:</b> ocultar a prova ao mudar de aba desclassifica a tentativa. Recarregar esta mesma aba retoma a sessão; abrir o seletor de arquivos não desclassifica.</li>
-      <li><b>Outros eventos:</b> sair da tela cheia, perder o foco, colar texto, abrir a prova em outra aba, usar um segundo monitor e falar sem parar por 10 s ou mais são registrados e contam para um índice de integridade.</li>
+      <li><b>Saída da prova:</b> trocar de aba, perder o foco ou sair da tela cheia desclassifica a tentativa e bloqueia a retomada. Recarregar retoma apenas se a tentativa continuar aberta; o seletor de arquivos é exceção.</li>
+      <li><b>Outros eventos:</b> colar texto, abrir a prova em outra aba, usar um segundo monitor e falar sem parar por 10 s ou mais são registrados e contam para um índice de integridade.</li>
       <li><b>Retenção:</b> {RETENTION_DAYS} dias; depois eventos e fotos são apagados automaticamente.</li>
       <li><b>Seus direitos:</b> decisões tomadas com apoio de IA podem ser contestadas e revistas por uma pessoa (LGPD, art. 20).</li>
     </ul>

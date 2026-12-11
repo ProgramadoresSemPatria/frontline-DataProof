@@ -8,7 +8,7 @@ type Phase = 'idle' | 'running' | 'paused' | 'blocked' | 'disqualified';
 type Summary = { index: number; events: { type: IntegrityEventType; at: string }[] };
 
 /**
- * Modo prova no navegador: tela cheia, pausa ao sair, bloqueio de colar/copiar e sessão única.
+ * Modo prova no navegador: tela cheia obrigatória, desclassificação ao sair e sessão única.
  * Os eventos são só sinais para o índice de integridade; a decisão final é humana.
  */
 export function ExamMode({ attemptId, children }: { attemptId: string; children: ReactNode }) {
@@ -17,7 +17,6 @@ export function ExamMode({ attemptId, children }: { attemptId: string; children:
   const [error, setError] = useState('');
   const queue = useRef<ClientEvent[]>([]);
   const sessionId = useRef('');
-  const pausedAt = useRef(0);
   // Abrir o seletor de arquivos do sistema tira o foco da janela (e, em alguns celulares, sai da tela cheia).
   // Enquanto ele está aberto, esses sinais são ignorados; zera quando a janela recupera o foco.
   const picking = useRef(false);
@@ -140,17 +139,17 @@ export function ExamMode({ attemptId, children }: { attemptId: string; children:
     let pageLeaving = false;
     let disqualificationStarted = false;
     let tabSwitchTimer = 0;
-    const disqualify = () => {
+    const disqualify = (reason: 'trocou_aba' | 'saiu_tela_cheia' = 'trocou_aba') => {
       if (!hiddenAt || pageLeaving || picking.current || disqualificationStarted) return;
       disqualificationStarted = true;
       const durationMs = Date.now() - hiddenAt;
+      setPhase('disqualified');
       fetch(`${base}/eventos`, {
         method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ events: [{ type: 'trocou_aba', durationMs }] }), keepalive: true,
+        body: JSON.stringify({ events: [{ type: reason, durationMs }] }), keepalive: true,
       }).then(res => {
-        if (res.ok) { queue.current = []; setPhase('disqualified'); }
-        else disqualificationStarted = false;
-      }).catch(() => { disqualificationStarted = false; });
+        if (res.ok) queue.current = [];
+      }).catch(() => {});
     };
     const onPageHide = () => {
       // visibilitychange(hidden) também ocorre antes de recarregar/navegar; pagehide cancela o falso positivo.
@@ -160,12 +159,8 @@ export function ExamMode({ attemptId, children }: { attemptId: string; children:
     const onFullscreen = () => {
       if (!document.fullscreenElement) {
         if (picking.current) return;
-        pausedAt.current = Date.now();
-        setPhase(p => (p === 'running' ? 'paused' : p));
-      } else {
-        if (pausedAt.current) record({ type: 'saiu_tela_cheia', durationMs: Date.now() - pausedAt.current });
-        pausedAt.current = 0;
-        setPhase(p => (p === 'paused' ? 'running' : p));
+        hiddenAt ||= Date.now();
+        disqualify('saiu_tela_cheia');
       }
     };
     const onVisibility = () => {
@@ -180,13 +175,27 @@ export function ExamMode({ attemptId, children }: { attemptId: string; children:
         hiddenAt = 0;
       }
     };
-    // Se a página está oculta, o blur já conta como troca de aba.
-    const onBlur = () => { if (!picking.current && !document.hidden) blurAt = Date.now(); };
+    // A perda de foco também cobre navegadores sem visibilitychange ao trocar de aba.
+    const onBlur = () => {
+      if (picking.current) return;
+      blurAt = Date.now();
+      // Alguns navegadores emitem blur sem visibilitychange ao trocar de aba.
+      if (!hiddenAt) {
+        hiddenAt = blurAt;
+        tabSwitchTimer = window.setTimeout(disqualify, 250);
+      }
+    };
     const onFocus = () => {
       if (picking.current) {
         picking.current = false;
-        // O seletor pode ter tirado da tela cheia sem evento contado: pausa sem penalizar.
+        // O seletor pode tirar da tela cheia; essa exceção não encerra a tentativa.
         if (!document.fullscreenElement) setPhase(p => (p === 'running' ? 'paused' : p));
+        return;
+      }
+      if (hiddenAt) {
+        window.clearTimeout(tabSwitchTimer);
+        disqualify();
+        hiddenAt = 0;
         return;
       }
       if (blurAt) { record({ type: 'perdeu_foco', durationMs: Date.now() - blurAt }); blurAt = 0; }
@@ -213,7 +222,7 @@ export function ExamMode({ attemptId, children }: { attemptId: string; children:
 
   if (phase === 'disqualified') return (
     <section className="card" role="alert"><h3>Tentativa desclassificada</h3>
-      <p className="small muted">A prova ficou oculta ao trocar de aba. O servidor encerrou esta tentativa e não aceita mais respostas.</p></section>
+      <p className="small muted">A prova foi ocultada, a tela cheia foi encerrada ou o foco foi perdido. O servidor encerrou esta tentativa e não aceita retomada nem envio.</p></section>
   );
 
   if (phase === 'idle') return (
@@ -221,13 +230,13 @@ export function ExamMode({ attemptId, children }: { attemptId: string; children:
       <p className="small muted">A prova abre em tela cheia e usa câmera e microfone. Prepare um lugar tranquilo antes de começar.</p>
       <details className="challenge-disclosure"><summary>Regras de integridade da prova</summary>
       <ul className="small">
-        <li>A prova roda em tela cheia. Ao sair dela, o conteúdo some até você voltar.</li>
-        <li>Trocar de aba desclassifica a tentativa. Perder o foco e colar texto viram eventos de integridade.</li>
+        <li>A prova roda em tela cheia. Sair dela ou trocar de aba desclassifica a tentativa, sem retomada.</li>
+        <li>Colar texto é bloqueado e registrado como evento de integridade.</li>
         <li>Copiar, colar, recortar, arrastar e o clique direito ficam bloqueados na área da prova.</li>
         <li>Câmera e microfone ficam ligados: sem rosto, mais de um rosto e fala contínua por 10 s viram eventos (nada é gravado).</li>
         <li>Um segundo monitor conectado também é registrado.</li>
         <li>Só uma aba ou dispositivo por vez: abrir a prova em outro lugar bloqueia este.</li>
-        <li>Recarregar esta mesma aba permite retomar. O seletor de arquivos pode ser aberto sem penalidade.</li>
+        <li>Recarregar esta mesma aba retoma a sessão somente enquanto a tentativa não tiver sido desclassificada. O seletor de arquivos não gera penalidade.</li>
       </ul>
       </details>
       {error && <p className="error" role="alert">{error}</p>}
@@ -255,8 +264,8 @@ export function ExamMode({ attemptId, children }: { attemptId: string; children:
       </section>
       {phase === 'paused' ? (
         <section className="card"><h3>Prova pausada</h3>
-          <p className="small muted">Você saiu da tela cheia. O conteúdo fica oculto e o tempo da prova continua correndo.</p>
-          <button onClick={() => document.documentElement.requestFullscreen().catch(() => {})}>Voltar para a tela cheia</button>
+          <p className="small muted">O seletor de arquivos suspendeu a tela cheia. Feche-o para continuar.</p>
+          <button onClick={() => document.documentElement.requestFullscreen().then(() => setPhase('running')).catch(() => {})}>Continuar em tela cheia</button>
         </section>
       ) : children}
     </div>

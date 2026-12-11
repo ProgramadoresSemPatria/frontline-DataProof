@@ -39,7 +39,7 @@ export type AttemptDoc = {
   submissionReservation?: { id: ObjectId; expiresAt: Date };
   defenseStartedAt?: Date;
   defenseReopenedAt?: Date;
-  disqualification?: { reason: 'trocou_aba'; at: Date; durationMs?: number; eventId: ObjectId };
+  disqualification?: { reason: 'trocou_aba' | 'saiu_tela_cheia'; at: Date; durationMs?: number; eventId: ObjectId };
 };
 /** Envio das saídas do desafio Data Engineer (avaliação preliminar; execução isolada pendente — P10). */
 export type SubmissionDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; sizes: Record<string, number>; generationLeases?: Partial<Record<'interviewQuestions' | 'followupQuestion' | 'defenseEvaluation', { token: string; expiresAt: Date }>>; excerpts?: { file: string; text: string }[]; interviewQuestions?: InterviewQuestions; interviewPromptVersion?: string; followupQuestion?: FollowupQuestion; followupGeneratedAt?: Date; followupPromptVersion?: string; defenseEvaluation?: DefenseEvaluation; qualityAssessment?: QualityAssessment; evaluatorVersion: string; createdAt: Date } & (
