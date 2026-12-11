@@ -122,7 +122,7 @@ jobs:
           }
 
           $runSettingsPath = Join-Path $env:RUNNER_TEMP 'dataproof.runsettings'
-          $runSettingsXml = '<?xml version="1.0" encoding="utf-8"?><RunSettings><RunConfiguration><TestSessionTimeout>180000</TestSessionTimeout></RunConfiguration><MSTest><TestTimeout>30000</TestTimeout></MSTest></RunSettings>'
+          $runSettingsXml = '<?xml version="1.0" encoding="utf-8"?><RunSettings><RunConfiguration><DisableAppDomain>false</DisableAppDomain><TestSessionTimeout>180000</TestSessionTimeout></RunConfiguration><MSTest><TestTimeout>30000</TestTimeout></MSTest></RunSettings>'
           [System.IO.File]::WriteAllText($runSettingsPath, $runSettingsXml, (New-Object System.Text.UTF8Encoding($false)))
 
           $testDlls = @(
@@ -133,8 +133,13 @@ jobs:
           )
 
           foreach ($dll in $testDlls) {
-            Write-Host "Executando suíte: $dll" -ForegroundColor Cyan
-            & $vstest $dll /Platform:x64 /Settings:$runSettingsPath /logger:"console;verbosity=normal"
+            $projDir = ($dll -split '\\')[0]
+            $appCfg = Join-Path $projDir 'app.config'
+            if ((Test-Path $appCfg) -and -not (Test-Path "$dll.config")) {
+              Copy-Item $appCfg "$dll.config" -Force
+            }
+            Write-Host "Executando suíte: $dll (config presente: $(Test-Path "$dll.config"))" -ForegroundColor Cyan
+            & $vstest $dll /Platform:x64 /Framework:".NETFramework,Version=v4.8" /Settings:$runSettingsPath /logger:"console;verbosity=normal"
             if ($LASTEXITCODE -ne 0) {
               throw "Testes unitários falharam em $dll (código $LASTEXITCODE)."
             }
