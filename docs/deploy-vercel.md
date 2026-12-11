@@ -152,4 +152,4 @@ Os bancos de questões não são baixados automaticamente pelo app nem fazem par
    ```
 6. A opção `--replace` substitui explicitamente o documento daquele perfil. Use-a somente após revisão e aprovação de uma nova versão.
 
-As fontes privadas de produção foram aprovadas pelo responsável e ficam fora do Git. O comando não substitui um documento diferente sem `--replace`; use essa opção somente para uma nova versão revisada. A ativação dos perfis no fluxo da aplicação é a A9, separada desta carga.
+As fontes privadas de produção foram aprovadas pelo responsável e ficam fora do Git. O comando não substitui um documento diferente sem `--replace`; use essa opção somente para uma nova versão revisada. A A9 libera os três perfis no fluxo comum; carregue os documentos no Mongo configurado para cada ambiente antes de iniciar tentativas nele.
