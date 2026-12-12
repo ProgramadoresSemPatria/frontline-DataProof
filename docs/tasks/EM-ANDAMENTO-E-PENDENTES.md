@@ -19,4 +19,4 @@ Atualizado em 11/12/2026. Fonte: [BOARD.md](./BOARD.md) e quadro de prioridades.
 - B14: integrada pela PR #21; PR #16 encerrada como duplicada.
 - B22: integração à main pendente.
 - C10: exige navegador com segunda tela para validar.
-- D19: revogação, E2E administrativo e rotação locais; falta lista de status portátil e validação em produção.
+- D19: revogação, E2E administrativo, rotação e lista de status portátil (Bitstring Status List v1.0 em `/status/dataproof`) locais; falta validação em produção.

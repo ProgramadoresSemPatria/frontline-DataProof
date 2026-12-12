@@ -16,6 +16,7 @@ import diContext from '@digitalbazaar/data-integrity-context';
 // @ts-expect-error Biblioteca ainda não publica tipos TypeScript.
 import multikeyContext from '@digitalbazaar/multikey-context';
 import type { BadgeCredential, SignedBadge } from '@/domain/credential';
+import { STATUS_LIST_CONTEXT, STATUS_LIST_CONTEXT_DOCUMENT } from '@/domain/status-list-context';
 
 export type SerializedSigningKey = {
   type: 'Multikey'; id: string; controller: string;
@@ -26,6 +27,7 @@ export type PublicCredentialKey = Omit<SerializedSigningKey, 'secretKeyMultibase
 const fixedContexts = new Map<string, unknown>([
   ...obContext.contexts, ...vcContext.contexts,
   ...diContext.contexts, ...multikeyContext.contexts,
+  [STATUS_LIST_CONTEXT, STATUS_LIST_CONTEXT_DOCUMENT],
 ]);
 
 /** Somente contextos conhecidos e a chave do emissor: JSON-LD não busca URLs fornecidas pelo aluno. */
@@ -45,22 +47,39 @@ export function credentialDocumentLoader(publicKey: PublicCredentialKey) {
 }
 
 export async function signBadge(badge: BadgeCredential, serializedKey: SerializedSigningKey) {
-  if (serializedKey.controller !== badge.issuer.id ||
-      serializedKey.id !== `${badge.issuer.id}#${serializedKey.publicKeyMultibase}`) {
+  return signCredentialDocument(badge, serializedKey);
+}
+
+type IssuerReference = string | { id: string };
+
+function issuerIdOf(document: { issuer: IssuerReference }): string {
+  return typeof document.issuer === 'string' ? document.issuer : document.issuer.id;
+}
+
+/** Assina qualquer credencial JSON-LD do emissor (badge ou lista de status) com a mesma chave. */
+export async function signCredentialDocument<T extends { issuer: IssuerReference }>(document: T, serializedKey: SerializedSigningKey) {
+  const issuer = issuerIdOf(document);
+  if (serializedKey.controller !== issuer ||
+      serializedKey.id !== `${issuer}#${serializedKey.publicKeyMultibase}`) {
     throw new Error('Chave de assinatura não pertence ao emissor configurado.');
   }
   const keyPair = await Ed25519Multikey.from(serializedKey);
   const publicKey = await keyPair.export({ publicKey: true, includeContext: true }) as PublicCredentialKey;
-  const signed = await jsigs.sign(badge, {
+  const signed = await jsigs.sign(document, {
     suite: new DataIntegrityProof({ signer: keyPair.signer(), cryptosuite }),
     purpose: new jsigs.purposes.AssertionProofPurpose(),
     documentLoader: credentialDocumentLoader(publicKey),
-  }) as SignedBadge;
+  }) as T & { proof: SignedBadge['proof'] };
   return { signed, publicKey };
 }
 
 export async function verifyBadgeSignature(badge: SignedBadge, publicKey: PublicCredentialKey): Promise<boolean> {
-  const verified: { verified: boolean } = await jsigs.verify(badge, {
+  return verifyCredentialSignature(badge, publicKey);
+}
+
+/** Verifica documento assinado pelo emissor com a chave pública correspondente. */
+export async function verifyCredentialSignature(document: object, publicKey: PublicCredentialKey): Promise<boolean> {
+  const verified: { verified: boolean } = await jsigs.verify(document, {
     suite: new DataIntegrityProof({ cryptosuite }),
     purpose: new jsigs.purposes.AssertionProofPurpose(),
     documentLoader: credentialDocumentLoader(publicKey),

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
+import { gunzipSync } from 'node:zlib';
 import { MongoClient, ObjectId } from 'mongodb';
 
 const POLICY_VERSION = '2026-12-politica-aprovada-v1';
@@ -77,12 +78,31 @@ test('aprovação emite uma credencial assinada e reemitir devolve o mesmo ident
   await expect(page.getByTestId('credential-status')).toHaveText('Credencial válida');
 
   const client = await new MongoClient(process.env.MONGODB_URI!).connect();
+  let issuedIndex = -1;
   try {
     const credentials = await client.db(process.env.MONGODB_DB).collection('credentials').find({ attemptId }).toArray();
     expect(credentials).toHaveLength(1);
     expect(credentials[0]._id.toHexString()).toBe(credentialId);
     expect(credentials[0].credential.proof.proofValue).toEqual(expect.any(String));
+    expect(credentials[0].statusListIndex).toEqual(expect.any(Number));
+    issuedIndex = credentials[0].statusListIndex;
+    const entry = credentials[0].credential.credentialStatus;
+    expect(entry).toMatchObject({ type: 'BitstringStatusListEntry', statusPurpose: 'revocation',
+      statusListCredential: 'https://example.test/status/dataproof', statusListIndex: String(credentials[0].statusListIndex) });
   } finally { await client.close(); }
+
+  // A lista de status portátil é publicada, assinada e traz o índice da credencial ainda zerado.
+  const list = await page.request.get('/status/dataproof');
+  expect(list.ok()).toBe(true);
+  const statusList = await list.json() as { id: string; type: string[]; proof: { proofValue: string };
+    credentialSubject: { statusPurpose: string; encodedList: string } };
+  expect(statusList.id).toBe('https://example.test/status/dataproof');
+  expect(statusList.type).toEqual(expect.arrayContaining(['VerifiableCredential', 'BitstringStatusListCredential']));
+  expect(statusList.credentialSubject.statusPurpose).toBe('revocation');
+  expect(statusList.proof.proofValue).toEqual(expect.any(String));
+  const bits = gunzipSync(Buffer.from(statusList.credentialSubject.encodedList.slice(1), 'base64url'));
+  expect(bits.length).toBe(16_384);
+  expect(bits[issuedIndex >> 3] & (1 << (issuedIndex & 7))).toBe(0);
 });
 
 test('nota reprovada não oferece nem emite certificado', async ({ page }) => {

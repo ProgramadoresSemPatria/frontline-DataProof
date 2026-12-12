@@ -6,7 +6,7 @@ import type { Session } from './session';
 import { credentialIssueConfig, getOwnCredentialStatus, issueApprovedCredential, type CredentialIssueConfig } from './credential';
 
 vi.mock('server-only', () => ({}));
-const mocked = vi.hoisted(() => ({ getOwnAttempt: vi.fn(), findOne: vi.fn(), decision: vi.fn(), submission: vi.fn(), appeal: vi.fn(), insertOne: vi.fn(), findUser: vi.fn(), sendEmail: vi.fn(), db: vi.fn() }));
+const mocked = vi.hoisted(() => ({ getOwnAttempt: vi.fn(), findOne: vi.fn(), decision: vi.fn(), submission: vi.fn(), appeal: vi.fn(), insertOne: vi.fn(), findUser: vi.fn(), sendEmail: vi.fn(), counter: vi.fn(), db: vi.fn() }));
 vi.mock('./learning', () => ({ getOwnAttempt: mocked.getOwnAttempt, PolicyError: class PolicyError extends Error {} }));
 vi.mock('./email', () => ({ sendCertificateEmail: mocked.sendEmail }));
 vi.mock('./db', () => ({ db: mocked.db, col: {
@@ -15,6 +15,7 @@ vi.mock('./db', () => ({ db: mocked.db, col: {
   submissions: () => ({ find: () => ({ sort: () => ({ limit: () => ({ next: mocked.submission }) }) }) }),
   appeals: () => ({ findOne: mocked.appeal }),
   users: () => ({ findOne: mocked.findUser }),
+  statusListCounters: () => ({ findOneAndUpdate: mocked.counter }),
 } }));
 
 const userId = new ObjectId();
@@ -44,6 +45,7 @@ describe('emissão interna de credencial', () => {
     mocked.appeal.mockResolvedValue(null);
     mocked.findUser.mockResolvedValue({ email: 'aluno@example.test', name: 'Aluno' });
     mocked.sendEmail.mockResolvedValue({ id: 'email-1' });
+    mocked.counter.mockResolvedValue({ next: 0 });
   });
   afterEach(() => vi.unstubAllEnvs());
 

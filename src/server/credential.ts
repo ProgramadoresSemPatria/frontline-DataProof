@@ -9,6 +9,7 @@ import { col, db, type AttemptDoc, type CredentialDoc } from './db';
 import { signBadge, type SerializedSigningKey } from './credential-crypto';
 import { sendCertificateEmail } from './email';
 import { getOwnAttempt, PolicyError } from './learning';
+import { allocateStatusListIndex, statusListUrl } from './status-list';
 import type { Session } from './session';
 
 const signingKeySchema = z.object({
@@ -86,7 +87,7 @@ export async function issueApprovedCredential(session: Session, attemptId: strin
   const ownership = { attemptId: attempt._id, userId: session.userId };
   const existing = await credentials.findOne(ownership);
   if (existing) return existing;
-  const record = await signAttemptCredential(attempt, config ?? credentialIssueConfig());
+  const record = await signAttemptCredential(database, attempt, config ?? credentialIssueConfig());
   // Uma contestação pode chegar enquanto a assinatura está sendo preparada.
   if (!await canIssueCredential(database, attempt)) throw new PolicyError('A emissão está indisponível para esta tentativa.');
   let created = false;
@@ -117,20 +118,25 @@ async function notifyCertificateIssued(database: Db, session: Session, credentia
   }
 }
 
-async function signAttemptCredential(attempt: AttemptDoc, config: CredentialIssueConfig): Promise<CredentialDoc> {
+async function signAttemptCredential(database: Db, attempt: AttemptDoc, config: CredentialIssueConfig): Promise<CredentialDoc> {
   const track = getTrack(attempt.trackId);
   if (!track) throw new PolicyError('Trilha não reconhecida.');
   const issuerId = `${config.baseUrl}/issuers/dataproof`;
   const credentialId = new ObjectId();
   const issuedAt = new Date();
+  const statusListIndex = await allocateStatusListIndex(database);
+  const listUrl = statusListUrl(config.baseUrl);
   const badge = buildBadge({ id: `${config.baseUrl}/credentials/${credentialId}`, issuerId,
     issuerName: config.issuerName, subjectId: `urn:uuid:${randomUUID()}`,
     achievementId: `${config.baseUrl}/achievements/${track.id}`, achievementName: track.title,
     description: `Certificação prática em ${track.title}.`,
     criteria: `Aprovação na prova prática DataProof com nota mínima ${DEFAULT_POLICY.passScore} e os mínimos por componente da política ${DEFAULT_POLICY.version}.`,
     validFrom: issuedAt.toISOString(),
+    credentialStatus: { id: `${listUrl}#${statusListIndex}`, type: 'BitstringStatusListEntry',
+      statusPurpose: 'revocation', statusListIndex: String(statusListIndex), statusListCredential: listUrl },
   });
   const { signed, publicKey } = await signBadge(badge, config.signingKey);
   return { _id: credentialId, attemptId: attempt._id, userId: attempt.userId,
-    credential: signed, publicKey, policyVersion: DEFAULT_POLICY.version, status: 'active', createdAt: issuedAt };
+    credential: signed, publicKey, policyVersion: DEFAULT_POLICY.version, status: 'active', createdAt: issuedAt,
+    statusListIndex };
 }

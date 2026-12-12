@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { gunzipSync } from 'node:zlib';
 import { MongoClient, ObjectId } from 'mongodb';
 import { SignJWT } from 'jose';
 
@@ -25,15 +26,15 @@ test('admin vê e revoga credencial; aluno não acessa', async ({ page }) => {
     expect(admin?.role).toBe('admin');
     await session(page, admin!._id, 'admin');
     await page.goto('/admin/credenciais', { timeout: 90_000 });
-    await expect(page.getByText('Nenhuma credencial emitida.')).toBeVisible();
-    await page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-credenciais-vazio.png`, fullPage: true });
+    await expect(page.getByRole('heading', { name: 'Credenciais emitidas' })).toBeVisible();
+    await page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-credenciais-lista.png`, fullPage: true });
 
     const id = new ObjectId();
     const attemptId = new ObjectId();
     await credentials.insertOne({ _id: id, attemptId, userId: new ObjectId(),
       credential: { id: `https://example.test/credentials/${id}`, proof: { proofValue: 'z-teste' } },
       publicKey: { id: 'https://example.test/keys/teste', publicKeyMultibase: 'z-teste' },
-      policyVersion: 'teste', status: 'active', createdAt: new Date() });
+      policyVersion: 'teste', status: 'active', createdAt: new Date(), statusListIndex: 42 });
     await page.reload();
     const card = page.getByRole('region', { name: `Credencial ${id}` });
     await expect(card.getByText('Ativa', { exact: true })).toBeVisible();
@@ -52,6 +53,13 @@ test('admin vê e revoga credencial; aluno não acessa', async ({ page }) => {
     expect(saved?.revokedAt).toBeInstanceOf(Date);
     expect(saved?.credential.proof.proofValue).toBe('z-teste');
     expect(saved?.publicKey.publicKeyMultibase).toBe('z-teste');
+
+    // A lista de status portátil acende o bit do índice revogado e continua assinada.
+    const list = await page.request.get('/status/dataproof');
+    expect(list.ok()).toBe(true);
+    const document = await list.json() as { credentialSubject: { encodedList: string } };
+    const bits = gunzipSync(Buffer.from(document.credentialSubject.encodedList.slice(1), 'base64url'));
+    expect(bits[42 >> 3] & (1 << (42 & 7))).not.toBe(0);
 
     const studentId = new ObjectId();
     await users.insertOne({ _id: studentId, email: `aluno-cred-${id}@example.test`, name: 'Aluno',
