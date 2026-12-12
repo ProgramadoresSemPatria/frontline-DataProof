@@ -21,7 +21,7 @@ namespace SafeExamBrowser.Browser.Handlers
 	internal class PermissionHandler : CefSharp.Handler.PermissionHandler
 	{
 		private const MediaAccessPermissionType ALLOWED_MEDIA_PERMISSIONS =
-			MediaAccessPermissionType.DeviceAudioCapture | MediaAccessPermissionType.DeviceVideoCapture;
+			MediaAccessPermissionType.AudioCapture | MediaAccessPermissionType.VideoCapture;
 
 		private readonly ILogger logger;
 		private readonly BrowserSettings settings;

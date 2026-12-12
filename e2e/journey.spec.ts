@@ -218,6 +218,7 @@ test('jornada Data Engineer: cadastro, desafio e isolamento', async ({ page, bro
   await shot(page, '10-entrevista-apos-prova');
   await page.goto(`${attemptUrl}/desafio`);
   await expect(page.getByText('Prova enviada em')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Encerrar aplicativo de prova' })).toHaveAttribute('href', '/sair-prova');
   const aiCorrection = page.getByRole('region', { name: 'Correção da prova' });
   await expect(aiCorrection.getByText(/Prática:/)).toBeVisible();
   expect(await page.content()).not.toContain('qualityRubric');

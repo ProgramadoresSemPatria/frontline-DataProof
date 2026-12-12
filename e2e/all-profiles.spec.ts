@@ -24,6 +24,9 @@ test('A9: os três perfis percorrem o mesmo fluxo de tentativa e envio', async (
     await expect(page).toHaveURL(/\/tentativas\/[a-f0-9]{24}$/);
     await expect(page.getByRole('heading', { name: profile.title })).toBeVisible();
     await page.getByRole('link', { name: 'Abrir desafio' }).click();
+    await expect(page).toHaveURL(/\/tentativas\/[a-f0-9]{24}\/instrucoes$/);
+    await expect(page.getByRole('heading', { name: 'Antes de começar a prova' })).toBeVisible();
+    await page.getByRole('link', { name: 'Iniciar prova' }).click();
     await expect(page).toHaveURL(/\/tentativas\/[a-f0-9]{24}\/desafio$/);
     const challengeUrl = page.url();
 

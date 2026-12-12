@@ -25,7 +25,7 @@ export default async function Tentativa({ params }: PageProps<'/tentativas/[id]'
 
     <section className="attempt-feature" aria-labelledby="attempt-challenge-title">
       <div><p className="attempt-eyebrow">PRÓXIMO PASSO</p><h2 id="attempt-challenge-title">Desafio prático</h2><p>{s.track.challenge}</p></div>
-      <Link className="attempt-action" href={`/tentativas/${id}/desafio`}>Abrir desafio <span aria-hidden="true">↗</span></Link>
+      <Link className="attempt-action" href={`/tentativas/${id}/instrucoes`}>Abrir desafio <span aria-hidden="true">↗</span></Link>
     </section>
 
     {canResumeDefense && <section className="attempt-feature" aria-labelledby="attempt-defense-title">

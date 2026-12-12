@@ -39,7 +39,7 @@ namespace SafeExamBrowser.Browser.UnitTests.Handlers
 		public void MustGrantCameraAndMicrophoneForAuthorizedOrigin()
 		{
 			var callback = new Mock<IMediaAccessCallback>();
-			var requested = MediaAccessPermissionType.DeviceAudioCapture | MediaAccessPermissionType.DeviceVideoCapture;
+			var requested = MediaAccessPermissionType.AudioCapture | MediaAccessPermissionType.VideoCapture;
 
 			var handled = sut.OnRequestMediaAccessPermission(
 				Mock.Of<IWebBrowser>(),
@@ -58,7 +58,7 @@ namespace SafeExamBrowser.Browser.UnitTests.Handlers
 		public void MustDenyMediaForUnauthorizedOrigin()
 		{
 			var callback = new Mock<IMediaAccessCallback>();
-			var requested = MediaAccessPermissionType.DeviceAudioCapture | MediaAccessPermissionType.DeviceVideoCapture;
+			var requested = MediaAccessPermissionType.AudioCapture | MediaAccessPermissionType.VideoCapture;
 
 			var handled = sut.OnRequestMediaAccessPermission(
 				Mock.Of<IWebBrowser>(),

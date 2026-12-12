@@ -60,10 +60,15 @@ jobs:
           DATAPROOF_CONFIG_KEY_SECRET: ${{ secrets.DATAPROOF_CONFIG_KEY }}
           DATAPROOF_QUIT_PASSWORD_HASH_SECRET: ${{ secrets.DATAPROOF_QUIT_PASSWORD_HASH }}
         run: |
+          $solutionDir = (Join-Path (Get-Location).Path '')
+          if (-not $solutionDir.EndsWith('\')) { $solutionDir += '\' }
           $commonProps = @(
             '/p:Configuration=Release',
             '/p:Platform=x64',
             '/p:LangVersion=latest',
+            '/p:AutoGenerateBindingRedirects=true',
+            '/p:GenerateBindingRedirectsOutputType=true',
+            "/p:SolutionDir=$solutionDir",
             '/verbosity:minimal'
           )
 
@@ -107,6 +112,8 @@ jobs:
         if: ${{ inputs.run_unit_tests }}
         shell: pwsh
         run: |
+          New-Item -Path (Join-Path $env:USERPROFILE 'Downloads') -ItemType Directory -Force | Out-Null
+
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           $vsPath = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
           $vstest = Join-Path $vsPath 'Common7\IDE\CommonExtensions\Microsoft\TestWindow\vstest.console.exe'
@@ -114,14 +121,28 @@ jobs:
             throw "vstest.console.exe não encontrado em $vstest"
           }
 
-          & $vstest `
-            SafeExamBrowser.Configuration.UnitTests\bin\x64\Release\SafeExamBrowser.Configuration.UnitTests.dll `
-            SafeExamBrowser.Browser.UnitTests\bin\x64\Release\SafeExamBrowser.Browser.UnitTests.dll `
-            SafeExamBrowser.Client.UnitTests\bin\x64\Release\SafeExamBrowser.Client.UnitTests.dll `
-            SafeExamBrowser.Runtime.UnitTests\bin\x64\Release\SafeExamBrowser.Runtime.UnitTests.dll `
-            /Platform:x64
-          if ($LASTEXITCODE -ne 0) {
-            throw "Testes unitários falharam (código $LASTEXITCODE)."
+          $runSettingsPath = Join-Path $env:RUNNER_TEMP 'dataproof.runsettings'
+          $runSettingsXml = '<?xml version="1.0" encoding="utf-8"?><RunSettings><RunConfiguration><DisableAppDomain>false</DisableAppDomain><TestSessionTimeout>180000</TestSessionTimeout></RunConfiguration><MSTest><TestTimeout>30000</TestTimeout></MSTest></RunSettings>'
+          [System.IO.File]::WriteAllText($runSettingsPath, $runSettingsXml, (New-Object System.Text.UTF8Encoding($false)))
+
+          $testDlls = @(
+            'SafeExamBrowser.Configuration.UnitTests\bin\x64\Release\SafeExamBrowser.Configuration.UnitTests.dll',
+            'SafeExamBrowser.Browser.UnitTests\bin\x64\Release\SafeExamBrowser.Browser.UnitTests.dll',
+            'SafeExamBrowser.Client.UnitTests\bin\x64\Release\SafeExamBrowser.Client.UnitTests.dll',
+            'SafeExamBrowser.Runtime.UnitTests\bin\x64\Release\SafeExamBrowser.Runtime.UnitTests.dll'
+          )
+
+          foreach ($dll in $testDlls) {
+            $projDir = ($dll -split '\\')[0]
+            $appCfg = Join-Path $projDir 'app.config'
+            if ((Test-Path $appCfg) -and -not (Test-Path "$dll.config")) {
+              Copy-Item $appCfg "$dll.config" -Force
+            }
+            Write-Host "Executando suíte: $dll (config presente: $(Test-Path "$dll.config"))" -ForegroundColor Cyan
+            & $vstest $dll /Platform:x64 /Framework:".NETFramework,Version=v4.8" /Settings:$runSettingsPath /logger:"console;verbosity=normal"
+            if ($LASTEXITCODE -ne 0) {
+              throw "Testes unitários falharam em $dll (código $LASTEXITCODE)."
+            }
           }
 
       - name: Empacotar build portátil para a máquina da demo
