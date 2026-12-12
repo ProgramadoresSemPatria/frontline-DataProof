@@ -16,6 +16,10 @@ jobs:
   check:
     name: Qualidade (lint, typecheck e testes)
     runs-on: ubuntu-latest
+    env:
+      MONGODB_URI: mongodb://127.0.0.1:27017
+      MONGODB_DB: dataproof_e2e
+      CREDENTIAL_BASE_URL: https://example.test
     steps:
       - uses: actions/checkout@v4
 
@@ -24,8 +28,16 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Gerar segredos temporários
+        run: |
+          echo "SESSION_SECRET=$(openssl rand -base64 48 | tr -d '\n')" >> "$GITHUB_ENV"
+          echo "VARIANT_SECRET=$(openssl rand -base64 48 | tr -d '\n')" >> "$GITHUB_ENV"
+
       - name: Instalar dependências
         run: npm ci
+
+      - name: Instalar ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
 
       - name: Executar checks de qualidade
         run: npm run check
