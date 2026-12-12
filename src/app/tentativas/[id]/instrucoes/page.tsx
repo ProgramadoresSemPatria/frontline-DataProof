@@ -40,8 +40,9 @@ export default async function Instrucoes({ params }: PageProps<'/tentativas/[id]
 
   const requestHeaders = await headers();
   const origin = publicOrigin(requestHeaders, 'http://localhost:3000');
-  // Apenas adapta a orientação visual; a validação criptográfica do header fica no servidor (C7).
+  // Informativo: identifica o User-Agent do app. A validação criptográfica do header (C7) ainda não está implementada no servidor.
   const insideExamBrowser = isExamBrowserUserAgent(requestHeaders.get('user-agent'));
+  const attemptOpen = attempt.state === 'in_progress';
   const downloadUrl = env().DATAPROOF_EXAM_DOWNLOAD_URL ?? DEFAULT_DATAPROOF_EXAM_DOWNLOAD_URL;
   const launchUrl = dataproofLaunchUrl(id);
   const planBLaunchUrl = sebLaunchUrl(origin);
@@ -73,14 +74,24 @@ export default async function Instrucoes({ params }: PageProps<'/tentativas/[id]
           </ul>
         </section>
 
-        {insideExamBrowser ? (
+        {!attemptOpen ? (
+          <section className="card" aria-label="Tentativa encerrada">
+            <h3>Esta tentativa não está mais aberta</h3>
+            <p className="small muted">
+              Ela já foi enviada ou encerrada, então o aplicativo de prova não abre uma nova sessão. Use o link abaixo para revisar o conteúdo.
+            </p>
+            <a className="btn ghost" href={examUrl}>
+              Ver desafio
+            </a>
+          </section>
+        ) : insideExamBrowser ? (
           <section className="card" aria-label="Iniciar no aplicativo de prova">
             <h3>Ambiente DataProof Exam detectado</h3>
             <p className="small muted">
               Seu navegador de exame está ativo. Ao iniciar, permaneça na tela da prova até concluir o envio final.
             </p>
             <div className="row">
-              {/* Carga HTTP completa (<a>) para enviar X-SafeExamBrowser-ConfigKeyHash na requisição principal. */}
+              {/* Carga HTTP completa (<a>) para enviar o header do app; hoje ele não é validado no servidor. */}
               <a className="btn" href={examUrl}>
                 Iniciar prova
               </a>

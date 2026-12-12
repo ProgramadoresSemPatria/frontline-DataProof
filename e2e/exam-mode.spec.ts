@@ -15,7 +15,7 @@ async function signUp(page: Page, name: string) {
 
 const eventTypes = async (page: Page, url: string) => Object.keys((await (await page.request.get(url)).json()).counts);
 
-test('modo prova: consentimento, tela cheia, pausa, colar e sessão única', async ({ page }) => {
+test('modo prova: consentimento, tela cheia, colar e sessão única', async ({ page }) => {
   await signUp(page, 'Aluna');
   await page.locator('[data-track="data-engineer"]').getByRole('button', { name: 'Iniciar tentativa' }).click();
   await expect(page).toHaveURL(/\/tentativas\/[a-f0-9]{24}$/);
@@ -38,6 +38,7 @@ test('modo prova: consentimento, tela cheia, pausa, colar e sessão única', asy
 
   // 2. Inicia em tela cheia.
   await startBtn.click();
+  await page.getByText('Dados e entregas do desafio').click();
   await expect(page.getByText('Baixar vendas.csv')).toBeVisible();
   expect(await page.evaluate(() => document.fullscreenElement !== null)).toBe(true);
   await expect(page.getByText(/Prova em andamento · eventos registrados: 0/)).toBeVisible();
@@ -52,16 +53,13 @@ test('modo prova: consentimento, tela cheia, pausa, colar e sessão única', asy
   });
   expect(prevented).toBe(true);
 
-  // 4. Segunda aba no mesmo navegador: a primeira é bloqueada.
-  const second = await page.context().newPage();
-  await second.goto(desafio);
-  await second.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();
-  await expect(second.getByText('Baixar vendas.csv')).toBeVisible();
-  await expect(page.getByText('Esta prova foi aberta em outra aba ou dispositivo')).toBeVisible();
+  // 4. Uma nova sessão substitui a anterior sem alternar a aba desta prova.
+  expect((await page.request.post(`${new URL(page.url()).pathname.replace('/desafio', '')}/sessao`,
+    { data: { action: 'start' } })).status()).toBe(200);
+  await expect(page.getByText('Esta prova foi aberta em outra aba ou dispositivo')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('Baixar vendas.csv')).toHaveCount(0);
   await shot(page, '13-outra-aba');
   expect(await eventTypes(page, eventsUrl)).toContain('segunda_sessao');
-  await second.close();
 });
 
 
@@ -77,6 +75,7 @@ test('I1: recarga retoma a sessão; troca real de aba desclassifica no servidor'
   await page.getByLabel(/Li e aceito/).check();
   await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
   await page.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();
+  await page.getByText('Dados e entregas do desafio').click();
   await expect(page.getByText('Baixar vendas.csv')).toBeVisible();
   const fileChooserPromise = page.waitForEvent('filechooser');
   await page.getByLabel('Execução 1: clean.csv').click();
@@ -87,6 +86,7 @@ test('I1: recarga retoma a sessão; troca real de aba desclassifica no servidor'
   // Recarregar é retomada da mesma aba: não gera evento de troca nem nova sessão concorrente.
   await page.reload();
   await page.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();
+  await page.getByText('Dados e entregas do desafio').click();
   await expect(page.getByText('Baixar vendas.csv')).toBeVisible();
   await expect.poll(async () => {
     const counts = (await (await page.request.get(eventsUrl)).json()).counts;
@@ -108,6 +108,11 @@ test('I1: recarga retoma a sessão; troca real de aba desclassifica no servidor'
   await page.reload();
   await expect(page.getByRole('alert').getByRole('heading', { name: 'Tentativa desclassificada' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Enviar prova final' })).toHaveCount(0);
+  expect((await page.request.post(`${attemptUrl}/decisao`)).status()).toBe(409);
+  await page.goto(`${attemptUrl}/resultado`);
+  await expect(page.getByRole('heading', { name: 'Tentativa desclassificada' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Emitir certificado' })).toHaveCount(0);
+  await shot(page, '15-i1-resultado-desclassificado');
   if (process.env.E2E_RECORD_VIDEO === '1') await page.waitForTimeout(11_000);
 });
 
@@ -122,6 +127,7 @@ test('sair da tela cheia desclassifica e não permite retomar', async ({ page })
   await page.getByLabel(/Li e aceito/).check();
   await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
   await page.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();
+  await page.getByText('Dados e entregas do desafio').click();
   await expect(page.getByText('Baixar vendas.csv')).toBeVisible();
 
   await page.evaluate(() => document.exitFullscreen());

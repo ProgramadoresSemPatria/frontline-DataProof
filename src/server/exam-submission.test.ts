@@ -8,8 +8,7 @@ vi.mock('server-only', () => ({}));
 const mocked = vi.hoisted(() => ({ getOwnAttempt: vi.fn(), db: vi.fn(), PolicyError: class PolicyError extends Error {} }));
 vi.mock('./learning', () => ({ getOwnAttempt: mocked.getOwnAttempt, PolicyError: mocked.PolicyError, NotFoundError: class NotFoundError extends Error {} }));
 vi.mock('./db', () => ({ db: mocked.db, col: { attempts: () => ({ updateOne: vi.fn() }) } }));
-vi.mock('./data-engineer-exam', () => ({ ensureDataEngineerExam: vi.fn() }));
-vi.mock('./profile-exam', () => ({ ensurePrivateProfileExam: vi.fn() }));
+vi.mock('./data-engineer-exam', () => ({ ensureAttemptExam: vi.fn() }));
 
 const userId = new ObjectId();
 const attemptId = new ObjectId();

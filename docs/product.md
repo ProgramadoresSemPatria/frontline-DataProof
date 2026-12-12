@@ -2,7 +2,7 @@
 
 ## Escopo
 
-DataProof certifica competência técnica em três trilhas. O aluno escolhe uma trilha por tentativa (pode iniciar outra depois). Cada trilha tem blocos por assunto com vídeos, marcação manual de assistido (estudo, sem nota), além de desafio prático, testes automáticos, revisão técnica e defesa com IA. Certificado só após aprovação.
+DataProof certifica competência técnica em três trilhas. O aluno escolhe uma trilha por tentativa (pode iniciar outra depois). Cada trilha tem blocos por assunto, desafio prático, testes automáticos, revisão técnica e defesa com IA. Certificado só após aprovação.
 
 Itens marcados **(proposta)** dependem do fechamento de P01 e não são decisão final.
 
@@ -18,7 +18,7 @@ O MVP só é considerado concluído com as três trilhas.
 
 ## Fluxo
 
-Cadastro → escolha da trilha → blocos com vídeos e testes → regras e desafio → entrega de versão fixa → execução dos testes → defesa com IA → resultado ou revisão → emissão → compartilhamento e verificação → entrevista simulada com recrutador (opcional).
+Cadastro → escolha da trilha → regras e desafio → entrega de versão fixa → execução dos testes → defesa com IA → resultado ou revisão → emissão → compartilhamento e verificação → entrevista simulada com recrutador (opcional).
 
 ## Estados da tentativa
 
@@ -37,7 +37,7 @@ Cadastro → escolha da trilha → blocos com vídeos e testes → regras e desa
 Pesos e política de nota aprovados pelo produto em 2026-12-08; não há testes por bloco ([decisão 0004](decisions/0004-nota-sem-testes-por-bloco.md)). Nota final = pontos obtidos ÷ 80 × 100.
 
 - Aprovação a partir de 75/100, mínimo de 50% em cada componente e nenhum requisito crítico reprovado. Pesos, corte e mínimos aprovados pelo dono do produto em 2026-12-08.
-- Marcar vídeo assistido e a entrevista com recrutador **não somam pontos**.
+- A entrevista com recrutador **não soma pontos**.
 - Não há aprovação só com explicação: o funcionamento tem mínimo próprio de 50%.
 - Nota calculada no servidor, de forma determinística; o resultado registra versão e status da política ([ADR 0002](decisions/0002-politica-de-nota-configuravel.md)).
 

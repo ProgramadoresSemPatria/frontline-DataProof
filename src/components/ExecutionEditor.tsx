@@ -147,6 +147,7 @@ export function ExecutionEditor({
       <div className="code-editor" data-testid={`editor-${questionId}`} data-language={language}>
         <Editor
           height="260px"
+          theme="vs-dark"
           language={language}
           value={value}
           onChange={next => onChange(next ?? '')}

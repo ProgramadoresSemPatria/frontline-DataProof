@@ -227,6 +227,8 @@ export function ExamMode({ attemptId, children }: { attemptId: string; children:
 
   if (phase === 'idle') return (
     <section className="card"><h3>Modo prova</h3>
+      <p className="small muted">A prova abre em tela cheia e usa câmera e microfone. Prepare um lugar tranquilo antes de começar.</p>
+      <details className="challenge-disclosure"><summary>Regras de integridade da prova</summary>
       <ul className="small">
         <li>A prova roda em tela cheia. Sair dela ou trocar de aba desclassifica a tentativa, sem retomada.</li>
         <li>Colar texto é bloqueado e registrado como evento de integridade.</li>
@@ -236,6 +238,7 @@ export function ExamMode({ attemptId, children }: { attemptId: string; children:
         <li>Só uma aba ou dispositivo por vez: abrir a prova em outro lugar bloqueia este.</li>
         <li>Recarregar esta mesma aba retoma a sessão somente enquanto a tentativa não tiver sido desclassificada. O seletor de arquivos não gera penalidade.</li>
       </ul>
+      </details>
       {error && <p className="error" role="alert">{error}</p>}
       <button onClick={start}>Iniciar prova (tela cheia)</button>
     </section>

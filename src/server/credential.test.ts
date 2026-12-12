@@ -1,18 +1,27 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MongoServerError, ObjectId } from 'mongodb';
+import { DEFAULT_POLICY } from '@/domain/scoring';
 import type { AttemptDoc, CredentialDoc } from './db';
 import type { Session } from './session';
-import { credentialIssueConfig, issueApprovedCredential, type CredentialIssueConfig } from './credential';
+import { credentialIssueConfig, getOwnCredentialStatus, issueApprovedCredential, type CredentialIssueConfig } from './credential';
 
 vi.mock('server-only', () => ({}));
-const mocked = vi.hoisted(() => ({ getOwnAttempt: vi.fn(), findOne: vi.fn(), insertOne: vi.fn(), db: vi.fn() }));
+const mocked = vi.hoisted(() => ({ getOwnAttempt: vi.fn(), findOne: vi.fn(), decision: vi.fn(), submission: vi.fn(), appeal: vi.fn(), insertOne: vi.fn(), db: vi.fn() }));
 vi.mock('./learning', () => ({ getOwnAttempt: mocked.getOwnAttempt, PolicyError: class PolicyError extends Error {} }));
-vi.mock('./db', () => ({ db: mocked.db, col: { credentials: () => ({ findOne: mocked.findOne, insertOne: mocked.insertOne }) } }));
+vi.mock('./db', () => ({ db: mocked.db, col: {
+  credentials: () => ({ findOne: mocked.findOne, insertOne: mocked.insertOne }),
+  decisions: () => ({ findOne: mocked.decision }),
+  submissions: () => ({ find: () => ({ sort: () => ({ limit: () => ({ next: mocked.submission }) }) }) }),
+  appeals: () => ({ findOne: mocked.appeal }),
+} }));
 
 const userId = new ObjectId();
 const attemptId = new ObjectId();
 const session: Session = { userId, role: 'student', name: 'Teste' };
-const attempt = { _id: attemptId, userId, trackId: 'data-engineer', state: 'approved' } as AttemptDoc;
+const attempt = { _id: attemptId, userId, trackId: 'data-engineer', state: 'submitted', submittedAt: new Date() } as AttemptDoc;
+const submissionId = new ObjectId();
+const approvedDecision = { _id: new ObjectId(), attemptId, userId, submissionId,
+  decision: { outcome: 'aprovar' }, score: { passed: true, policyStatus: 'approved', policyVersion: DEFAULT_POLICY.version } };
 
 async function testConfig(): Promise<CredentialIssueConfig> {
   // @ts-expect-error A biblioteca não publica tipos TypeScript.
@@ -24,29 +33,91 @@ async function testConfig(): Promise<CredentialIssueConfig> {
 
 describe('emissão interna de credencial', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
     mocked.getOwnAttempt.mockResolvedValue(attempt);
     mocked.db.mockResolvedValue({});
     mocked.findOne.mockResolvedValue(null);
+    mocked.decision.mockResolvedValue(approvedDecision);
+    mocked.submission.mockResolvedValue({ _id: submissionId });
+    mocked.appeal.mockResolvedValue(null);
   });
+  afterEach(() => vi.unstubAllEnvs());
 
   it('falha fechada sem configuração', () => {
-    const previous = [process.env.CREDENTIAL_BASE_URL, process.env.CREDENTIAL_ISSUER_NAME, process.env.CREDENTIAL_SIGNING_KEY_JSON];
-    delete process.env.CREDENTIAL_BASE_URL;
-    delete process.env.CREDENTIAL_ISSUER_NAME;
-    delete process.env.CREDENTIAL_SIGNING_KEY_JSON;
-    try { expect(() => credentialIssueConfig()).toThrow('não configurada'); }
-    finally {
-      [process.env.CREDENTIAL_BASE_URL, process.env.CREDENTIAL_ISSUER_NAME, process.env.CREDENTIAL_SIGNING_KEY_JSON] = previous;
-    }
+    vi.stubEnv('CREDENTIAL_SIGNING_KEY_JSON', undefined);
+    expect(() => credentialIssueConfig()).toThrow('não configurada');
+  });
+
+  it('exibe a ação só com configuração e preserva o link já emitido para o titular', async () => {
+    vi.stubEnv('CREDENTIAL_SIGNING_KEY_JSON', undefined);
+    await expect(getOwnCredentialStatus(session, String(attemptId))).resolves.toEqual({ status: 'unavailable' });
+    const config = await testConfig();
+    vi.stubEnv('CREDENTIAL_BASE_URL', config.baseUrl);
+    vi.stubEnv('CREDENTIAL_ISSUER_NAME', config.issuerName);
+    vi.stubEnv('CREDENTIAL_SIGNING_KEY_JSON', JSON.stringify(config.signingKey));
+    await expect(getOwnCredentialStatus(session, String(attemptId))).resolves.toEqual({ status: 'eligible' });
+    vi.stubEnv('CREDENTIAL_BASE_URL', 'https://outra-origem.example.test');
+    await expect(getOwnCredentialStatus(session, String(attemptId))).resolves.toEqual({ status: 'unavailable' });
+    const credentialId = new ObjectId();
+    mocked.findOne.mockResolvedValue({ _id: credentialId, status: 'revoked' });
+    await expect(getOwnCredentialStatus(session, String(attemptId))).resolves.toEqual({ status: 'issued', id: credentialId.toHexString() });
+    mocked.getOwnAttempt.mockResolvedValueOnce({ ...attempt, userId: new ObjectId() });
+    await expect(getOwnCredentialStatus(session, String(attemptId))).resolves.toEqual({ status: 'ineligible' });
   });
 
   it('recusa tentativa sem aprovação e pessoa diferente', async () => {
     const config = await testConfig();
-    mocked.getOwnAttempt.mockResolvedValueOnce({ ...attempt, state: 'awaiting_review' });
+    mocked.decision.mockResolvedValueOnce(null);
     await expect(issueApprovedCredential(session, String(attemptId), config)).rejects.toThrow('aprovadas');
     mocked.getOwnAttempt.mockResolvedValueOnce({ ...attempt, userId: new ObjectId() });
     await expect(issueApprovedCredential(session, String(attemptId), config)).rejects.toThrow('titular');
+    expect(mocked.insertOne).not.toHaveBeenCalled();
+  });
+
+  it('recusa tentativas sem envio ou estado elegível, mesmo com decisão aprovada', async () => {
+    const config = await testConfig();
+    mocked.getOwnAttempt.mockResolvedValueOnce({ ...attempt, submittedAt: undefined });
+    await expect(issueApprovedCredential(session, String(attemptId), config)).rejects.toThrow('entrega final');
+    for (const state of ['in_progress', 'infra_failure', 'failed', 'disqualified'] as const) {
+      mocked.getOwnAttempt.mockResolvedValueOnce({ ...attempt, state });
+      await expect(issueApprovedCredential(session, String(attemptId), config)).rejects.toThrow('entrega final');
+    }
+    expect(mocked.insertOne).not.toHaveBeenCalled();
+  });
+
+  it('recusa nota reprovada, política antiga, entrega trocada e contestação pendente', async () => {
+    const config = await testConfig();
+    const issue = () => issueApprovedCredential(session, String(attemptId), config);
+    mocked.decision.mockResolvedValueOnce({ ...approvedDecision, decision: { outcome: 'reprovar' } });
+    await expect(issue()).rejects.toThrow('aprovadas');
+    mocked.decision.mockResolvedValueOnce({ ...approvedDecision, score: { ...approvedDecision.score, passed: false } });
+    await expect(issue()).rejects.toThrow('aprovadas');
+    mocked.decision.mockResolvedValueOnce({ ...approvedDecision, score: { ...approvedDecision.score, policyVersion: 'antiga' } });
+    await expect(issue()).rejects.toThrow('aprovadas');
+    mocked.submission.mockResolvedValueOnce({ _id: new ObjectId() });
+    await expect(issue()).rejects.toThrow('aprovadas');
+    mocked.appeal.mockResolvedValueOnce({ _id: new ObjectId() });
+    await expect(issue()).rejects.toThrow('aprovadas');
+    mocked.appeal.mockResolvedValueOnce({ review: { outcome: 'reprovar' } });
+    await expect(issue()).rejects.toThrow('aprovadas');
+    expect(mocked.insertOne).not.toHaveBeenCalled();
+  });
+
+  it('aceita revisão humana que aprova decisão anulada com nota suficiente', async () => {
+    const config = await testConfig();
+    mocked.decision.mockResolvedValue({ ...approvedDecision, decision: { outcome: 'anular' } });
+    mocked.appeal.mockResolvedValue({ review: { outcome: 'aprovar' } });
+    let saved: CredentialDoc | undefined;
+    mocked.insertOne.mockImplementation(async (record: CredentialDoc) => { saved = record; });
+    mocked.findOne.mockImplementation(async () => saved ?? null);
+    await expect(issueApprovedCredential(session, String(attemptId), config)).resolves.toMatchObject({ status: 'active' });
+    expect(mocked.insertOne).toHaveBeenCalledOnce();
+  });
+
+  it('reconfere a elegibilidade depois de preparar a assinatura', async () => {
+    const config = await testConfig();
+    mocked.appeal.mockResolvedValueOnce(null).mockResolvedValueOnce({ _id: new ObjectId() });
+    await expect(issueApprovedCredential(session, String(attemptId), config)).rejects.toThrow('indisponível');
     expect(mocked.insertOne).not.toHaveBeenCalled();
   });
 

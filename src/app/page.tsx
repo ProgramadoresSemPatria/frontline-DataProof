@@ -300,7 +300,7 @@ export default async function Home() {
                 </div>
                 <p className="dp-dev-notice">
                   <span className="dp-dev-dot" aria-hidden="true" />
-                  <span>Versão em desenvolvimento: a emissão de certificados ainda não está disponível.</span>
+                  <span>Certificados do Data Engineer ficam disponíveis após a aprovação, quando a emissão está habilitada.</span>
                 </p>
               </div>
             </div>
