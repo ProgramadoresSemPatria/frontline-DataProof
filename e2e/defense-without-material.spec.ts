@@ -15,6 +15,8 @@ test('prova só com alternativas mantém o envio e explica por que a decisão es
   const attemptId = new ObjectId(base.split('/').pop());
 
   await page.getByRole('link', { name: 'Abrir desafio' }).click();
+  await expect(page).toHaveURL(/\/tentativas\/[a-f0-9]{24}\/instrucoes$/);
+  await page.getByRole('link', { name: 'Iniciar prova' }).click();
   await page.getByLabel(/Li e aceito/).check();
   await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
   await page.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();
