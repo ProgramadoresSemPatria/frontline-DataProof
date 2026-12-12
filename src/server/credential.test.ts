@@ -6,13 +6,15 @@ import type { Session } from './session';
 import { credentialIssueConfig, getOwnCredentialStatus, issueApprovedCredential, type CredentialIssueConfig } from './credential';
 
 vi.mock('server-only', () => ({}));
-const mocked = vi.hoisted(() => ({ getOwnAttempt: vi.fn(), findOne: vi.fn(), decision: vi.fn(), submission: vi.fn(), appeal: vi.fn(), insertOne: vi.fn(), db: vi.fn() }));
+const mocked = vi.hoisted(() => ({ getOwnAttempt: vi.fn(), findOne: vi.fn(), decision: vi.fn(), submission: vi.fn(), appeal: vi.fn(), insertOne: vi.fn(), findUser: vi.fn(), sendEmail: vi.fn(), db: vi.fn() }));
 vi.mock('./learning', () => ({ getOwnAttempt: mocked.getOwnAttempt, PolicyError: class PolicyError extends Error {} }));
+vi.mock('./email', () => ({ sendCertificateEmail: mocked.sendEmail }));
 vi.mock('./db', () => ({ db: mocked.db, col: {
   credentials: () => ({ findOne: mocked.findOne, insertOne: mocked.insertOne }),
   decisions: () => ({ findOne: mocked.decision }),
   submissions: () => ({ find: () => ({ sort: () => ({ limit: () => ({ next: mocked.submission }) }) }) }),
   appeals: () => ({ findOne: mocked.appeal }),
+  users: () => ({ findOne: mocked.findUser }),
 } }));
 
 const userId = new ObjectId();
@@ -40,6 +42,8 @@ describe('emissão interna de credencial', () => {
     mocked.decision.mockResolvedValue(approvedDecision);
     mocked.submission.mockResolvedValue({ _id: submissionId });
     mocked.appeal.mockResolvedValue(null);
+    mocked.findUser.mockResolvedValue({ email: 'aluno@example.test', name: 'Aluno' });
+    mocked.sendEmail.mockResolvedValue({ id: 'email-1' });
   });
   afterEach(() => vi.unstubAllEnvs());
 
@@ -141,5 +145,32 @@ describe('emissão interna de credencial', () => {
     expect(JSON.stringify(first.credential)).not.toContain(session.name);
     expect(JSON.stringify(first)).not.toContain('secretKeyMultibase');
     expect(mocked.insertOne).toHaveBeenCalledTimes(2);
+  });
+
+  it('envia o certificado só na primeira emissão e não bloqueia quando o provedor falha', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const config = await testConfig();
+    let saved: CredentialDoc | undefined;
+    mocked.findOne.mockImplementation(async () => saved ?? null);
+    mocked.insertOne.mockImplementationOnce(async (record: CredentialDoc) => { saved = record; return { insertedId: record._id }; });
+
+    const first = await issueApprovedCredential(session, String(attemptId), config);
+    expect(mocked.sendEmail).toHaveBeenCalledOnce();
+    expect(mocked.sendEmail).toHaveBeenCalledWith(expect.objectContaining({
+      to: 'aluno@example.test', credentialId: first._id.toHexString(), name: 'Aluno',
+      achievementName: first.credential.credentialSubject.achievement.name,
+    }));
+
+    await issueApprovedCredential(session, String(attemptId), config);
+    expect(mocked.sendEmail).toHaveBeenCalledOnce();
+
+    saved = undefined;
+    mocked.findOne.mockImplementation(async () => saved ?? null);
+    mocked.insertOne.mockImplementationOnce(async (record: CredentialDoc) => { saved = record; return { insertedId: record._id }; });
+    mocked.sendEmail.mockRejectedValueOnce(new Error('provedor fora'));
+    await expect(issueApprovedCredential(session, String(attemptId), config)).resolves.toMatchObject({ status: 'active' });
+    expect(mocked.sendEmail).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
   });
 });

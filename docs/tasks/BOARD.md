@@ -12,8 +12,8 @@ A carga dos três bancos requer acesso ao Mongo autorizado. A validação físic
 |---|---|---|---|---|---|
 | A9e | Carregar os bancos de questões privados aprovados e validar os três Paths | P0 | Escolha e envio testados com bancos sintéticos. | Com os bancos aprovados e acesso ao Mongo de destino, conferir versão e contagem de Data Engineer, Full Stack e AI Engineer. Abrir uma tentativa de cada trilha por HTTPS e registrar o resultado sem expor questões. | pendente |
 | I1 | Desqualificar a tentativa ao trocar de aba durante a prova | P0 | Há cobertura automatizada da regra de integridade. | Em máquina real, trocar de aba durante a prova e confirmar que a tentativa termina e continua desclassificada ao voltar. Em tentativas separadas, conferir que recarregar ou abrir o seletor de arquivos permite continuar. | integrada da main, validação física pendente |
-| D18 | Emitir credencial assinada apenas após aprovação, sem duplicar | P0 | Em teste, aprovação emite um certificado assinado e pedidos repetidos devolvem o mesmo registro. | Com origem HTTPS, emissor e chave configurados, emitir após aprovação, repetir a solicitação e ler o QR em outro navegador. Conferir o mesmo identificador, assinatura válida e bloqueio para tentativa reprovada. | em andamento (integração B validada em ambiente de teste) |
-| D19 | Revogar com motivo e preservar histórico de chaves | P0 | A revogação local e a consulta de chave histórica estão implementadas. | No fluxo administrativo, revogar com motivo e conferir o histórico e o estado público. Após a rotação, verificar uma credencial ativa da chave anterior e outra da nova. Fechar a lista de status portátil prevista em P19. | em andamento |
+| D18 | Emitir credencial assinada apenas após aprovação, sem duplicar | P0 | Em teste, aprovação emite um certificado assinado e pedidos repetidos devolvem o mesmo registro. `npm run credential:keygen` gera a chave já amarrada à origem HTTPS. E2E `credential-issuance` cobre emissão única e bloqueio de nota reprovada em desktop e mobile. | Falta só o ambiente: cadastrar `CREDENTIAL_BASE_URL`, `CREDENTIAL_ISSUER_NAME` e `CREDENTIAL_SIGNING_KEY_JSON` na Vercel e repetir a emissão em HTTPS lendo o QR em outro navegador. | pronta no código; configuração de produção pendente |
+| D19 | Revogar com motivo e preservar histórico de chaves | P0 | A revogação local, o E2E administrativo e a verificação após rotação estão implementados. | No fluxo administrativo, revogar com motivo e conferir o histórico e o estado público. Após a rotação, verificar uma credencial ativa da chave anterior e outra da nova. Falta a lista de status portátil prevista em P19 e a validação em produção. | feita localmente; falta lista de status portátil e validação em produção |
 
 ## P1 · Próxima rodada de produto e testes
 
@@ -31,6 +31,7 @@ Começar pela entrevista com microfone físico e provedor real (INT3). A jornada
 | # | Tarefa | Prioridade | O que já sabemos | Próxima ação e critério de aceite | Status |
 |---|---|---|---|---|---|
 | C10 | `segundo_monitor` via `screen.isExtended` (início e evento `change`) | P2 | A detecção por screen.isExtended está implementada. | Em navegador compatível, iniciar com uma tela, conectar a segunda e conferir o evento na tentativa. Repetir iniciando com duas telas e registrar navegador e resultado. | feita, não verificada |
+| D23 | Enviar o certificado por e-mail após a emissão (Resend) | P2 | O módulo `src/server/email.ts` monta o link de verificação, valida destinatário e usa idempotência. A emissão chama o envio depois de persistir a credencial, sem bloquear em caso de falha. | Configurar `EMAIL_FROM` com domínio verificado e enviar para uma caixa controlada. `npm run check` cobre o provedor simulado e a chamada na emissão. | pronta no código; envio real depende de domínio verificado (remetente de teste responde 403) |
 
 ## Entregas registradas
 
@@ -42,6 +43,7 @@ Começar pela entrevista com microfone físico e provedor real (INT3). A jornada
 | INT5 | Registrar aprovação, reprovação ou anulação por regra no servidor assim que prova e defesa tiverem nota (P16) | P0 | Unitários dos cortes e Playwright do fim da entrevista até o resultado, com A7 pendente e decisão idempotente | feita no PR de integração |
 | INT8 | Habilitar certificado assinado e verificável após aprovação da Frente B (P18) | P0 | Playwright desktop/mobile: nota aprovada emite uma vez e abre a verificação, nota reprovada não emite | feita em ambiente de teste |
 | INT9 | Alinhar o certificado público à landing page (P21) e mostrar o selo DataProof nas credenciais válidas | P1 | Playwright em desktop e celular e conferência da impressão | feita localmente |
+| B14 | Integrar B à main e exigir envio final antes da decisão | P0 | `npm run check` + E2E da jornada integrada | feita (PR #21 integrou B à main; PR #16 encerrada como duplicada) |
 | D17 | Definir formato mínimo e limites de conformidade Open Badge 3.0 | P0 | fontes oficiais e exemplo validado externamente | feita |
 | D20 | Verificar publicamente assinatura e estado atual | P0 | original, adulterado, revogado e chave antiga | feita |
 | D21 | Exibir certificado e QR com link público | P1 | E2E desktop/mobile e prints conferidos | feita |

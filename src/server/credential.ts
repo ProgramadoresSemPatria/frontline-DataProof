@@ -7,6 +7,7 @@ import { DEFAULT_POLICY } from '@/domain/scoring';
 import { getTrack } from '@/domain/tracks';
 import { col, db, type AttemptDoc, type CredentialDoc } from './db';
 import { signBadge, type SerializedSigningKey } from './credential-crypto';
+import { sendCertificateEmail } from './email';
 import { getOwnAttempt, PolicyError } from './learning';
 import type { Session } from './session';
 
@@ -88,13 +89,32 @@ export async function issueApprovedCredential(session: Session, attemptId: strin
   const record = await signAttemptCredential(attempt, config ?? credentialIssueConfig());
   // Uma contestação pode chegar enquanto a assinatura está sendo preparada.
   if (!await canIssueCredential(database, attempt)) throw new PolicyError('A emissão está indisponível para esta tentativa.');
-  try { await credentials.insertOne(record); }
+  let created = false;
+  try { await credentials.insertOne(record); created = true; }
   catch (error) {
     if (!(error instanceof MongoServerError && error.code === 11000)) throw error;
   }
   const saved = await credentials.findOne(ownership);
   if (!saved) throw new Error('A credencial não foi persistida.');
+  if (created) await notifyCertificateIssued(database, session, saved);
   return saved;
+}
+
+/** O certificado já está emitido; uma falha de e-mail não desfaz nem bloqueia a emissão. */
+async function notifyCertificateIssued(database: Db, session: Session, credential: CredentialDoc): Promise<void> {
+  try {
+    const user = await col.users(database).findOne({ _id: session.userId }, { projection: { email: 1, name: 1 } });
+    if (!user?.email) return;
+    await sendCertificateEmail({
+      to: user.email,
+      credentialId: credential._id.toHexString(),
+      name: user.name,
+      achievementName: credential.credential.credentialSubject.achievement.name,
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message === 'Envio de e-mail não configurado.') return;
+    console.warn('Falha ao enviar o certificado por e-mail:', error instanceof Error ? error.message : error);
+  }
 }
 
 async function signAttemptCredential(attempt: AttemptDoc, config: CredentialIssueConfig): Promise<CredentialDoc> {

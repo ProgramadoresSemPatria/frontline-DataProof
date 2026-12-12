@@ -18,6 +18,7 @@
     "db:seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts",
     "db:seed:question-bank": "node --env-file-if-exists=.env.local --import=tsx scripts/seed-data-engineer-question-bank.ts",
     "db:seed:profile-question-bank": "node --env-file-if-exists=.env.local --import=tsx scripts/seed-profile-question-bank.ts",
+    "credential:keygen": "node --import=tsx scripts/credential-keygen.ts",
     "validate:profile-question-banks": "node --conditions=react-server --import=tsx scripts/validate-profile-question-banks.ts",
     "validate:profile-question-banks:db": "node --env-file-if-exists=.env.local --import=tsx scripts/verify-profile-question-banks-in-mongo.ts",
     "validate:question-bank": "node --env-file-if-exists=.env.local --conditions=react-server --import=tsx scripts/validate-data-engineer-question-bank.ts",
