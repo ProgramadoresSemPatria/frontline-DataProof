@@ -1,0 +1,638 @@
+/* Console do avaliador (/admin, /admin/integridade, /admin/credenciais).
+   Densidade e varredura rápida: um painel primário por tela, tabelas discretas,
+   dados reais em Geist Mono e severidade do índice por cor. Veja docs/design-interface.md. */
+
+/* ---------- Cabeçalho de página ---------- */
+
+.ad-back {
+  margin: 0 0 18px;
+}
+
+.ad-back a {
+  color: var(--muted);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.ad-back a:hover {
+  color: var(--text);
+}
+
+.ad-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 32px;
+  margin: 0 0 26px;
+  padding: 0 0 22px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ad-head-text {
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+.ad-head-text h1 {
+  margin: 0;
+}
+
+.ad-head-text p {
+  max-width: 64ch;
+  margin: 10px 0 0;
+  font-size: 15px;
+}
+
+.ad-h1-id {
+  font-family: var(--mono);
+  font-size: 0.6em;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  vertical-align: 0.12em;
+  color: var(--text);
+}
+
+/* Atalhos do console (/admin) */
+
+.ad-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ad-shortcuts p {
+  margin: 0;
+}
+
+.ad-shortcuts a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 8px 14px 8px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-ctl);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: border-color 0.15s var(--ease), background-color 0.15s var(--ease);
+}
+
+.ad-shortcuts a:hover {
+  border-color: var(--brand-line);
+  background: var(--brand-soft);
+}
+
+.ad-ic {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--brand);
+}
+
+/* ---------- Seções e estados vazios ---------- */
+
+.ad-h2 {
+  margin: 40px 0 12px;
+  font-size: 17px;
+}
+
+.ad-empty {
+  margin: 0;
+  padding: 4px 0;
+}
+
+/* ---------- Painel compacto ---------- */
+
+.ad-panel {
+  margin: 0;
+  padding: 20px 22px 22px;
+}
+
+.ad-panel h2 {
+  margin: 0 0 4px;
+  font-size: 17px;
+}
+
+.ad-panel > .muted {
+  margin: 0 0 16px;
+}
+
+/* Formulário de cadastro em linha: três campos e o botão no mesmo trilho. */
+
+.ad-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1.35fr) auto;
+  align-items: end;
+  gap: 12px;
+}
+
+.ad-form label {
+  gap: 6px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.ad-form select,
+.ad-form input {
+  width: 100%;
+  min-width: 0;
+  color: var(--text);
+}
+
+.ad-form > button {
+  min-height: 42px;
+}
+
+/* Mensagens do formulário (erro/sucesso) vêm depois do botão, em linha inteira. */
+.ad-form > p {
+  grid-column: 1 / -1;
+  order: 1;
+  margin: 0;
+}
+
+/* ---------- Tabelas ---------- */
+
+.ad-table {
+  min-width: 560px;
+  font-size: 14px;
+}
+
+.ad-table th {
+  padding: 9px 14px;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.018);
+}
+
+.ad-table td {
+  padding: 10px 14px;
+  vertical-align: middle;
+}
+
+.ad-strong {
+  font-weight: 500;
+}
+
+.ad-dim {
+  color: var(--muted);
+}
+
+.ad-mono {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.93em;
+  letter-spacing: -0.01em;
+}
+
+td.ad-mono {
+  white-space: nowrap;
+}
+
+.ad-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.ad-btn-sm {
+  min-height: 32px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.ad-row-link {
+  font-weight: 500;
+  font-size: 13.5px;
+}
+
+.ad-evidence {
+  max-width: 36ch;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Índice de integridade: número + barra fina por faixa ---------- */
+
+.ad-ok {
+  --ad-tone: var(--brand);
+}
+
+.ad-warn {
+  --ad-tone: var(--warn);
+}
+
+.ad-bad {
+  --ad-tone: var(--bad);
+}
+
+.ad-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ad-score-num {
+  min-width: 3ch;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: right;
+}
+
+.ad-score.ad-warn .ad-score-num,
+.ad-score.ad-bad .ad-score-num {
+  color: var(--ad-tone);
+}
+
+.ad-meter {
+  position: relative;
+  display: block;
+  width: 64px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.ad-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ad-tone, var(--muted));
+}
+
+.ad-meter-lg {
+  width: 100%;
+  max-width: 240px;
+  height: 6px;
+  margin-top: 14px;
+}
+
+/* ---------- Detalhe: resumo (índice + contagem) ---------- */
+
+.ad-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
+  gap: 20px 40px;
+  align-items: start;
+}
+
+.ad-index p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.ad-index strong {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 52px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--ad-tone, var(--text));
+}
+
+.ad-counts {
+  min-width: 0;
+  padding-left: 40px;
+  border-left: 1px solid var(--line);
+}
+
+.ad-counts h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.ad-counts ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  columns: 2 220px;
+  column-gap: 32px;
+}
+
+.ad-counts li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+  break-inside: avoid;
+  font-size: 14px;
+}
+
+.ad-counts li .ad-mono {
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* ---------- Detalhe: linha do tempo (sequência temporal real) ---------- */
+
+.ad-timeline td:first-child,
+.ad-timeline th:first-child {
+  position: relative;
+  padding-left: 40px;
+}
+
+/* Trilho vertical que atravessa as linhas da tabela. */
+.ad-timeline td:first-child::before {
+  content: '';
+  position: absolute;
+  left: 19px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--line-2);
+}
+
+.ad-timeline tbody tr:first-child td:first-child::before {
+  top: 50%;
+}
+
+.ad-timeline tbody tr:last-child td:first-child::before {
+  bottom: 50%;
+}
+
+/* Nó do evento no trilho. */
+.ad-timeline td:first-child::after {
+  content: '';
+  position: absolute;
+  left: 15px;
+  top: calc(50% - 4.5px);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid var(--muted);
+  background: var(--surface);
+  transition: border-color 0.15s var(--ease), background-color 0.15s var(--ease);
+}
+
+.ad-timeline tbody tr:hover td:first-child::after {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
+/* ---------- Detalhe: fotos em grade ---------- */
+
+.ad-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 16px 14px;
+}
+
+.ad-photo {
+  margin: 0;
+  min-width: 0;
+}
+
+.ad-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  /* Evidência: nunca recortar a foto (contain), só enquadrar sobre fundo preto. */
+  object-fit: contain;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-ctl);
+  background: #000;
+}
+
+.ad-photo figcaption {
+  margin-top: 8px;
+  line-height: 1.4;
+}
+
+/* ---------- Credenciais ---------- */
+
+/* Um painel único com as credenciais em linhas, em vez de uma pilha de cartões iguais. */
+.ad-creds {
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.ad-creds > .ad-cred {
+  margin: 0;
+  padding: 18px 22px;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+}
+
+.ad-creds > .ad-cred:last-child {
+  border-bottom: 0;
+}
+
+.ad-creds > .ad-cred.ad-cred--revoked {
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.ad-cred-top {
+  flex-wrap: nowrap;
+}
+
+.ad-cred-meta {
+  min-width: 0;
+}
+
+.ad-cred-title {
+  margin: 0 0 8px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.ad-cred-title .ad-mono {
+  font-weight: 500;
+}
+
+.ad-cred.ad-cred--revoked .ad-cred-title {
+  color: var(--muted);
+}
+
+.ad-cred-meta p {
+  margin: 0 0 2px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.ad-cred-meta p .ad-mono {
+  color: var(--text);
+}
+
+.ad-cred-link {
+  margin: 12px 0 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.ad-cred-revoked {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+/* Formulário de revogação: compacto, ação destrutiva em vermelho contido. */
+.ad-revoke {
+  display: grid;
+  gap: 10px;
+  max-width: 620px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.ad-revoke label {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.ad-revoke textarea {
+  min-height: 84px;
+  color: var(--text);
+}
+
+.ad-revoke > p {
+  margin: 0;
+}
+
+.ad-revoke > button {
+  justify-self: start;
+  background: rgba(255, 122, 122, 0.06);
+  border-color: rgba(255, 122, 122, 0.4);
+  color: var(--bad);
+}
+
+.ad-revoke > button:hover:not(:disabled) {
+  background: rgba(255, 122, 122, 0.12);
+  border-color: var(--bad);
+  box-shadow: 0 0 0 4px rgba(255, 122, 122, 0.08);
+}
+
+.ad-revoke > button:focus-visible {
+  outline-color: var(--bad);
+}
+
+/* ---------- Responsivo ---------- */
+
+@media (max-width: 860px) {
+  .ad-form {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  /* Bloco em linha inteira; título e link lado a lado; botão abaixo. */
+  .ad-form .ad-field-block {
+    grid-column: 1 / -1;
+  }
+
+  .ad-form > button {
+    justify-self: start;
+  }
+}
+
+@media (max-width: 720px) {
+  .ad-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ad-counts {
+    padding: 18px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .ad-meter-lg {
+    max-width: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .ad-head {
+    margin-bottom: 20px;
+    padding-bottom: 18px;
+  }
+
+  .ad-shortcuts {
+    width: 100%;
+  }
+
+  .ad-shortcuts p {
+    flex: 1 1 100%;
+  }
+
+  .ad-shortcuts a {
+    width: 100%;
+  }
+
+  .ad-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ad-form > button,
+  .ad-revoke > button {
+    justify-self: stretch;
+  }
+
+  .ad-panel,
+  .ad-creds > .ad-cred {
+    padding: 16px;
+  }
+
+  .ad-cred-top {
+    flex-wrap: wrap;
+  }
+
+  .ad-index strong {
+    font-size: 44px;
+  }
+
+  .ad-photos {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  }
+}
+
+/* Impressão: fundo branco do globals; neutraliza superfícies escuras e textos claros do console. */
+@media print {
+  .ad .table-scroll,
+  .ad .ad-creds,
+  .ad .ad-table th,
+  .ad-creds > .ad-cred.ad-cred--revoked {
+    background: none;
+  }
+
+  .ad .ad-mono,
+  .ad .ad-h1-id,
+  .ad .ad-cred-meta p .ad-mono,
+  .ad .ad-counts li .ad-mono,
+  .ad .ad-strong {
+    color: inherit;
+  }
+
+  .ad .ad-shortcuts,
+  .ad .ad-back,
+  .ad .ad-revoke {
+    display: none;
+  }
+
+  .ad .ad-meter {
+    background: #ddd;
+  }
+
+  .ad .ad-meter > span {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
