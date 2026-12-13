@@ -34,6 +34,7 @@ export default async function Desafio({ params }: PageProps<'/tentativas/[id]/de
   const track = getTrack(attempt.trackId);
   if (!track) notFound();
   const dataEngineer = attempt.trackId === 'data-engineer';
+  const defense = track.defense;
   if (attempt.userId.equals(session.userId) && attempt.state === 'disqualified') {
     const appeal = await getOwnAppeal(session, id);
     const reasonLabel = attempt.disqualification ? EVENT_LABELS[attempt.disqualification.reason] : 'Saída da prova';
@@ -74,7 +75,7 @@ export default async function Desafio({ params }: PageProps<'/tentativas/[id]/de
         initialAnswers={own ? attempt.candidateAnswers ?? [] : []}
         canEdit={own && attempt.state === 'in_progress'}
         showAnswers={own}
-        defenseHref={dataEngineer ? `/tentativas/${id}/defesa` : undefined}
+        defenseHref={defense ? `/tentativas/${id}/defesa` : undefined}
       />
     </section>
   );
@@ -85,14 +86,14 @@ export default async function Desafio({ params }: PageProps<'/tentativas/[id]/de
         <a className="btn ghost" href={EXAM_QUIT_PATH}>Encerrar aplicativo de prova</a>
       </div>
     )}
-    {dataEngineer && own && attempt.state === 'submitted' && (
+    {defense && own && attempt.state === 'submitted' && (
       <p><Link className="btn" href={`/tentativas/${id}/defesa`}>Abrir entrevista com IA</Link></p>
     )}
     {own && attempt.state === 'submitted' && <section className="card" aria-label="Correção da prova">
       <h3>Correção da prova</h3>
       {aiCorrection?.status === 'completed' && aiCorrection.grade ? <>
         <p>Análise: <b>{aiCorrection.grade.analysisPoints} de 20</b> · Prática: <b>{aiCorrection.grade.practicePoints} de 30</b> · Qualidade: <b>{aiCorrection.grade.qualityPoints} de 15</b>.</p>
-        <p className="small muted">Correção registrada com modelo {aiCorrection.model} e prompt {aiCorrection.promptVersion}.{dataEngineer && ' A avaliação da entrevista aparece no resultado.'}</p>
+        <p className="small muted">Correção registrada com modelo {aiCorrection.model} e prompt {aiCorrection.promptVersion}.{defense && ' A avaliação da entrevista aparece no resultado.'}</p>
       </> : aiCorrection && normalizeAiCorrectionStatus(aiCorrection.status) === 'infra_failure'
         ? <>
           <p className="small" role="status">A correção por IA não foi concluída por uma falha da plataforma. Suas respostas foram preservadas, sem reprovação e sem gastar outra tentativa.</p>
@@ -129,8 +130,8 @@ export default async function Desafio({ params }: PageProps<'/tentativas/[id]/de
       <h1>Desafio: {track.title}</h1>
       <p className="muted challenge-description">{dataEngineer ? <>Limpe o lote, remova duplicatas, calcule a receita diária por loja e prove que reexecutar o mesmo lote não duplica registros. O enunciado completo está em <a href="https://github.com/ProgramadoresSemPatria/frontline-DataProof/blob/main/challenges/data-engineer/README.md" target="_blank" rel="noreferrer">challenges/data-engineer</a>.</> : track.challenge}</p>
     </div>
-    <details className="challenge-guidance"><summary>Respostas salvas automaticamente · veja as orientações da prova</summary><p className="small">O envio final encerra a prova. {dataEngineer && 'A entrevista com IA abre em seguida. O envio de CSV é opcional e serve para uma avaliação preliminar. '}Os testes visíveis do editor são informativos e não alteram a nota. A correção por IA é aplicada após o envio quando habilitada. Uso de IA permitido com declaração (regra proposta).</p></details>
-    {!exam ? content : !hasConsent(attempt.consent) ? <ConsentCard attemptId={id} includesDefense={dataEngineer} /> : <ExamMode attemptId={id}>{content}</ExamMode>}
+    <details className="challenge-guidance"><summary>Respostas salvas automaticamente · veja as orientações da prova</summary><p className="small">O envio final encerra a prova. {defense && 'A entrevista com IA abre em seguida. '}{dataEngineer && 'O envio de CSV é opcional e serve para uma avaliação preliminar. '}Os testes visíveis do editor são informativos e não alteram a nota. A correção por IA é aplicada após o envio quando habilitada. Uso de IA permitido com declaração (regra proposta).</p></details>
+    {!exam ? content : !hasConsent(attempt.consent) ? <ConsentCard attemptId={id} includesDefense={defense} /> : <ExamMode attemptId={id}>{content}</ExamMode>}
   </main></>);
 }
 

@@ -70,7 +70,10 @@ describe('decisão final da tentativa no servidor', () => {
   });
 
   it('getDefenseReadiness distingue pending, evaluated e missing_material', async () => {
-    expect(await getDefenseReadiness(baseAttempt({ trackId: 'full-stack' }))).toBe('pending');
+    for (const trackId of ['full-stack', 'ai-engineer'] as const) {
+      mocked.submissionNext.mockResolvedValueOnce(baseSubmission());
+      expect(await getDefenseReadiness(baseAttempt({ trackId }))).toBe('evaluated');
+    }
 
     mocked.submissionNext.mockResolvedValueOnce(baseSubmission());
     expect(await getDefenseReadiness(baseAttempt())).toBe('evaluated');
@@ -91,6 +94,13 @@ describe('decisão final da tentativa no servidor', () => {
     expect(await getDefenseReadiness(baseAttempt({
       privateExam: { schemaVersion: 1, profile: 'data-engineer', questionBankVersion: 'v1', questions: [] },
       candidateAnswers: [{ kind: 'practice', questionId: 'p1', code: 'x = 1\ny = 2' }],
+    }))).toBe('pending');
+
+    // Sem código: as justificativas de análise bastam como material da entrevista.
+    mocked.submissionNext.mockResolvedValueOnce(null);
+    expect(await getDefenseReadiness(baseAttempt({ trackId: 'ai-engineer',
+      privateExam: { schemaVersion: 1, profile: 'ai-engineer', questionBankVersion: 'v1', questions: [] },
+      candidateAnswers: [{ kind: 'analysis', questionId: 'a1', selectedOptionId: 'a', justification: 'Citei o trecho do documento recuperado.' }],
     }))).toBe('pending');
   });
 

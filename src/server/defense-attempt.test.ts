@@ -36,13 +36,16 @@ describe('validação e consentimento da tentativa de defesa', () => {
     mocked.updateOne.mockResolvedValue({ matchedCount: 1 });
   });
 
-  it('retorna tentativa enviada de Data Engineer e recusa dono/trilha/estado inválidos', async () => {
-    expect((await getOwnDefenseAttempt(session, attemptId.toHexString()))._id).toEqual(attemptId);
+  it('retorna tentativa enviada dos três perfis e recusa dono/trilha/estado inválidos', async () => {
+    for (const trackId of ['data-engineer', 'full-stack', 'ai-engineer'] as const) {
+      mocked.getOwnAttempt.mockResolvedValueOnce(base({ trackId }));
+      expect((await getOwnDefenseAttempt(session, attemptId.toHexString()))._id).toEqual(attemptId);
+    }
 
     mocked.getOwnAttempt.mockResolvedValueOnce(base({ userId: new ObjectId() }));
     await expect(getOwnDefenseAttempt(session, attemptId.toHexString())).rejects.toThrow(/própria defesa/);
 
-    mocked.getOwnAttempt.mockResolvedValueOnce(base({ trackId: 'full-stack' }));
+    mocked.getOwnAttempt.mockResolvedValueOnce(base({ trackId: 'inexistente' as AttemptDoc['trackId'] }));
     await expect(getOwnDefenseAttempt(session, attemptId.toHexString())).rejects.toThrow(/indisponível nesta trilha/);
 
     mocked.getOwnAttempt.mockResolvedValueOnce(base({ state: 'in_progress', submittedAt: undefined }));
