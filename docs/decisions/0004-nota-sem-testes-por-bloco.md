@@ -1,6 +1,6 @@
 # 0004 — Nota com três componentes, sem testes por bloco
 
-**Status:** aceita (2026-12-07, definida pelo dono do produto)
+**Status:** aceita (2026-12-07, definida pelo dono do produto). Pesos substituídos pelo [ADR 0010](0010-prova-sem-codigo.md) (2026-12-13): sem qualidade técnica, 50 + 15.
 
 ## Contexto
 

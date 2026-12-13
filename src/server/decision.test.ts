@@ -69,6 +69,13 @@ describe('decisão final da tentativa no servidor', () => {
     mocked.eventsToArray.mockResolvedValue([]);
   });
 
+  const examWithA1: NonNullable<AttemptDoc['privateExam']> = {
+    schemaVersion: 1, profile: 'data-engineer', questionBankVersion: 'v1',
+    questions: [{ id: 'a1', kind: 'analysis', prompt: 'A1', points: 2, parameterValues: {},
+      options: [{ id: 'a', text: 'A' }, { id: 'b', text: 'B' }], correctOptionId: 'a', wrongAnswerPenalty: 1 / 3,
+      rubric: { version: 'r1', criteria: [{ id: 'c', description: 'C', maxPoints: 2 }] } }],
+  };
+
   it('getDefenseReadiness distingue pending, evaluated e missing_material', async () => {
     expect(await getDefenseReadiness(baseAttempt({ trackId: 'full-stack' }))).toBe('pending');
 
@@ -80,17 +87,17 @@ describe('decisão final da tentativa no servidor', () => {
 
     mocked.submissionNext.mockResolvedValueOnce(null);
     expect(await getDefenseReadiness(baseAttempt({
-      privateExam: { schemaVersion: 1, profile: 'data-engineer', questionBankVersion: 'v1', questions: [] },
+      privateExam: examWithA1,
       candidateAnswers: [
         { kind: 'analysis', questionId: 'a1', selectedOptionId: 'a', justification: '' },
-        { kind: 'practice', questionId: 'p1', code: '' },
-      ],
+        { kind: 'practice', questionId: 'p1', code: 'x = 1' },
+      ] as unknown as AttemptDoc['candidateAnswers'],
     }))).toBe('missing_material');
 
     mocked.submissionNext.mockResolvedValueOnce(null);
     expect(await getDefenseReadiness(baseAttempt({
-      privateExam: { schemaVersion: 1, profile: 'data-engineer', questionBankVersion: 'v1', questions: [] },
-      candidateAnswers: [{ kind: 'practice', questionId: 'p1', code: 'x = 1\ny = 2' }],
+      privateExam: examWithA1,
+      candidateAnswers: [{ kind: 'analysis', questionId: 'a1', selectedOptionId: 'a', justification: 'Removi duplicatas pela chave.' }],
     }))).toBe('pending');
   });
 
@@ -117,23 +124,31 @@ describe('decisão final da tentativa no servidor', () => {
     mocked.getFrontBAttemptContext.mockResolvedValueOnce({ correction: { status: 'pending' } });
     await expect(decideAttempt(session, attemptId.toHexString())).rejects.toBeInstanceOf(DecisionPendingError);
 
+    // Tentativa antiga só com envio de CSV, sem prova final: não há nota sem as questões de análise
     mocked.submissionNext.mockResolvedValue(baseSubmission({ source: 'exam', interviewCriteria: [] } as Partial<SubmissionDoc>));
+    await expect(decideAttempt(session, attemptId.toHexString())).rejects.toThrow(/não tem prova final/);
+
+    mocked.getOwnAttempt.mockResolvedValue(baseAttempt({
+      privateExam: { schemaVersion: 1, profile: 'data-engineer', questionBankVersion: 'v1', questions: [] },
+      candidateAnswers: [],
+    }));
     mocked.getFrontBAttemptContext.mockResolvedValueOnce({ correction: { status: 'error' } });
     await expect(decideAttempt(session, attemptId.toHexString())).rejects.toThrow(/ainda não foi concluída/);
 
     const savedDoc = { _id: new ObjectId(), attemptId, decision: { outcome: 'aprovar' }, score: { passed: true } } as unknown as DecisionDoc;
     mocked.getFrontBAttemptContext.mockResolvedValueOnce({
-      correction: { status: 'completed', grade: { functionalityPoints: 45, qualityPoints: 12, promptVersion: 'a7-v2' } },
+      correction: { status: 'completed', grade: { functionalityPoints: 45, promptVersion: 'a7-v2' } },
     });
     mocked.decisionsFindOne.mockResolvedValueOnce(null).mockResolvedValueOnce(savedDoc);
     expect(await decideAttempt(session, attemptId.toHexString())).toBe(savedDoc);
 
-    // Fluxo CSV sem qualityAssessment -> readyScore falha
-    mocked.submissionNext.mockResolvedValueOnce(baseSubmission({ qualityAssessment: undefined, evaluation: undefined } as unknown as Partial<SubmissionDoc>));
-    await expect(decideAttempt(session, attemptId.toHexString())).rejects.toThrow(/qualidade/);
+    // Nota das questões de análise inválida -> readyScore falha sem inventar nota
+    mocked.getFrontBAttemptContext.mockResolvedValueOnce({ correction: { status: 'completed', grade: { functionalityPoints: Number.NaN } } });
+    await expect(decideAttempt(session, attemptId.toHexString())).rejects.toThrow(/questões de análise/);
 
     // saveDecision: corrida 11000 ignorada, erro não-11000 propaga, findOne null lança Error
     mocked.submissionNext.mockResolvedValue(baseSubmission());
+    mocked.getFrontBAttemptContext.mockResolvedValue({ correction: { status: 'completed', grade: { functionalityPoints: 45 } } });
     mocked.decisionsUpdateOne.mockRejectedValueOnce(new MongoServerError({ message: 'dup', code: 11000 }));
     mocked.decisionsFindOne.mockResolvedValueOnce(null).mockResolvedValueOnce(savedDoc);
     expect(await decideAttempt(session, attemptId.toHexString())).toBe(savedDoc);

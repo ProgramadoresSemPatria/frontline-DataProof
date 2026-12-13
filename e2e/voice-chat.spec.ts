@@ -9,7 +9,9 @@ const transcript = 'Removi os pedidos repetidos pela chave do pedido e comparei 
 const shot = (page: Page, screen: string) => page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-${screen}.png`, fullPage: true });
 
 async function verifyCertificate(page: Page, database: Db, base: string, attemptId: ObjectId) {
-  await page.getByRole('button', { name: 'Emitir certificado' }).click();
+  // A aprovação emite o certificado automaticamente (F1); o resultado já mostra o link.
+  await expect(page.getByRole('button', { name: 'Emitir certificado' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Ver certificado' }).click();
   await expect(page).toHaveURL(/\/verify\/[a-f0-9]{24}$/);
   await expect(page.getByTestId('credential-status')).toHaveText('Credencial válida');
   await expect(page.getByRole('img', { name: /QR code/ })).toBeVisible();
@@ -35,7 +37,7 @@ async function verifyFailingAttempt(page: Page, database: Db, attempt: AttemptDo
   await database.collection<AttemptDoc>('attempts').insertOne({ ...attempt, _id: attemptId, active: false });
   await submissions.insertOne({ ...completedDefense, _id: attemptId, attemptId });
   await database.collection<AiCorrectionDoc>('aiCorrections').insertOne({ ...correction, _id: attemptId,
-    grade: { ...correction.grade, functionalityPoints: 24, qualityPoints: 15 } });
+    grade: { ...correction.grade, functionalityPoints: 24 } });
   const base = `/tentativas/${attemptId}`;
   const posts = await Promise.all([page.request.post(`${base}/decisao`), page.request.post(`${base}/decisao`)]);
   for (const post of posts) expect(post.status(), await post.text()).toBe(200);
@@ -143,15 +145,15 @@ test('percorre da prova e entrevista até decisão e certificado assinado', asyn
     expect(await decisions.countDocuments({ attemptId })).toBe(0);
     await shot(page, 'resultado-aguardando-correcao');
 
-    // A soma 40 + 11 + 9 representa exatamente o corte de 75 em 100.
+    // 39,75 + 9 = 48,75 de 65 pontos representa exatamente o corte de 75 em 100.
     await corrections.updateOne({ _id: attemptId }, { $set: { status: 'completed',
-      'grade.functionalityPoints': 40, 'grade.qualityPoints': 11 } });
+      'grade.functionalityPoints': 39.75 } });
     await page.clock.fastForward(15_000);
     await expect(page.getByRole('heading', { name: /Aprovada$/ })).toBeVisible({ timeout: 20_000 });
     const decision = await decisions.findOne({ attemptId });
     expect(decision?.submissionId.equals(attemptId)).toBe(true);
     expect(decision?.decision).toMatchObject({ model: 'regra-servidor', outcome: 'aprovar' });
-    expect(decision?.score).toMatchObject({ total: 75, points: { functionality: 40, quality: 11, defense: 9 } });
+    expect(decision?.score).toMatchObject({ total: 75, points: { functionality: 39.75, defense: 9 } });
     await shot(page, 'resultado-aprovado');
     await verifyCertificate(page, database, base, attemptId);
     await verifyFailingAttempt(page, database, attempt, correction);

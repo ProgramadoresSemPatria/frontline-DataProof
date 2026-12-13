@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { canDecideAttempt, decisionSignals, readyScore } from './decision-readiness';
 import { DEFAULT_POLICY } from './scoring';
 
-const full = { functionality: 1, quality: { normalized: 1, evaluatorVersion: 'teste' }, defensePoints: 15,
+const full = { functionality: 1, defensePoints: 15,
   critical: [], policy: DEFAULT_POLICY };
 
 describe('pré-condições da decisão', () => {
@@ -17,16 +17,15 @@ describe('pré-condições da decisão', () => {
     expect(canDecideAttempt('failed', sent)).toBe(false);
   });
 
-  it('bloqueia política proposta, qualidade ausente, defesa inválida e nota de funcionamento fora do intervalo', () => {
+  it('bloqueia política proposta, nota de análise inválida e defesa ausente em vez de inventar nota', () => {
     expect(readyScore({ ...full, policy: { ...DEFAULT_POLICY, status: 'proposal' } }).reason).toContain('Política');
-    expect(readyScore({ ...full, quality: undefined }).reason).toContain('qualidade');
+    expect(readyScore({ ...full, functionality: Number.NaN }).reason).toContain('questões de análise');
     expect(readyScore({ ...full, defensePoints: undefined }).reason).toContain('defesa');
-    expect(readyScore({ ...full, functionality: -0.1 }).reason).toContain('desafio inválida');
-    expect(readyScore({ ...full, functionality: 1.5 }).reason).toContain('desafio inválida');
-    expect(readyScore({ ...full, functionality: Number.NaN }).reason).toContain('desafio inválida');
+    expect(readyScore({ ...full, functionality: -0.1 }).reason).toContain('questões de análise');
+    expect(readyScore({ ...full, functionality: 1.5 }).reason).toContain('questões de análise');
   });
 
-  it('usa os três componentes e critérios críticos', () => {
+  it('usa análise, defesa e critérios críticos', () => {
     expect(readyScore(full).score?.total).toBe(100);
     expect(readyScore({ ...full, critical: [{ id: 'c1', label: 'Reexecução', passed: false }] }).score?.passed).toBe(false);
   });

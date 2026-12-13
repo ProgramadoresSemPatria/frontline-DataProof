@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { isAbsolute, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { MongoClient } from 'mongodb';
-import { DataEngineerQuestionBankSchema } from '../src/domain/data-engineer/question-bank-contract';
+import { DataEngineerQuestionBankSchema, withoutLegacyBankContent } from '../src/domain/data-engineer/question-bank-contract';
 import type { DataEngineerQuestionBank } from '../src/domain/data-engineer/question-bank-contract';
 
 const BANK_ID = 'data-engineer' as const;
@@ -45,17 +45,17 @@ export async function persistDataEngineerQuestionBank({
   if (!uri.trim() || !dbName.trim()) throw new Error('MongoDB e banco precisam ser informados.');
   let bank: DataEngineerQuestionBank;
   try {
-    bank = DataEngineerQuestionBankSchema.parse(source);
+    bank = DataEngineerQuestionBankSchema.parse(withoutLegacyBankContent(source));
   } catch {
     throw new Error('O banco Data Engineer não corresponde ao contrato esperado.');
   }
 
   const client = await new MongoClient(uri).connect();
   try {
-    const collection = client.db(dbName).collection<{ _id: string; version: string; templates: unknown[]; qualityRubric?: unknown; updatedAt: Date }>('questionBanks');
+    const collection = client.db(dbName).collection<{ _id: string; version: string; templates: unknown[]; updatedAt: Date }>('questionBanks');
     const existing = await collection.findOne({ _id: BANK_ID });
     const sameContent = existing && isDeepStrictEqual(
-      { version: existing.version, templates: existing.templates, qualityRubric: existing.qualityRubric },
+      { version: existing.version, templates: existing.templates },
       bank,
     );
 

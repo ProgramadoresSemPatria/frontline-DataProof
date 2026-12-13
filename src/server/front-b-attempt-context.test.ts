@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ObjectId } from 'mongodb';
 import { parseInterviewQuestions } from '@/domain/decision';
+import type { GradedCorrection } from '@/domain/ai-correction';
+import type { CandidateAnswers } from '@/domain/contracts';
+import type { GeneratedExam } from '@/domain/question-generator';
 import type { AttemptDoc, AiCorrectionDoc, IntegrityEventDoc } from './db';
 import { getFrontBAttemptContext } from './front-b-attempt-context';
 
@@ -29,7 +32,6 @@ const privateExam = {
   schemaVersion: 1 as const,
   profile: 'data-engineer' as const,
   questionBankVersion: 'de-v1',
-  qualityRubric: privateRubric,
   questions: [{
     id: 'analysis-1', kind: 'analysis' as const, prompt: 'Qual opção?', points: 20,
     parameterValues: { metric: 'orders' }, rubric: privateRubric,
@@ -62,24 +64,21 @@ describe('contrato interno A10 com a Frente B', () => {
     mocked.correction.mockResolvedValue({
       _id: attemptId, userId, status: 'completed', model: 'test-model', promptVersion: 'a7-test',
       grade: {
-        practice: [], quality: { criteria: [] }, analysis: [], manipulation: { detected: false, evidence: '' },
-        analysisPoints: 18, practicePoints: 27, qualityPoints: 12, functionalityPoints: 45,
+        analysis: [], manipulation: { detected: false, evidence: '' }, functionalityPoints: 45,
         promptVersion: 'a7-test', model: 'test-model', questionBankVersion: 'de-v1', rubricVersions: {},
       }, createdAt: submittedAt, updatedAt: submittedAt,
     } satisfies AiCorrectionDoc);
   });
 
-  it('expõe questões públicas, respostas, resumo de execução e correção, sem campos privados', async () => {
+  it('expõe questões públicas, respostas e correção, sem campos privados', async () => {
     const context = await getFrontBAttemptContext(session, attemptId.toHexString());
 
-    expect(context.contractVersion).toBe('front-b-attempt-v1');
+    expect(context.contractVersion).toBe('front-b-attempt-v2');
     expect(context.exam.questions[0]).toEqual({ id: 'analysis-1', kind: 'analysis', prompt: 'Qual opção?', points: 20,
       options: [{ id: 'a', text: 'A' }, { id: 'b', text: 'B' }] });
     expect(context.answers).toEqual(answers);
-    expect(context.executions).toEqual([{
-      at: submittedAt.toISOString(), language: 'python', status: 'concluida', passed: 2, total: 3, trust: 'client_reported',
-    }]);
-    expect(context.correction).toMatchObject({ status: 'completed', grade: { functionalityPoints: 45, qualityPoints: 12 } });
+    expect(context).not.toHaveProperty('executions');
+    expect(context.correction).toMatchObject({ status: 'completed', grade: { functionalityPoints: 45 } });
     expect(context.interviewSource).toEqual({
       excerpts: [{ file: 'analysis-1.txt', text: 'b\nPorque os dados mostram isso.' }], criteria: [],
     });
@@ -106,46 +105,34 @@ describe('contrato interno A10 com a Frente B', () => {
     await expect(getFrontBAttemptContext(session, attemptId.toHexString())).rejects.toThrow('não pertence');
   });
 
-  it('aceita as demais trilhas A9 e marca correção A7 ausente sem inventar nota', async () => {
+  it('aceita as demais trilhas A9, ignora prática antiga e marca correção A7 ausente sem inventar nota', async () => {
     mocked.getOwnAttempt.mockResolvedValueOnce(submittedAttempt({
       trackId: 'full-stack',
-      privateExam: {
-        schemaVersion: 1, profile: 'full-stack', questionBankVersion: 'fs-v1',
-        questions: [{ id: 'practice-1', kind: 'practice', language: 'typescript', prompt: 'Implemente solve.', points: 30,
-          parameterValues: {}, rubric: privateRubric, visibleExamples: [
-            { id: 'case-1', description: 'Caso público', input: '1', expectedOutput: '1' },
-            { id: 'case-2', description: 'Segundo caso público', input: '2', expectedOutput: '2' },
-          ] }],
-      },
-      candidateAnswers: [{ kind: 'practice', questionId: 'practice-1', code: 'function solve(x: number) { return x; }' }],
+      privateExam: { ...privateExam, profile: 'full-stack', questionBankVersion: 'fs-v1',
+        questions: [...privateExam.questions, { id: 'practice-1', kind: 'practice', prompt: 'Implemente solve.' }] } as unknown as AttemptDoc['privateExam'],
+      candidateAnswers: [...answers, { kind: 'practice', questionId: 'practice-1', code: 'function solve() {}' }] as unknown as AttemptDoc['candidateAnswers'],
     }));
     mocked.correction.mockResolvedValueOnce(null);
 
     const context = await getFrontBAttemptContext(session, attemptId.toHexString());
 
     expect(context.attempt.trackId).toBe('full-stack');
-    expect(context.exam.questions[0]).toMatchObject({ kind: 'practice', language: 'typescript' });
+    expect(context.exam.questions.map((question) => question.id)).toEqual(['analysis-1']);
     expect(context.correction).toEqual({ status: 'not_requested' });
-    expect(context.interviewSource.excerpts[0].file).toBe('practice-1.ts');
+    expect(context.interviewSource.excerpts.map((excerpt) => excerpt.file)).toEqual(['analysis-1.txt']);
+    expect(JSON.stringify(context)).not.toContain('function solve');
   });
 
-  it('cobre eventos inválidos, critérios completos, status pending/error e tentativa sem prova/respostas', async () => {
+  it('cobre critérios de análise, dados antigos de código, status pending/error e tentativa sem prova/respostas', async () => {
     mocked.getOwnAttempt.mockResolvedValueOnce(submittedAttempt({ privateExam: undefined }));
     await expect(getFrontBAttemptContext(session, attemptId.toHexString())).rejects.toThrow('não tem prova ou respostas');
 
-    mocked.events.mockReturnValueOnce({
-      sort: () => ({ toArray: async () => [
-        { at: submittedAt, evidence: undefined },
-        { at: submittedAt, evidence: 'null' },
-        { at: submittedAt, evidence: JSON.stringify({ language: 123 }) },
-      ] satisfies Partial<IntegrityEventDoc>[] }),
-    });
     mocked.correction.mockResolvedValueOnce({
       _id: attemptId, userId, status: 'pending', model: 'm', promptVersion: 'p',
       createdAt: submittedAt, updatedAt: submittedAt,
     } satisfies AiCorrectionDoc);
     const pendingCtx = await getFrontBAttemptContext(session, attemptId.toHexString());
-    expect(pendingCtx.executions).toEqual([]);
+    expect(pendingCtx).not.toHaveProperty('executions');
     expect(pendingCtx.correction).toEqual({ status: 'pending' });
 
     mocked.correction.mockResolvedValueOnce({
@@ -155,7 +142,7 @@ describe('contrato interno A10 com a Frente B', () => {
     const errorCtx = await getFrontBAttemptContext(session, attemptId.toHexString());
     expect(errorCtx.correction).toEqual({ status: 'error' });
 
-    // Respostas vazias + critérios de prática, qualidade e análise preenchidos (com e sem evidence)
+    // Tentativa antiga: questão, resposta e nota de código são ignoradas; só a análise vira critério
     const mixedExam = {
       ...privateExam,
       questions: [
@@ -168,13 +155,13 @@ describe('contrato interno A10 com a Frente B', () => {
           ],
         },
       ],
-    };
+    } as unknown as GeneratedExam;
     mocked.getOwnAttempt.mockResolvedValueOnce(submittedAttempt({
       privateExam: mixedExam,
       candidateAnswers: [
         { kind: 'analysis', questionId: 'analysis-1', selectedOptionId: null, justification: '   ' },
         { kind: 'practice', questionId: 'practice-1', code: '   ' },
-      ],
+      ] as unknown as CandidateAnswers,
     }));
     mocked.correction.mockResolvedValueOnce({
       _id: attemptId, userId, status: 'completed', model: 'm', promptVersion: 'p',
@@ -187,14 +174,12 @@ describe('contrato interno A10 com a Frente B', () => {
         manipulation: { detected: false, evidence: '' },
         analysisPoints: 0, practicePoints: 10, qualityPoints: 5, functionalityPoints: 10,
         promptVersion: 'p', model: 'm', questionBankVersion: 'de-v1', rubricVersions: {},
-      },
+      } as unknown as GradedCorrection,
       createdAt: submittedAt, updatedAt: submittedAt,
     } satisfies AiCorrectionDoc);
     const fullCtx = await getFrontBAttemptContext(session, attemptId.toHexString());
     expect(fullCtx.interviewSource.excerpts).toEqual([]);
     expect(fullCtx.interviewSource.criteria).toEqual([
-      { id: 'practice-1:c1', label: 'c1', evidence: 'ev1' },
-      { id: 'quality:q1', label: 'q1', evidence: 'evq' },
       { id: 'analysis:analysis-1', label: 'Justificativa de análise', evidence: 'justificativa fallback' },
     ]);
   });

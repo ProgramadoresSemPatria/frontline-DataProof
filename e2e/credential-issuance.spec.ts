@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 import { MongoClient, ObjectId } from 'mongodb';
 
-const POLICY_VERSION = '2026-12-politica-aprovada-v1';
+const POLICY_VERSION = '2026-12-politica-sem-codigo-v2';
 const shot = (page: Page, name: string) => page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-${name}.png`, fullPage: true });
 
 async function signUp(page: Page) {
@@ -40,7 +40,7 @@ async function seedDecision(attemptId: ObjectId, passed: boolean) {
       _id: new ObjectId(), attemptId, submissionId, userId: attempt.userId,
       decision: { outcome: passed ? 'aprovar' : 'reprovar', reason: passed ? 'Prova e entrevista aprovadas.' : 'Nota insuficiente.',
         evidence: [], confidence: 0.9, model: 'modelo-de-teste', promptVersion: 'decisao-v1' },
-      score: { total: passed ? 85 : 60, points: { functionality: 40, quality: 10, defense: 10 }, maxPoints: 80,
+      score: { total: passed ? 85 : 60, points: { functionality: 40, defense: 10 }, maxPoints: 65,
         passed, reasons: passed ? [] : ['Nota abaixo do corte'], policyVersion: POLICY_VERSION, policyStatus: 'approved' },
       signals: [], integrityIndex: 100, createdAt: now,
     });

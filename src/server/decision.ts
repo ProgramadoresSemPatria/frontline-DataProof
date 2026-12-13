@@ -1,6 +1,7 @@
 import 'server-only';
 import { MongoServerError, ObjectId, type Db } from 'mongodb';
 import { resolveDecision } from '@/domain/decision';
+import { validateCandidateAnswers } from '@/domain/candidate-answers';
 import { writtenDefenseLines } from '@/domain/defense-material';
 import { canDecideAttempt, decisionSignals, readyScore } from '@/domain/decision-readiness';
 import { integrityIndex } from '@/domain/integrity';
@@ -24,24 +25,23 @@ export async function getDefenseReadiness(attempt: AttemptDoc) {
   if (submission?.defenseEvaluation) return 'evaluated';
   if (submission?.interviewQuestions || submission?.excerpts?.length) return 'pending';
   if (attempt.privateExam && attempt.candidateAnswers
-    && !attempt.candidateAnswers.some(answer => answer.kind === 'practice'
-      ? writtenDefenseLines(answer.code).length : writtenDefenseLines(answer.justification, answer.selectedOptionId).length)) return 'missing_material';
+    && !validateCandidateAnswers(attempt.privateExam, attempt.candidateAnswers)
+      .some(answer => writtenDefenseLines(answer.justification, answer.selectedOptionId).length)) return 'missing_material';
   return 'pending';
 }
 
+/** Nota = questões de análise (functionalityPoints já normalizado para 50) + defesa. Sem código, sem rubrica de qualidade. */
 async function finalScore(session: Session, attempt: AttemptDoc, submission: SubmissionDoc) {
-  const usesFinalExam = submission.source === 'exam' || Boolean(attempt.privateExam && attempt.candidateAnswers);
-  const context = usesFinalExam ? await getFrontBAttemptContext(session, attempt._id.toHexString()) : null;
-  if (context?.correction.status === 'pending') throw new DecisionPendingError('Aguardando a correção da prova.');
-  if (context && context.correction.status !== 'completed') {
+  if (!attempt.privateExam || !attempt.candidateAnswers) throw new PolicyError('A tentativa não tem prova final registrada.');
+  const context = await getFrontBAttemptContext(session, attempt._id.toHexString());
+  if (context.correction.status === 'pending') throw new DecisionPendingError('Aguardando a correção da prova.');
+  if (context.correction.status !== 'completed') {
     throw new PolicyError('A correção da prova ainda não foi concluída. Suas respostas foram preservadas.');
   }
-  const grade = context?.correction.status === 'completed' ? context.correction.grade : null;
   const { score, reason } = readyScore({
-    functionality: grade ? grade.functionalityPoints / DEFAULT_POLICY.weights.functionality : submission.evaluation?.functionality ?? NaN,
-    quality: grade ? { normalized: grade.qualityPoints / DEFAULT_POLICY.weights.quality, evaluatorVersion: grade.promptVersion } : submission.qualityAssessment,
+    functionality: context.correction.grade.functionalityPoints / DEFAULT_POLICY.weights.functionality,
     defensePoints: submission.defenseEvaluation?.points,
-    critical: grade ? [] : submission.evaluation?.critical ?? [],
+    critical: [],
     policy: DEFAULT_POLICY,
   });
   if (!score) throw new PolicyError(reason!);

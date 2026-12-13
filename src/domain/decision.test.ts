@@ -3,7 +3,7 @@ import { decisionSchema, interviewQuestionsSchema, parseInterviewQuestions, reso
 import { decisionSignals } from './decision-readiness';
 import { computeScore } from './scoring';
 
-const passingScore = computeScore({ functionality: 0.75, quality: 0.75, defense: 0.75 }, []);
+const passingScore = computeScore({ functionality: 0.75, defense: 0.75 }, []);
 const eventDate = new Date('2026-12-08T12:00:00Z');
 
 describe('decisão determinística', () => {
@@ -15,19 +15,19 @@ describe('decisão determinística', () => {
   });
 
   it('explica a reprovação abaixo do corte', () => {
-    const score = computeScore({ functionality: 0.70, quality: 0.75, defense: 0.75 }, []);
+    const score = computeScore({ functionality: 0.70, defense: 0.75 }, []);
     expect(resolveDecision(score, [])).toMatchObject({ outcome: 'reprovar', reason: expect.stringContaining('abaixo do corte 75'), evidence: [] });
   });
 
   it('reprova acima do corte se falhar um mínimo ou requisito crítico', () => {
-    const score = computeScore({ functionality: 1, quality: 1, defense: 0.49 }, [{ id: 'reexecucao', label: 'Reexecução', passed: false }]);
+    const score = computeScore({ functionality: 1, defense: 0.49 }, [{ id: 'reexecucao', label: 'Reexecução', passed: false }]);
     expect(score.total).toBeGreaterThan(75);
     expect(resolveDecision(score, [])).toMatchObject({ outcome: 'reprovar', reason: expect.stringMatching(/Reexecução.*Mínimo de 50%/) });
   });
 
   it('anula com sinal forte e usa o rótulo e a data do evento como evidência', () => {
     const events = [{ type: 'dois_rostos', at: eventDate }] as const;
-    const failingScore = computeScore({ functionality: 0, quality: 0, defense: 0 }, []);
+    const failingScore = computeScore({ functionality: 0, defense: 0 }, []);
     for (const score of [passingScore, failingScore]) {
       expect(resolveDecision(score, events)).toMatchObject({
         outcome: 'anular', evidence: [{ type: 'dois_rostos', detail: 'Mais de um rosto (2026-12-08T12:00:00.000Z)' }],

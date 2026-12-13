@@ -100,11 +100,7 @@ export function BentoInteractive() {
                 <div className="dp-badge-grid">
                   <div className="dp-badge-cell">
                     <b>{DEFAULT_POLICY.weights.functionality}</b>
-                    <span>Prática</span>
-                  </div>
-                  <div className="dp-badge-cell">
-                    <b>{DEFAULT_POLICY.weights.quality}</b>
-                    <span>Qualid.</span>
+                    <span>Análise</span>
                   </div>
                   <div className="dp-badge-cell">
                     <b>{DEFAULT_POLICY.weights.defense}</b>

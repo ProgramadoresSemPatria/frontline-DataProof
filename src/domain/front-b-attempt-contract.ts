@@ -2,19 +2,7 @@ import { z } from 'zod';
 import { CandidateAnswersSchema, PublicExamSchema, TrackIdSchema } from './contracts';
 import { GradedCorrectionSchema } from './ai-correction';
 
-export const FRONT_B_ATTEMPT_CONTRACT_VERSION = 'front-b-attempt-v1' as const;
-
-/** Resumo do worker enviado pelo navegador. É evidência informativa, não prova de execução confiável. */
-export const FrontBExecutionSchema = z.object({
-  at: z.string().datetime(),
-  language: z.enum(['python', 'sql', 'typescript']),
-  status: z.enum(['concluida', 'erro', 'tempo_limite', 'interrompida']),
-  passed: z.number().int().min(0),
-  total: z.number().int().min(0),
-  trust: z.literal('client_reported'),
-}).strict().refine((execution) => execution.passed <= execution.total, {
-  path: ['passed'], message: 'A quantidade aprovada não pode superar o total de testes.',
-});
+export const FRONT_B_ATTEMPT_CONTRACT_VERSION = 'front-b-attempt-v2' as const;
 
 export const FrontBCorrectionSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('not_requested') }).strict(),
@@ -40,12 +28,10 @@ export const FrontBAttemptContextSchema = z.object({
   }).strict(),
   exam: PublicExamSchema,
   answers: CandidateAnswersSchema,
-  executions: z.array(FrontBExecutionSchema),
   correction: FrontBCorrectionSchema,
   interviewSource: FrontBInterviewSourceSchema,
 }).strict();
 
-export type FrontBExecution = z.infer<typeof FrontBExecutionSchema>;
 export type FrontBCorrection = z.infer<typeof FrontBCorrectionSchema>;
 export type FrontBInterviewSource = z.infer<typeof FrontBInterviewSourceSchema>;
 export type FrontBAttemptContext = z.infer<typeof FrontBAttemptContextSchema>;

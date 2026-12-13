@@ -3,8 +3,7 @@ import { MongoServerError, ObjectId } from 'mongodb';
 import { col, db, type AiCorrectionDoc } from './db';
 import { env } from './env';
 import { AI_MODEL, aiPromptVersion, requestAiCorrection } from './ai-grading';
-import { loadDataEngineerQuestionBank } from './data-engineer-question-bank';
-import { loadProfileQuestionBank } from './profile-question-bank';
+import { validateCandidateAnswers } from '@/domain/candidate-answers';
 import { normalizeAiCorrectionStatus, storedStatusesOf, transitionAiCorrection } from '@/domain/ai-correction-status';
 
 /** Teto conservador do projeto: 20 chamadas, uma por tentativa, inclusive falhas cobradas. */
@@ -64,24 +63,15 @@ export async function correctSubmittedAttempt(attemptId: ObjectId): Promise<AiCo
   try {
     const apiKey = env().OPENAI_API_KEY ?? '';
     if (!apiKey.trim()) throw new Error('A chave OpenAI não está configurada.');
-    let privateExam = attempt.privateExam;
-    if (!privateExam.qualityRubric) {
-      const bank = await (attempt.trackId === 'data-engineer'
-        ? loadDataEngineerQuestionBank()
-        : loadProfileQuestionBank(attempt.trackId));
-      if (bank.version !== privateExam.questionBankVersion || !bank.qualityRubric) {
-        throw new Error('Rubrica privada de qualidade indisponível para a versão da prova.');
-      }
-      privateExam = { ...privateExam, qualityRubric: bank.qualityRubric };
-    }
+    const answers = validateCandidateAnswers(attempt.privateExam, attempt.candidateAnswers);
     await reserveAiCall(database);
-    const { grade, usage } = await requestAiCorrection(privateExam, attempt.candidateAnswers, apiKey);
+    const { grade, usage } = await requestAiCorrection(attempt.privateExam, answers, apiKey);
     await col.aiCorrections(database).updateOne(
       { _id: attemptId, status: { $in: storedStatusesOf('queued') } },
       { $set: { status: transitionAiCorrection('queued', 'completed'), grade, usage, updatedAt: new Date() } },
     );
   } catch {
-    // Falha da API/infra: recuperável, sem reprovação. Não registra corpo da resposta, chave, código ou rubrica.
+    // Falha da API/infra: recuperável, sem reprovação. Não registra corpo da resposta, chave, respostas ou rubrica.
     await col.aiCorrections(database).updateOne(
       { _id: attemptId, status: { $in: storedStatusesOf('queued') } },
       { $set: { status: transitionAiCorrection('queued', 'infra_failure'), updatedAt: new Date() } },

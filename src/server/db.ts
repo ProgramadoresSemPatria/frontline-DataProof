@@ -4,10 +4,8 @@ import { MongoClient, type Binary, type Db, type MongoClientOptions, type Object
 import { env } from './env';
 import type { AttemptState } from '@/domain/attempt';
 import type { StoredAiCorrectionStatus } from '@/domain/ai-correction-status';
-import type { Evaluation } from '@/domain/data-engineer/evaluate';
 import type { Decision, FollowupQuestion, InterviewQuestions } from '@/domain/decision';
 import type { DefenseEvaluation } from '@/domain/defense-evaluation';
-import type { QualityAssessment } from '@/domain/decision-readiness';
 import type { ScoreResult } from '@/domain/scoring';
 import type { GeneratedExam } from '@/domain/question-generator';
 import type { DataEngineerQuestionBank, ProfileQuestionBank } from '@/domain/data-engineer/question-bank-contract';
@@ -42,11 +40,12 @@ export type AttemptDoc = {
   defenseReopenedAt?: Date;
   disqualification?: { reason: 'trocou_aba' | 'saiu_tela_cheia'; at: Date; durationMs?: number; eventId: ObjectId };
 };
-/** Envio das saídas do desafio Data Engineer (avaliação preliminar; execução isolada pendente — P10). */
-export type SubmissionDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; sizes: Record<string, number>; generationLeases?: Partial<Record<'interviewQuestions' | 'followupQuestion' | 'defenseEvaluation', { token: string; expiresAt: Date }>>; excerpts?: { file: string; text: string }[]; interviewQuestions?: InterviewQuestions; interviewPromptVersion?: string; followupQuestion?: FollowupQuestion; followupGeneratedAt?: Date; followupPromptVersion?: string; defenseEvaluation?: DefenseEvaluation; qualityAssessment?: QualityAssessment; evaluatorVersion: string; createdAt: Date } & (
-  | { source?: 'csv'; evaluation: Evaluation }
-  | { source: 'exam'; evaluation?: never; interviewCriteria: { id: string; label: string; evidence: string }[] }
-);
+/**
+ * Material da entrevista: trechos das justificativas da prova (`source: 'exam'`).
+ * Documentos antigos de envio de CSV (`source` ausente ou 'csv', com `evaluation`) ainda podem existir e só são lidos.
+ */
+export type SubmissionDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; sizes: Record<string, number>; generationLeases?: Partial<Record<'interviewQuestions' | 'followupQuestion' | 'defenseEvaluation', { token: string; expiresAt: Date }>>; excerpts?: { file: string; text: string }[]; interviewQuestions?: InterviewQuestions; interviewPromptVersion?: string; followupQuestion?: FollowupQuestion; followupGeneratedAt?: Date; followupPromptVersion?: string; defenseEvaluation?: DefenseEvaluation; evaluatorVersion: string; createdAt: Date;
+  source?: 'csv' | 'exam'; interviewCriteria?: { id: string; label: string; evidence: string }[] };
 /** Registro auditável: decisões são imutáveis; uma por tentativa. */
 export type DecisionDoc = { _id: ObjectId; attemptId: ObjectId; submissionId: ObjectId; userId: ObjectId; decision: Decision; score: ScoreResult; signals: string[]; integrityIndex: number; createdAt: Date };
 /** Contestação única por decisão (ou por tentativa em casos sem decisão); a revisão não altera o registro original. */

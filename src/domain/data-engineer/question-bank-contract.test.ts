@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DataEngineerQuestionBankSchema } from './question-bank-contract';
+import { DataEngineerQuestionBankSchema, withoutLegacyBankContent } from './question-bank-contract';
 
 const rubric = {
   version: 'rubrica-teste-v1',
@@ -18,45 +18,31 @@ const analysis = (id: string) => ({
   rubric,
 });
 
-const practice = (id: string) => ({
-  id,
-  profile: 'data-engineer',
-  kind: 'practice',
-  points: 2,
-  parameters: [],
-  language: 'python',
-  promptTemplate: 'Implemente a transformação solicitada.',
-  visibleExamples: [
-    { id: 'exemplo-1', description: 'Entrada válida.', inputTemplate: '1', expectedOutputTemplate: '1' },
-    { id: 'exemplo-2', description: 'Entrada vazia.', inputTemplate: '', expectedOutputTemplate: '' },
-  ],
-  rubric,
-});
-
 const validBank = {
   version: 'data-engineer-v1',
-  templates: [
-    ...Array.from({ length: 8 }, (_, index) => analysis(`analise-${index + 1}`)),
-    ...Array.from({ length: 3 }, (_, index) => practice(`pratica-${index + 1}`)),
-  ],
+  templates: Array.from({ length: 8 }, (_, index) => analysis(`analise-${index + 1}`)),
 };
 
 describe('contrato do banco privado Data Engineer', () => {
-  it('aceita 8 questões de análise e 3 práticas com exemplos e rubricas', () => {
+  it('aceita 8 questões de análise com rubricas', () => {
     const bank = DataEngineerQuestionBankSchema.parse(validBank);
 
-    expect(bank.templates.filter((template) => template.kind === 'analysis')).toHaveLength(8);
-    expect(bank.templates.filter((template) => template.kind === 'practice')).toHaveLength(3);
-    expect(bank.templates.filter((template) => template.kind === 'analysis')
-      .every((template) => template.wrongAnswerPenalty === 1 / 3)).toBe(true);
+    expect(bank.templates).toHaveLength(8);
+    expect(bank.templates.every((template) => template.wrongAnswerPenalty === 1 / 3)).toBe(true);
+  });
+
+  it('recusa questão prática, mas lê documento antigo descartando prática e qualityRubric', () => {
+    const practice = { ...analysis('pratica-1'), kind: 'practice' };
+    const legacy = { ...validBank, qualityRubric: rubric, templates: [...validBank.templates, practice] };
+
+    expect(DataEngineerQuestionBankSchema.safeParse(legacy).success).toBe(false);
+    expect(DataEngineerQuestionBankSchema.parse(withoutLegacyBankContent(legacy)).templates).toHaveLength(8);
   });
 
   it('exige volume suficiente para a seleção padrão da prova', () => {
-    const tooFewPractice = { ...validBank, templates: validBank.templates.slice(0, 10) };
-    const tooFewAnalysis = { ...validBank, templates: validBank.templates.slice(1) };
+    const tooSmall = { ...validBank, templates: validBank.templates.slice(0, 7) };
 
-    expect(DataEngineerQuestionBankSchema.safeParse(tooFewPractice).success).toBe(false);
-    expect(DataEngineerQuestionBankSchema.safeParse(tooFewAnalysis).success).toBe(false);
+    expect(DataEngineerQuestionBankSchema.safeParse(tooSmall).success).toBe(false);
   });
 
   it('recusa templates pertencentes a outro perfil', () => {

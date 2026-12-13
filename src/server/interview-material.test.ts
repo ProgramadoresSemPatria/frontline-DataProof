@@ -36,8 +36,8 @@ describe('geração de perguntas da entrevista técnica', () => {
   const session = { userId, role: 'student' as const, name: 'Teste' };
   const validQuestions = {
     questions: [
-      { questionId: 'q1', text: 'Por que escolheu remover duplicatas dessa forma?', quote: 'dedup_rows(data)' },
-      { questionId: 'q2', text: 'Como validou a soma de receita diária por loja?', quote: 'sum_revenue(clean)' },
+      { questionId: 'q1', text: 'Por que escolheu remover duplicatas dessa forma?', quote: 'Removi duplicatas pela chave do pedido.' },
+      { questionId: 'q2', text: 'Como validou a soma de receita diária por loja?', quote: 'Somei a receita por loja e data.' },
     ],
   };
 
@@ -88,18 +88,18 @@ describe('geração de perguntas da entrevista técnica', () => {
 
   it('cria entrega sintética da prova (incluindo corrida 11000 e erros) e gera perguntas via OpenAI', async () => {
     const answers = [
-      { questionId: 'a1', kind: 'analysis', selectedOptionId: 'a', justification: 'Porque deduplicar garante unicidade' },
-      { questionId: 'p1', kind: 'practice', code: 'dedup_rows(data)\nsum_revenue(clean)' },
+      { questionId: 'analise-1', kind: 'analysis', selectedOptionId: 'b', justification: 'Removi duplicatas pela chave do pedido.' },
+      { questionId: 'analise-2', kind: 'analysis', selectedOptionId: 'a', justification: 'Somei a receita por loja e data.' },
     ];
     const excerpts = [
-      { file: 'a1.txt', text: 'a\nPorque deduplicar garante unicidade' },
-      { file: 'p1.py', text: 'dedup_rows(data)\nsum_revenue(clean)' },
+      { file: 'analise-1.txt', text: 'b\nRemovi duplicatas pela chave do pedido.' },
+      { file: 'analise-2.txt', text: 'a\nSomei a receita por loja e data.' },
     ];
     const examSubmission = {
       _id: attemptId, attemptId, userId, source: 'exam',
       excerpts: [
-        { file: 'p1.py', text: 'dedup_rows(data)' },
-        { file: 'p1.py', text: 'sum_revenue(clean)' },
+        { file: 'analise-1.txt', text: 'b\nRemovi duplicatas pela chave do pedido.' },
+        { file: 'analise-2.txt', text: 'a\nSomei a receita por loja e data.' },
       ],
       interviewCriteria: [{ id: 'c1', label: 'C1', evidence: 'ev' }],
     };
@@ -138,7 +138,7 @@ describe('geração de perguntas da entrevista técnica', () => {
     }));
     expect(await getInterviewQuestions(session, String(attemptId))).toEqual(validQuestions);
 
-    // Fonte csv com e sem evaluation + erros HTTP e saída vazia
+    // Envio antigo de CSV não fundamenta a entrevista; erros HTTP e saída vazia com fonte exam
     const csvSubmission = {
       _id: new ObjectId(), attemptId, userId, source: 'csv',
       excerpts: examSubmission.excerpts,
@@ -146,10 +146,13 @@ describe('geração de perguntas da entrevista técnica', () => {
     };
     reads.getOwnDefenseAttempt.mockResolvedValue({ _id: attemptId, userId, consent: { version: CONSENT_VERSION } });
     reads.submission.mockReturnValueOnce({ sort: () => ({ limit: () => ({ next: async () => csvSubmission }) }) });
+    await expect(getInterviewQuestions(session, String(attemptId))).rejects.toThrow(/justificativas escritas/);
+
+    reads.submission.mockReturnValueOnce({ sort: () => ({ limit: () => ({ next: async () => examSubmission }) }) });
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce({ ok: false, status: 500 }));
     await expect(getInterviewQuestions(session, String(attemptId))).rejects.toThrow(/500/);
 
-    reads.submission.mockReturnValueOnce({ sort: () => ({ limit: () => ({ next: async () => ({ ...csvSubmission, evaluation: undefined }) }) }) });
+    reads.submission.mockReturnValueOnce({ sort: () => ({ limit: () => ({ next: async () => examSubmission }) }) });
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce({ ok: true, json: async () => ({ output: [{}] }) }));
     await expect(getInterviewQuestions(session, String(attemptId))).rejects.toThrow(/não retornou perguntas/);
   });

@@ -2,30 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   FRONT_B_ATTEMPT_CONTRACT_VERSION,
   FrontBAttemptContextSchema,
-  FrontBExecutionSchema,
 } from './front-b-attempt-contract';
 
 describe('contrato da tentativa para a Frente B', () => {
-  it('valida execução do cliente e rejeita aprovados acima do total', () => {
-    expect(FrontBExecutionSchema.safeParse({
-      at: '2026-12-10T10:00:00.000Z',
-      language: 'python',
-      status: 'concluida',
-      passed: 2,
-      total: 2,
-      trust: 'client_reported',
-    }).success).toBe(true);
-
-    expect(FrontBExecutionSchema.safeParse({
-      at: '2026-12-10T10:00:00.000Z',
-      language: 'python',
-      status: 'concluida',
-      passed: 3,
-      total: 2,
-      trust: 'client_reported',
-    }).success).toBe(false);
-  });
-
   it('valida o envelope completo da tentativa', () => {
     const parsed = FrontBAttemptContextSchema.parse({
       contractVersion: FRONT_B_ATTEMPT_CONTRACT_VERSION,
@@ -50,10 +29,10 @@ describe('contrato da tentativa para a Frente B', () => {
         ],
       },
       answers: [{ kind: 'analysis', questionId: 'q1', selectedOptionId: 'a', justification: '' }],
-      executions: [],
       correction: { status: 'not_requested' },
       interviewSource: { excerpts: [], criteria: [] },
     });
-    expect(parsed.contractVersion).toBe('front-b-attempt-v1');
+    expect(parsed).not.toHaveProperty('executions');
+    expect(parsed.contractVersion).toBe('front-b-attempt-v2');
   });
 });

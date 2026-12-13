@@ -37,11 +37,13 @@ describe('carregamento do banco privado Data Engineer', () => {
     mocked.db.mockResolvedValue({});
   });
 
-  it('carrega e valida banco válido', async () => {
+  it('carrega banco antigo descartando questões práticas e rubrica de qualidade', async () => {
     mocked.findOne.mockResolvedValueOnce(validDoc);
     const bank = await loadDataEngineerQuestionBank();
     expect(bank.version).toBe('de-v1');
-    expect(bank.templates).toHaveLength(11);
+    expect(bank.templates).toHaveLength(8);
+    expect(bank.templates.every((template) => template.kind === 'analysis')).toBe(true);
+    expect(bank).not.toHaveProperty('qualityRubric');
   });
 
   it('lança erro claro quando ausente ou fora do contrato', async () => {

@@ -13,8 +13,6 @@ const mocked = vi.hoisted(() => ({
   correctionsUpdateOne: vi.fn(),
   budgetUpdateOne: vi.fn(),
   requestAiCorrection: vi.fn(),
-  loadDeBank: vi.fn(),
-  loadProfileBank: vi.fn(),
 }));
 
 vi.mock('./db', () => ({
@@ -35,18 +33,15 @@ vi.mock('./ai-grading', () => ({
   aiPromptVersion: () => 'a7-de-v2',
   requestAiCorrection: mocked.requestAiCorrection,
 }));
-vi.mock('./data-engineer-question-bank', () => ({ loadDataEngineerQuestionBank: mocked.loadDeBank }));
-vi.mock('./profile-question-bank', () => ({ loadProfileQuestionBank: mocked.loadProfileBank }));
 
 import { correctSubmittedAttempt, getAiCorrection } from './ai-correction';
 
 const attemptId = new ObjectId();
 const userId = new ObjectId();
-const qualityRubric = { version: 'q1', criteria: [{ id: 'c1', description: 'C1', maxPoints: 15 }] };
 const baseAttempt = (overrides: Partial<AttemptDoc> = {}): AttemptDoc => ({
   _id: attemptId, userId, trackId: 'data-engineer', trackVersion: 1, state: 'submitted', active: false,
   createdAt: new Date(), updatedAt: new Date(),
-  privateExam: { schemaVersion: 1, profile: 'data-engineer', questionBankVersion: 'b1', qualityRubric, questions: [] },
+  privateExam: { schemaVersion: 1, profile: 'data-engineer', questionBankVersion: 'b1', questions: [] },
   candidateAnswers: [],
   ...overrides,
 });
@@ -88,47 +83,23 @@ describe('orquestração de correção A7 no servidor', () => {
     await expect(correctSubmittedAttempt(attemptId)).rejects.toThrow('erro de rede');
   });
 
-  it('executa correção com sucesso, carrega rubrica de qualidade ausente e registra erro em falhas', async () => {
+  it('executa correção com sucesso, ignora respostas de código antigas e registra erro em falhas', async () => {
     const completed = { _id: attemptId, status: 'completed' } as AiCorrectionDoc;
     mocked.correctionsFindOne.mockResolvedValueOnce(null).mockResolvedValueOnce(completed);
     expect(await correctSubmittedAttempt(attemptId)).toBe(completed);
     expect(mocked.requestAiCorrection).toHaveBeenCalledTimes(1);
 
-    // Sem qualityRubric na tentativa data-engineer -> carrega do banco DE
+    // Tentativa antiga com resposta `practice` -> a IA recebe só as respostas de análise
     mocked.attemptsFindOne.mockResolvedValueOnce(baseAttempt({
-      privateExam: { schemaVersion: 1, profile: 'data-engineer', questionBankVersion: 'b1', questions: [] },
+      candidateAnswers: [
+        { kind: 'practice', questionId: 'pratica-1', code: 'print(1)' },
+      ] as unknown as AttemptDoc['candidateAnswers'],
     }));
-    mocked.loadDeBank.mockResolvedValueOnce({ version: 'b1', qualityRubric });
     mocked.correctionsFindOne.mockResolvedValueOnce(null).mockResolvedValueOnce(completed);
     await correctSubmittedAttempt(attemptId);
-    expect(mocked.loadDeBank).toHaveBeenCalledTimes(1);
+    expect(mocked.requestAiCorrection).toHaveBeenLastCalledWith(expect.anything(), [], 'sk-test');
 
-    // Sem qualityRubric na tentativa full-stack -> carrega do banco de perfil
-    mocked.attemptsFindOne.mockResolvedValueOnce(baseAttempt({
-      trackId: 'full-stack',
-      privateExam: { schemaVersion: 1, profile: 'full-stack', questionBankVersion: 'fs-1', questions: [] },
-    }));
-    mocked.loadProfileBank.mockResolvedValueOnce({ version: 'fs-1', qualityRubric });
-    mocked.correctionsFindOne.mockResolvedValueOnce(null).mockResolvedValueOnce(completed);
-    await correctSubmittedAttempt(attemptId);
-    expect(mocked.loadProfileBank).toHaveBeenCalledWith('full-stack');
-
-    // Versão do banco divergente ou sem qualityRubric -> marca status error
     const errored = { _id: attemptId, status: 'error' } as AiCorrectionDoc;
-    mocked.attemptsFindOne.mockResolvedValueOnce(baseAttempt({
-      privateExam: { schemaVersion: 1, profile: 'data-engineer', questionBankVersion: 'b1', questions: [] },
-    }));
-    mocked.loadDeBank.mockResolvedValueOnce({ version: 'b2', qualityRubric });
-    mocked.correctionsFindOne.mockResolvedValueOnce(null).mockResolvedValueOnce(errored);
-    expect(await correctSubmittedAttempt(attemptId)).toBe(errored);
-
-    mocked.attemptsFindOne.mockResolvedValueOnce(baseAttempt({
-      privateExam: { schemaVersion: 1, profile: 'data-engineer', questionBankVersion: 'b1', questions: [] },
-    }));
-    mocked.loadDeBank.mockResolvedValueOnce({ version: 'b1', qualityRubric: undefined });
-    mocked.correctionsFindOne.mockResolvedValueOnce(null).mockResolvedValueOnce(errored);
-    expect(await correctSubmittedAttempt(attemptId)).toBe(errored);
-
     // Chave OpenAI ausente -> marca status error
     mocked.env.mockReturnValueOnce({ OPENAI_API_KEY: undefined });
     mocked.correctionsFindOne.mockResolvedValueOnce(null).mockResolvedValueOnce(errored);

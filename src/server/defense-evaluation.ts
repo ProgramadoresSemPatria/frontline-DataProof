@@ -34,8 +34,7 @@ export async function evaluateDefense(session: Session, attemptId: string): Prom
   if (!model || !key) throw new Error('Modelo de defesa não configurado.');
   const context = {
     delivery: submission.excerpts,
-    correction: submission.source === 'exam' ? submission.interviewCriteria
-      : submission.evaluation?.criteria.map(({ id, label, passed, score, evidence }) => ({ id, label, passed, score, evidence })) ?? [],
+    correction: submission.interviewCriteria ?? [],
     answers: [...submission.interviewQuestions.questions, currentFollowup(submission, attempt)!].map((question, index) => ({ question, transcript: transcripts[index] })),
   };
   const allowedQuotes = defenseQuoteOptions(transcripts);

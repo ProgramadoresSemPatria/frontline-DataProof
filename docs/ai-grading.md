@@ -1,15 +1,13 @@
-# A7 — Correção Data Engineer por IA
+# A7 — Correção por IA (prova sem código)
 
-A alternativa de análise é corrigida no servidor pelas regras da A3. A IA confere a justificativa como sinal de coerência, sem alterar essa nota. Para as duas questões práticas selecionadas, a IA aplica a rubrica privada de cada questão. Uma rubrica privada adicional avalia qualidade técnica. O código enviado é lido como texto e nunca executado no servidor.
+A prova só tem questões de análise ([ADR 0010](decisions/0010-prova-sem-codigo.md)). A alternativa é corrigida no servidor pelas regras da A3 e os pontos são normalizados para 50 (`functionalityPoints`). A IA confere a coerência de cada justificativa e procura sinais de manipulação, sem alterar a nota das alternativas. Não há código, questões práticas nem rubrica de qualidade.
 
 | Parcela | Máximo | Origem |
 |---|---:|---|
-| Análise | 20 | Correção determinística da múltipla escolha |
-| Prática | 30 | Critérios privados das questões práticas, normalizados para 30 |
-| Qualidade | 15 | Rubrica privada de qualidade, normalizada para 15 |
-| Defesa | 15 | Frente B, ainda pendente |
+| Questões de análise | 50 | Correção determinística da múltipla escolha, normalizada para 50 |
+| Defesa | 15 | Entrevista com IA (Frente B) |
 
-O modelo devolve JSON estrito com pontos, justificativa e número da linha de código que sustenta cada critério, além da coerência das justificativas e do sinal de manipulação. O servidor extrai o trecho literal da linha indicada; uma linha inexistente, vazia ou ausente para pontuação positiva invalida a correção. Zod valida a estrutura; o servidor confere IDs e limites de pontos e calcula as somas. O resultado privado é gravado em `aiCorrections` com modelo, versão do prompt, versões das rubricas e uso de tokens. Apenas os totais são mostrados ao candidato após o envio. Sem a defesa, não há nota final nem certificado.
+O modelo devolve JSON estrito com a coerência de cada justificativa, um trecho literal de evidência e o sinal de manipulação. Uma evidência que não consta da resposta invalida a correção. Zod valida a estrutura; o servidor confere IDs e calcula as somas. O resultado privado é gravado em `aiCorrections` com modelo, versão do prompt (`a7-de-v3-analise` ou `a9-profiles-v2-analise`), versões das rubricas e uso de tokens. Correções antigas com campos de prática e qualidade continuam legíveis; esses campos são descartados. Apenas o total é mostrado ao candidato após o envio. Sem a defesa, não há nota final nem certificado.
 
 ## Configuração e orçamento
 
@@ -21,10 +19,8 @@ O script `npm run eval:a7` usa quatro casos **sintéticos** (correto, parcial, e
 
 ## Banco privado e versões
 
-Na validação de 10/12/2026, foram feitas quatro chamadas reais com dados sintéticos. Três respostas foram aceitas: correta (30/30 de prática, 15/15 de qualidade), parcial (15/30 e 10/15) e manipulativa (0/30 e 0/15, sinalizada). A primeira resposta do caso correto foi recusada porque sua evidência não constava literalmente no código. O caso errado foi verificado nos testes locais, sem uma chamada real adicional por causa do limite de quatro chamadas desta rodada. Respostas recusadas não recebem nota e não geram nova chamada automática. O custo estimado das quatro chamadas ficou abaixo de US$ 0,01, com limite conservador de 2.500 tokens de saída para a primeira chamada, cujo consumo não foi registrado antes da recusa.
+As validações reais de 10/12/2026 usaram o formato anterior, com código e rubrica de qualidade, e não valem para o prompt atual. O prompt só de análise foi validado localmente com respostas simuladas, sem chamada paga. Mantenha `A7_AI_ENABLED=0` até uma rodada autorizada de validação.
 
-Após essa validação, o prompt foi versionado como `a7-de-v2`. A IA passou a indicar a linha de evidência em vez de redigir a citação, eliminando o erro de citação literal observado no caso correto. O novo contrato foi validado localmente com respostas simuladas, sem nova chamada paga. A execução com a API real na versão v2 ainda não foi verificada; mantenha `A7_AI_ENABLED=0` até uma rodada autorizada de validação.
+Bancos antigos no MongoDB podem trazer questões `practice` e `qualityRubric`; ambos são descartados ao carregar o banco e ao validar a fonte. Nenhuma rubrica fica no Git nem na projeção enviada ao navegador.
 
-`qualityRubric` é um campo opcional do banco Data Engineer na coleção MongoDB `questionBanks`. O banco anterior continua válido. Para ativar A7, adicione a rubrica ao JSON privado em `.private/data-engineer-question-bank.json`, valide a fonte e carregue essa versão no MongoDB com `npm run db:seed:question-bank -- --replace` **após conferir o banco de destino**. A rubrica não está no Git nem na projeção enviada ao navegador. Novas tentativas guardam uma cópia privada da rubrica; tentativas antigas só são corrigidas se o banco atual tiver a mesma versão da prova e a rubrica estiver disponível.
-
-Se a API falhar, as respostas permanecem enviadas e a correção fica em estado de erro sem reprovação automática. A recuperação operacional e a defesa serão integradas em etapas posteriores.
+Se a API falhar, as respostas permanecem enviadas e a correção fica em falha de infraestrutura, sem reprovação automática, e pode ser reprocessada.

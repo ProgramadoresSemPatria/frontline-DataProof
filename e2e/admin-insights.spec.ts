@@ -22,25 +22,20 @@ test('indicadores ficam no admin e não alteram a jornada do candidato', async (
     const user = await database.collection('users').findOne({ email });
     const attempt = await database.collection('attempts').findOne({ userId: user!._id });
     const exam = attempt!.privateExam as GeneratedExam;
-    const analysis = exam.questions.find((question) => question.kind === 'analysis');
-    const practices = exam.questions.filter((question) => question.kind === 'practice');
-    if (!analysis || practices.length < 2) throw new Error('Prova sintética incompleta.');
+    const [right, wrong] = exam.questions;
+    if (!right || !wrong) throw new Error('Prova sintética incompleta.');
+    const wrongOption = wrong.options.find((option) => option.id !== wrong.correctOptionId)!;
     await database.collection('attempts').updateOne({ _id: attempt!._id }, { $set: { candidateAnswers: [
-      { kind: 'analysis', questionId: analysis.id, selectedOptionId: analysis.correctOptionId, justification: '' },
-      ...practices.map((practice) => ({ kind: 'practice', questionId: practice.id, code: 'def solve(dados): return dados' })),
+      { kind: 'analysis', questionId: right.id, selectedOptionId: right.correctOptionId, justification: 'Caso sintético.' },
+      { kind: 'analysis', questionId: wrong.id, selectedOptionId: wrongOption.id, justification: 'Caso sintético.' },
     ] } });
     await database.collection('aiCorrections').insertOne({
       _id: attempt!._id, userId: user!._id, status: 'completed', model: 'e2e-mock',
       promptVersion: 'e2e', createdAt: new Date(), updatedAt: new Date(),
       grade: { questionBankVersion: exam.questionBankVersion,
-        rubricVersions: Object.fromEntries(practices.map((practice) => [practice.id, practice.rubric.version])),
-        practice: practices.map((practice, index) => ({ questionId: practice.id,
-          criteria: practice.rubric.criteria.map((criterion) => ({
-            id: criterion.id, points: index === 0 ? 0 : criterion.maxPoints,
-            justification: 'Caso sintético.', evidenceLine: index === 0 ? 0 : 1,
-            evidence: index === 0 ? '' : 'def solve(dados): return dados',
-          })),
-        })),
+        rubricVersions: Object.fromEntries(exam.questions.map((question) => [question.id, question.rubric.version])),
+        analysis: [], manipulation: { detected: false, evidence: '' }, functionalityPoints: 8.33,
+        model: 'e2e-mock', promptVersion: 'e2e',
       },
     });
   } finally {

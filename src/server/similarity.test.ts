@@ -22,17 +22,10 @@ vi.mock('./db', () => ({
 
 const identicalAnswers: CandidateAnswers = [
   {
-    kind: 'practice',
+    kind: 'analysis',
     questionId: 'q1',
-    code: `
-def calcular_receita_diaria(vendas):
-    acumulado = {}
-    for item in vendas:
-        chave = (item["data"], item["loja"])
-        valor = int(item["qtd"]) * int(item["preco"])
-        acumulado[chave] = acumulado.get(chave, 0) + valor
-    return sorted(acumulado.items())
-`,
+    selectedOptionId: 'a',
+    justification: 'Agrupo as vendas por data e loja, multiplico quantidade por preço e somo cada chave uma única vez para que a reexecução do lote não duplique a receita diária.',
   },
 ];
 

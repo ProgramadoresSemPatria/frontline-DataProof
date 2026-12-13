@@ -64,9 +64,8 @@ describe('indicadores administrativos no servidor', () => {
       }],
     };
     const grade: GradedCorrection = {
-      questionBankVersion: 'b1', rubricVersions: {}, analysis: [], practice: [],
-      quality: { criteria: [] }, manipulation: { detected: false, evidence: '' },
-      analysisPoints: 20, practicePoints: 0, qualityPoints: 0, functionalityPoints: 20,
+      questionBankVersion: 'b1', rubricVersions: {}, analysis: [],
+      manipulation: { detected: false, evidence: '' }, functionalityPoints: 20,
       model: 'm', promptVersion: 'p',
     };
 

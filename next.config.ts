@@ -5,21 +5,8 @@ const nextConfig: NextConfig = {
   // A fonte local de carga contém conteúdo reservado e não deve entrar no artefato.
   outputFileTracingExcludes: { '/*': ['./.private/**/*'] },
   poweredByHeader: false,
-  experimental: {
-    serverActions: {
-      // Até 4 arquivos CSV por envio (limite de payload das Vercel Functions é 4,5 MB).
-      bodySizeLimit: '4mb',
-    },
-  },
   async headers() {
     return [
-      {
-        source: '/browser-runtime/workers/:path*',
-        headers: [
-          { key: 'Content-Security-Policy', value: "default-src 'none'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'self'" },
-          { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' },
-        ],
-      },
       {
         source: '/:path*',
         headers: [

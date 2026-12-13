@@ -26,29 +26,28 @@ test('modo prova: consentimento, tela cheia, colar e sessão única', async ({ p
   // 1. Sem consentimento: nada de prova nem conteúdo.
   await expect(page.getByRole('region', { name: 'Consentimento' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Iniciar prova (tela cheia)' })).toHaveCount(0);
-  await expect(page.getByText('Baixar vendas.csv')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Questões da prova Data Engineer' })).toHaveCount(0);
   await shot(page, '10-consentimento');
   await page.getByLabel(/Li e aceito/).check();
   await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
   const startBtn = page.getByRole('button', { name: 'Iniciar prova (tela cheia)' });
   await expect(startBtn).toBeVisible();
-  await expect(page.getByText('Baixar vendas.csv')).toHaveCount(0);
-  // O servidor também recusa o lote sem a prova iniciada (o modo prova não é só visual).
-  expect((await page.request.get(`${desafio}/lote`)).status()).toBe(404);
+  await expect(page.getByRole('region', { name: 'Questões da prova Data Engineer' })).toHaveCount(0);
 
   // 2. Inicia em tela cheia.
   await startBtn.click();
-  await page.getByText('Dados e entregas do desafio').click();
-  await expect(page.getByText('Baixar vendas.csv')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Questões da prova Data Engineer' })).toBeVisible();
   expect(await page.evaluate(() => document.fullscreenElement !== null)).toBe(true);
   await expect(page.getByText(/Prova em andamento · eventos registrados: 0/)).toBeVisible();
+  await expect(page.locator('input[type="file"]')).toHaveCount(0);
   await shot(page, '11-prova');
-  expect((await page.request.get(`${desafio}/lote`)).status()).toBe(200);
+  // Sem envio de CSV: a antiga rota de lote não existe mais.
+  expect((await page.request.get(`${desafio}/lote`)).status()).toBe(404);
 
   // 3. Colar é bloqueado.
   const prevented = await page.evaluate(() => {
     const e = new ClipboardEvent('paste', { bubbles: true, cancelable: true });
-    document.querySelector('[data-exam-area] h3')!.dispatchEvent(e);
+    document.querySelector('[data-exam-area] textarea')!.dispatchEvent(e);
     return e.defaultPrevented;
   });
   expect(prevented).toBe(true);
@@ -57,7 +56,7 @@ test('modo prova: consentimento, tela cheia, colar e sessão única', async ({ p
   expect((await page.request.post(`${new URL(page.url()).pathname.replace('/desafio', '')}/sessao`,
     { data: { action: 'start' } })).status()).toBe(200);
   await expect(page.getByText('Esta prova foi aberta em outra aba ou dispositivo')).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText('Baixar vendas.csv')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Questões da prova Data Engineer' })).toHaveCount(0);
   await shot(page, '13-outra-aba');
   expect(await eventTypes(page, eventsUrl)).toContain('segunda_sessao');
 });
@@ -75,19 +74,13 @@ test('I1: recarga retoma a sessão; troca real de aba desclassifica no servidor'
   await page.getByLabel(/Li e aceito/).check();
   await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
   await page.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();
-  await page.getByText('Dados e entregas do desafio').click();
-  await expect(page.getByText('Baixar vendas.csv')).toBeVisible();
-  const fileChooserPromise = page.waitForEvent('filechooser');
-  await page.getByLabel('Execução 1: clean.csv').click();
-  const fileChooser = await fileChooserPromise;
-  await fileChooser.setFiles({ name: 'clean.csv', mimeType: 'text/csv', buffer: Buffer.from('order_id\n') });
+  await expect(page.getByRole('region', { name: 'Questões da prova Data Engineer' })).toBeVisible();
   await expect.poll(async () => (await (await page.request.get(eventsUrl)).json()).counts.trocou_aba ?? 0).toBe(0);
 
   // Recarregar é retomada da mesma aba: não gera evento de troca nem nova sessão concorrente.
   await page.reload();
   await page.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();
-  await page.getByText('Dados e entregas do desafio').click();
-  await expect(page.getByText('Baixar vendas.csv')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Questões da prova Data Engineer' })).toBeVisible();
   await expect.poll(async () => {
     const counts = (await (await page.request.get(eventsUrl)).json()).counts;
     return [counts.trocou_aba ?? 0, counts.segunda_sessao ?? 0];
@@ -127,12 +120,11 @@ test('sair da tela cheia desclassifica e não permite retomar', async ({ page })
   await page.getByLabel(/Li e aceito/).check();
   await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
   await page.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();
-  await page.getByText('Dados e entregas do desafio').click();
-  await expect(page.getByText('Baixar vendas.csv')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Questões da prova Data Engineer' })).toBeVisible();
 
   await page.evaluate(() => document.exitFullscreen());
   await expect(page.getByRole('alert').getByRole('heading', { name: 'Tentativa desclassificada' })).toBeVisible();
-  await expect(page.getByText('Baixar vendas.csv')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Questões da prova Data Engineer' })).toHaveCount(0);
   expect(await eventTypes(page, eventsUrl)).toContain('saiu_tela_cheia');
   await shot(page, '15-saida-tela-cheia-desclassificada');
 

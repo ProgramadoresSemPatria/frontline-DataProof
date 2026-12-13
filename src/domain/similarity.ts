@@ -20,17 +20,20 @@ export type SimilarityMatch = {
   similarity: number;
 };
 
-/** Extrai o conteúdo autoral (código e justificativas) de um conjunto de respostas. */
+/**
+ * Extrai o conteúdo autoral (justificativas das questões de análise) de um conjunto de respostas.
+ * Itens antigos de código (`practice`) gravados no Mongo são ignorados.
+ */
 export function extractComparableText(answers: CandidateAnswers | undefined): string {
   if (!answers?.length) return '';
   return answers
-    .map((answer) => (answer.kind === 'practice' ? answer.code : answer.justification))
+    .flatMap((answer) => (answer.kind === 'analysis' && typeof answer.justification === 'string' ? [answer.justification] : []))
     .map((chunk) => chunk.trim())
     .filter(Boolean)
     .join('\n');
 }
 
-/** Normaliza texto/código removendo comentários triviais, acentos e variações de espaçamento. */
+/** Normaliza o texto removendo marcadores de comentário, acentos e variações de espaçamento. */
 export function tokenizeNormalized(text: string): string[] {
   const withoutComments = text
     .replace(/\/\*[\s\S]*?\*\//g, ' ')

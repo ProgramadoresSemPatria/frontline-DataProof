@@ -36,23 +36,15 @@ const makeTemplates = (profile: 'data-engineer' | 'full-stack' | 'ai-engineer') 
     promptTemplate: 'Pergunta?', options: [{ id: 'a', textTemplate: 'A' }, { id: 'b', textTemplate: 'B' }],
     correctOptionIdTemplate: 'a', wrongAnswerPenalty: 1 / 3, rubric,
   })),
-  ...Array.from({ length: 3 }, (_, i) => ({
-    id: `p-${i + 1}`, profile, kind: 'practice' as const, points: 10, parameters: [],
-    language: profile === 'full-stack' ? ('typescript' as const) : ('python' as const),
-    promptTemplate: 'Implemente.', visibleExamples: [
-      { id: 'e1', description: 'E1', inputTemplate: '1', expectedOutputTemplate: '1' },
-      { id: 'e2', description: 'E2', inputTemplate: '2', expectedOutputTemplate: '2' },
-    ], rubric,
-  })),
 ];
 
 describe('disponibilidade dos bancos e persistência da prova', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocked.db.mockResolvedValue({});
-    mocked.data.mockResolvedValue({ version: 'de-v1', qualityRubric: rubric, templates: makeTemplates('data-engineer') });
+    mocked.data.mockResolvedValue({ version: 'de-v1', templates: makeTemplates('data-engineer') });
     mocked.profile.mockImplementation(async (p: 'full-stack' | 'ai-engineer') => ({
-      version: `${p}-v1`, qualityRubric: rubric, templates: makeTemplates(p),
+      version: `${p}-v1`, templates: makeTemplates(p),
     }));
   });
 
@@ -74,7 +66,7 @@ describe('disponibilidade dos bancos e persistência da prova', () => {
   it('gera prova privada, garante persistência única e valida trilha', async () => {
     const generated = await generatePrivateDataEngineerExam('attempt-1');
     expect(generated.profile).toBe('data-engineer');
-    expect(generated.qualityRubric).toEqual(rubric);
+    expect(generated).not.toHaveProperty('qualityRubric');
 
     const baseAttempt = { _id: new ObjectId(), trackId: 'data-engineer' } as AttemptDoc;
 
