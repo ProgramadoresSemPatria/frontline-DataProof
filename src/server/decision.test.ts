@@ -108,7 +108,7 @@ describe('decisão final da tentativa no servidor', () => {
     // Sem código: as justificativas de análise bastam como material da entrevista.
     mocked.submissionNext.mockResolvedValueOnce(null);
     expect(await getDefenseReadiness(baseAttempt({ trackId: 'ai-engineer',
-      privateExam: { schemaVersion: 1, profile: 'ai-engineer', questionBankVersion: 'v1', questions: [] },
+      privateExam: { ...examWithA1, profile: 'ai-engineer' },
       candidateAnswers: [{ kind: 'analysis', questionId: 'a1', selectedOptionId: 'a', justification: 'Citei o trecho do documento recuperado.' }],
     }))).toBe('pending');
   });
