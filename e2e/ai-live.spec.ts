@@ -5,6 +5,8 @@ import { MongoClient, ObjectId } from 'mongodb';
 import { CONSENT_VERSION } from '../src/domain/integrity';
 
 test.skip(process.env.E2E_OPENAI_LIVE !== '1', 'Requer E2E_OPENAI_LIVE=1 para usar o provedor real.');
+// O provedor real pode passar de 30 s na primeira geração; o limite do teste precisa cobrir a espera da interface.
+test.setTimeout(180_000);
 
 test('gera perguntas e avalia defesa com o modelo real usando dados sintéticos', async ({ page }) => {
   await page.goto('/cadastro');

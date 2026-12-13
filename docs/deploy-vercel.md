@@ -32,6 +32,11 @@ Configure em **Project Settings → Environment Variables** (ou via CLI), marcan
 | `VARIANT_SECRET` | Sim | Secret | Mínimo 32 caracteres aleatórios (diferente de `SESSION_SECRET`) |
 | `SEED_ADMIN_EMAIL` | Não (só seed local) | — | Usado apenas ao rodar `npm run db:seed` |
 | `SEED_ADMIN_PASSWORD` | Não (só seed local) | — | Usado apenas ao rodar `npm run db:seed` |
+| `CREDENTIAL_BASE_URL` | Sim, para emitir certificados | Config | Origem HTTPS pública, sem caminho (ex.: `https://dataproof-ten.vercel.app`) |
+| `CREDENTIAL_ISSUER_NAME` | Sim, para emitir certificados | Config | Nome público do emissor, ex.: `DataProof` |
+| `CREDENTIAL_SIGNING_KEY_JSON` | Sim, para emitir certificados | Secret | Gerado por `npm run credential:keygen -- https://<origem>`; nunca versionar |
+| `RESEND_API_KEY` | Não | Secret | Envio do certificado por e-mail; sem ela o envio fica desligado |
+| `EMAIL_FROM` | Não | Config | Remetente verificado no Resend (ver [email.md](email.md)) |
 
 Para gerar segredos fortes localmente sem salvar em histórico:
 

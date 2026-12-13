@@ -10,9 +10,29 @@ Este é o perfil de implementação proposto para o DataProof. A credencial **si
 - Usar uma implementação de Data Integrity com canonização RDFC, por exemplo [`@digitalbazaar/eddsa-rdfc-2022-cryptosuite`](https://github.com/digitalbazaar/eddsa-rdfc-2022-cryptosuite), [`@digitalbazaar/data-integrity`](https://github.com/digitalbazaar/data-integrity) e [`@digitalbazaar/ed25519-multikey`](https://github.com/digitalbazaar/ed25519-multikey). **Não** chamar de prova Open Badges 3.0 uma assinatura Ed25519 feita diretamente sobre `JSON.stringify`: a serialização e a prova exigidas são diferentes.
 - `credentialSchema` pode apontar para o [schema oficial](https://purl.imsglobal.org/spec/ob/v3p0/schema/json/ob_v3p0_achievementcredential_schema.json) com `type: "1EdTechJsonSchemaValidator2019"`; sua validação não substitui a verificação criptográfica.
 
+## Como configurar a emissão
+
+A emissão fica desligada até as três variáveis existirem e a chave pertencer ao emissor da origem configurada.
+
+1. Gere a chave já amarrada à origem HTTPS de produção:
+
+   ```bash
+   npm run credential:keygen -- https://dataproof-ten.vercel.app
+   ```
+
+   O comando imprime `CREDENTIAL_BASE_URL`, `CREDENTIAL_ISSUER_NAME=DataProof` e `CREDENTIAL_SIGNING_KEY_JSON`.
+   A chave privada está no JSON: não commite, não cole em chats e guarde um backup fora do repositório.
+2. Cadastre as três variáveis na Vercel (Production e Preview) e no `.env.local` de quem for rodar a emissão local.
+3. Confirme que a chave pública é servida em `<origem>/issuers/dataproof` e que uma credencial emitida abre em
+   `<origem>/verify/<id>`.
+4. Para o envio por e-mail do certificado, configure também `RESEND_API_KEY` e `EMAIL_FROM` (ver [email.md](email.md)).
+
+`npm run credential:keygen` recusa origem HTTP, com caminho, parâmetros ou credenciais. A chave gerada para outra
+origem é rejeitada na configuração: `controller` e `id` precisam casar com `<origem>/issuers/dataproof`.
+
 ## Revogação e verificação
 
-`credentialStatus` é **opcional** no modelo (`[0..1]`). Para revogação interoperável, incluir `BitstringStatusListEntry` com `statusPurpose: "revocation"`, índice e URL de uma lista de status assinada. A página `/verify/[id]` também deve consultar o estado no banco em tempo real, mas isso sozinho não torna uma credencial portátil revogável por verificadores externos. Para a demo, se a lista ainda não existir, apresentar a revogação como recurso do verificador DataProof e não anunciar conformidade completa de revogação Open Badges.
+`credentialStatus` é **opcional** no modelo (`[0..1]`). Para revogação interoperável, a emissão inclui um `BitstringStatusListEntry` com `statusPurpose: "revocation"`, índice reservado de forma atômica e a URL `<origem>/status/dataproof`. A lista é publicada como `BitstringStatusListCredential` (16 KiB de bits, GZIP + base64url multibase) assinada com a mesma chave do emissor, e é derivada do estado atual do banco: revogar acende o bit na próxima leitura, sem cache. A página `/verify/[id]` continua consultando o estado no banco em tempo real. Ainda falta validar a lista em produção e, se o edital exigir, rodar o procedimento oficial do W3C.
 
 O verificador deve distinguir inexistente, assinatura inválida/adulterada, ainda não válida/expirada, revogada e válida; conferir a assinatura com a chave publicada, a estrutura, o emissor esperado e o status. Um QR contém apenas a URL HTTPS de verificação, nunca a chave privada nem respostas do aluno.
 
@@ -20,6 +40,6 @@ O verificador deve distinguir inexistente, assinatura inválida/adulterada, aind
 
 1. Validar a estrutura e a assinatura de uma credencial de exemplo na [suíte oficial de certificação Open Badges 3.0](https://certification.imsglobal.org/certification/verifiable-credentials/), ou registrar o impedimento de acesso. O teste local contra o próprio verificador não prova conformidade independente.
 2. Conferir no DataProof: aprovada emite uma vez; reprocessar não duplica; não aprovada não emite; adulterar qualquer campo invalida a assinatura; revogar muda a resposta imediatamente; rotação mantém credenciais antigas verificáveis.
-3. Testar a lista de status, se implementada, com o procedimento de [Bitstring Status List v1.0](https://www.w3.org/TR/vc-bitstring-status-list/).
+3. Testar a lista de status em `<origem>/status/dataproof` com o procedimento de [Bitstring Status List v1.0](https://www.w3.org/TR/vc-bitstring-status-list/).
 
 Fontes: [Open Badges 3.0, modelo e serialização](https://www.imsglobal.org/spec/ob/v3p0/#data-models), [provas e verificação](https://www.imsglobal.org/spec/ob/v3p0/#proofs-signatures), [guia de conformidade 1EdTech](https://www.imsglobal.org/spec/ob/v3p0/cert/), [EdDSA Data Integrity do W3C](https://www.w3.org/TR/vc-di-eddsa/). No formato VC-JWT da especificação, RS256 é o mínimo requerido; a rota escolhida para Ed25519 aqui é a prova Data Integrity embutida.
