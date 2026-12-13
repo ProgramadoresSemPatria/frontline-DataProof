@@ -1,0 +1,85 @@
+/* Telas simples centradas: 404 e encerramento da prova. */
+
+/* ---------- Composição centrada (não encontrada e saída da prova) ---------- */
+
+.au-center {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  padding-top: 72px;
+}
+
+.au-center > * {
+  max-width: 560px;
+}
+
+.au-seal {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: 0 0 22px;
+  border-radius: 16px;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  color: var(--brand);
+}
+
+.au-seal svg,
+.au-page .au-seal .ic {
+  width: 26px;
+  height: 26px;
+}
+
+.au-code {
+  margin: 0 0 6px;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.au-center h1 + p {
+  margin-left: auto;
+  margin-right: auto;
+  max-width: 46ch;
+}
+
+.au-center > .btn {
+  margin-top: 14px;
+}
+
+.au-center > .au-exit {
+  width: 100%;
+  margin-top: 22px;
+  padding: 26px 26px 24px;
+  text-align: center;
+}
+
+.au-exit h3 {
+  font-size: 17px;
+}
+
+.au-exit p {
+  max-width: 52ch;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.au-actions {
+  justify-content: center;
+  margin-top: 18px;
+}
+
+@media (max-width: 600px) {
+  .au-center {
+      padding-top: 36px;
+    }
+
+  .au-center > .au-exit {
+      padding: 20px 16px;
+    }
+
+  .au-actions .btn {
+      flex: 1 1 100%;
+    }
+}

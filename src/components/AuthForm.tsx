@@ -10,7 +10,7 @@ export function AuthForm({ action, mode }: { action: (s: FormState, f: FormData)
       <label>E-mail<input name="email" type="email" autoComplete="email" required /></label>
       <label>Senha<input name="password" type="password" autoComplete={mode === 'cadastro' ? 'new-password' : 'current-password'} minLength={mode === 'cadastro' ? 10 : 1} required /></label>
       {state?.error && <p className="error" role="alert">{state.error}</p>}
-      <button disabled={pending}>{pending ? 'Aguarde…' : mode === 'cadastro' ? 'Criar conta' : 'Entrar'}</button>
+      <button disabled={pending} aria-busy={pending}>{pending ? 'Aguarde…' : mode === 'cadastro' ? 'Criar conta' : 'Entrar'}</button>
     </form>
   );
 }
