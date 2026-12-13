@@ -116,3 +116,34 @@ test('nota reprovada não oferece nem emite certificado', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Emitir certificado' })).toHaveCount(0);
   await shot(page, '27-certificado-bloqueado');
 });
+
+test('decisão aprovada emite o certificado sem o aluno clicar em emitir', async ({ page }) => {
+  await signUp(page);
+  const attemptId = await startAttempt(page);
+  await seedDecision(attemptId, true);
+
+  // O fluxo da defesa chama a decisão no servidor; reler a decisão aprovada dispara a emissão automática.
+  const response = await page.request.post(`/tentativas/${attemptId}/decisao`);
+  expect(response.ok()).toBe(true);
+
+  const client = await new MongoClient(process.env.MONGODB_URI!).connect();
+  let credentialId = '';
+  try {
+    const credentials = await client.db(process.env.MONGODB_DB).collection('credentials').find({ attemptId }).toArray();
+    expect(credentials).toHaveLength(1);
+    expect(credentials[0].status).toBe('active');
+    credentialId = credentials[0]._id.toHexString();
+  } finally { await client.close(); }
+
+  await page.goto(`/tentativas/${attemptId}/resultado`);
+  await expect(page.getByRole('button', { name: 'Emitir certificado' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Ver certificado' })).toHaveAttribute('href', `/verify/${credentialId}`);
+  await shot(page, '27-certificado-automatico');
+
+  // Chamar de novo não duplica a credencial.
+  expect((await page.request.post(`/tentativas/${attemptId}/decisao`)).ok()).toBe(true);
+  const again = await new MongoClient(process.env.MONGODB_URI!).connect();
+  try {
+    expect(await again.db(process.env.MONGODB_DB).collection('credentials').countDocuments({ attemptId })).toBe(1);
+  } finally { await again.close(); }
+});

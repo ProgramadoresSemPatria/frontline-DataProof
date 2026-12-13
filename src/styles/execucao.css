@@ -1,0 +1,76 @@
+/* Painel de execução de código (ExecutionEditor). */
+
+.ex-ic {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+/* ---------- Editor e execução ---------- */
+
+.execution-panel.ex-run {
+  gap: 0;
+}
+
+.ex-run .execution-toolbar {
+  order: 0;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--line-2);
+  border-bottom-color: var(--line);
+  border-radius: var(--r-ctl) var(--r-ctl) 0 0;
+  background: var(--raised);
+}
+
+.ex-run .execution-toolbar button {
+  min-height: 34px;
+  padding: 6px 12px;
+  font-size: 13.5px;
+}
+
+.ex-run .execution-toolbar button .ex-ic {
+  width: 15px;
+  height: 15px;
+}
+
+.ex-run-status {
+  padding: 0 4px;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.ex-run .code-editor {
+  order: 1;
+  /* Contém os z-index internos do Monaco para não pintarem sobre a barra e o cabeçalho fixos. */
+  isolation: isolate;
+  border-top: 0;
+  border-radius: 0 0 var(--r-ctl) var(--r-ctl);
+  transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
+}
+
+.ex-run .code-editor:focus-within {
+  border-color: var(--brand-line);
+  box-shadow: 0 0 0 3px var(--brand-soft);
+}
+
+.ex-run-hint {
+  order: 2;
+  margin: 8px 0 0;
+  font-size: 12.5px;
+}
+
+.ex-run .execution-error {
+  order: 3;
+  margin-top: 10px;
+}
+
+.ex-run .execution-results {
+  order: 4;
+  margin-top: 10px;
+  border-color: var(--line-2);
+}
+
+.ex-run .execution-results pre {
+  margin: 0;
+  font-size: 12.5px;
+}

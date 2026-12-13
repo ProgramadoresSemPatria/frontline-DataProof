@@ -63,6 +63,15 @@ describe('correção automática de múltipla escolha', () => {
     expect(result.earnedPoints).toBeLessThanOrEqual(result.maxPoints);
   });
 
+  it('retorna zero quando não há questões de análise', () => {
+    expect(evaluateMultipleChoice([], [])).toEqual({
+      answers: [],
+      earnedPoints: 0,
+      maxPoints: 0,
+      score: 0,
+    });
+  });
+
   it('recusa resposta duplicada, questão desconhecida e alternativa inválida', () => {
     expect(() => evaluateMultipleChoice([question()], [answer('a'), answer('b')])).toThrow(/duplicada/);
     expect(() => evaluateMultipleChoice([question()], [answer('a', 'missing')])).toThrow(/desconhecida/);

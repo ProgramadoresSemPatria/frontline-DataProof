@@ -179,7 +179,7 @@ export function ExamAnswers({
           {currentQuestion > 0 && <button type="button" className="ghost" onClick={() => setCurrentQuestion(currentQuestion - 1)} disabled={submitting}>Questão anterior</button>}
           {currentQuestion < lastQuestion
             ? <button type="button" onClick={(event) => { event.preventDefault(); setCurrentQuestion(currentQuestion + 1); }} disabled={submitting}>Próxima questão</button>
-            : <button type="submit" disabled={submitting}>{submitting ? 'Enviando…' : 'Enviar prova final'}</button>}
+            : <button type="submit" disabled={submitting} aria-busy={submitting}>{submitting ? 'Enviando…' : 'Enviar prova final'}</button>}
         </div>
       </>}
       {submitState?.ok && <p className="small" role="status">{submitState.ok}</p>}

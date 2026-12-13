@@ -1,6 +1,7 @@
 import 'server-only';
 import { MongoServerError, ObjectId } from 'mongodb';
 import { z } from 'zod';
+import { issueCredentialAutomatically } from './credential';
 import { col, db } from './db';
 import { getOwnAttempt, NotFoundError, PolicyError, toId } from './learning';
 import { isCurrentAdmin, type Session } from './session';
@@ -27,8 +28,7 @@ export async function canRequestDefenseReview(session: Session, attemptId: strin
   const submission = await col.submissions(d).find({ attemptId: attempt._id }).sort({ createdAt: -1 }).limit(1).next();
   if (!submission?.interviewQuestions || submission.defenseEvaluation) return false;
   if (await col.decisions(d).findOne({ attemptId: attempt._id })) return false;
-  const answers = await col.defenseAnswers(d).countDocuments({ submissionId: submission._id, status: 'complete', expiresAt: { $gt: new Date() },
-    ...(attempt.defenseReopenedAt ? { createdAt: { $gte: attempt.defenseReopenedAt } } : {}) });
+  const answers = await col.defenseAnswers(d).countDocuments({ submissionId: submission._id, status: 'complete', expiresAt: { $gt: new Date() } });
   return answers < attempt.defenseAnsweredIndices.length;
 }
 
@@ -143,4 +143,6 @@ export async function reviewAppeal(session: Session, appealId: string, raw: unkn
   });
   if (!result.matchedCount && !(appeal.kind === 'expired_defense' && appeal.review?.outcome === 'nova_defesa')) throw new PolicyError('Contestação inexistente ou já revisada.');
   if (appeal.kind === 'expired_defense') await reopenDefense(d, appeal.attemptId);
+  // A revisão humana que aprova libera o certificado na hora, sem depender de o aluno voltar ao resultado.
+  if (value.outcome === 'aprovar') await issueCredentialAutomatically(appeal.attemptId);
 }
