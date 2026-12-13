@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { decisionSchema, interviewQuestionsSchema, parseInterviewQuestions, resolveDecision, SERVER_DECISION_MODEL } from './decision';
+import { decisionSignals } from './decision-readiness';
 import { computeScore } from './scoring';
 
 const passingScore = computeScore({ functionality: 0.75, quality: 0.75, defense: 0.75 }, []);
@@ -32,6 +33,16 @@ describe('decisão determinística', () => {
         outcome: 'anular', evidence: [{ type: 'dois_rostos', detail: 'Mais de um rosto (2026-12-08T12:00:00.000Z)' }],
       });
     }
+  });
+
+  it('envio_similar gera alerta de evidência na decisão, mas não reprova nem anula sozinho', () => {
+    const events = [{ type: 'envio_similar', at: eventDate }] as const;
+    const result = resolveDecision(passingScore, events);
+    expect(result).toMatchObject({
+      outcome: 'aprovar',
+      evidence: [{ type: 'envio_similar', detail: 'Envio similar a outra tentativa (2026-12-08T12:00:00.000Z)' }],
+    });
+    expect(decisionSignals(events)).toEqual(['envio_similar']);
   });
 });
 

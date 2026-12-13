@@ -72,7 +72,7 @@ Plano detalhado em `docs/hackathon.md`. Prioridade sobre as demais tarefas duran
 | P39 | Registro de eventos de integridade + pontuação de risco por tentativa | alta | testes unitários da pontuação; eventos visíveis no admin |
 | P40 | Fotos aleatórias da webcam + detecção de rosto no navegador | média | E2E com câmera falsa; alerta de rosto ausente/dois rostos |
 | P41 | Defesa com IA ao vivo sobre o código e a variante do aluno | alta | evals com respostas certas e coladas |
-| P42 | Similaridade entre envios da mesma trilha | média | teste: envios iguais geram alerta |
+| P42 | Similaridade entre envios da mesma trilha | média | concluída (sinal `envio_similar` no domínio/servidor com testes; não reprova sozinho) |
 | P43 | Servidor registra o resultado com motivo e evidência; aluno pode contestar para revisão humana | alta | evals de falso positivo; E2E: anulação, aviso e contestação |
 
 I1 (troca de aba) foi implementada e validada em máquina real pelo usuário, conforme [quadro operacional](tasks/BOARD.md). O comportamento atual encerra a tentativa em troca real de aba/saída de tela cheia; recarga e seletor de arquivos têm tratamento próprio. A cobertura restante de P38 e controles antifraude deve ser acompanhada pelas evidências no quadro operacional.
