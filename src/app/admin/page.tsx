@@ -16,6 +16,7 @@ export default async function Admin() {
         <p><Link href="/admin/integridade">Integridade das provas →</Link></p>
         <p><Link href="/admin/contestacoes">Contestações para revisão →</Link></p>
         <p><Link href="/admin/credenciais">Credenciais emitidas →</Link></p>
+        {process.env.ADMIN_INSIGHTS_ENABLED === '1' && <p><Link href="/admin/indicadores">Indicadores das trilhas →</Link></p>}
         <h2>Tentativas recentes</h2>
       {attempts.length === 0 ? (
         <p className="muted">Nenhuma tentativa.</p>
