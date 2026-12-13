@@ -2,12 +2,14 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Header } from '@/components/Header';
 import { ActionForm } from '@/components/ActionForm';
+import { DisqualificationAppealCard } from '@/components/DisqualificationAppealCard';
 import { requireUser } from '@/server/session';
+import { getOwnAppeal } from '@/server/appeals';
 import { NotFoundError, getOwnAttempt } from '@/server/learning';
 import { MAX_SUBMISSIONS, latestSubmission, submissionCount } from '@/server/challenge';
 import { ExamMode } from '@/components/ExamMode';
 import { ExamAnswers } from '@/components/ExamAnswers';
-import { hasConsent, RETENTION_DAYS } from '@/domain/integrity';
+import { EVENT_LABELS, hasConsent, RETENTION_DAYS } from '@/domain/integrity';
 import { isOpen } from '@/server/integrity';
 import { uploadOutputs } from '@/app/submission-actions';
 import { acceptConsent } from '@/app/consent-actions';
@@ -30,15 +32,19 @@ export default async function Desafio({ params }: PageProps<'/tentativas/[id]/de
   const track = getTrack(attempt.trackId);
   if (!track) notFound();
   const dataEngineer = attempt.trackId === 'data-engineer';
-  if (attempt.userId.equals(session.userId) && attempt.state === 'disqualified') return (<><Header /><main className="challenge-page">
-    <p className="small"><Link href={`/tentativas/${id}`}>← Voltar à trilha</Link></p>
-    <h1>Desafio: {track.title}</h1>
-    <section className="card" role="alert"><h2>Tentativa desclassificada</h2>
-      <p>A prova ficou oculta ao trocar de aba. A tentativa foi encerrada no servidor e as respostas não podem mais ser alteradas ou enviadas.</p>
-      <p className="small muted">Se isso ocorreu por engano, fale com a equipe responsável pela avaliação.</p>
-      <p style={{ marginBottom: 0 }}><a className="btn ghost" href={EXAM_QUIT_PATH}>Encerrar aplicativo de prova</a></p>
-    </section>
-  </main></>);
+  if (attempt.userId.equals(session.userId) && attempt.state === 'disqualified') {
+    const appeal = await getOwnAppeal(session, id);
+    const reasonLabel = attempt.disqualification ? EVENT_LABELS[attempt.disqualification.reason] : 'Saída da prova';
+    return (<><Header /><main className="challenge-page">
+      <p className="small"><Link href={`/tentativas/${id}`}>← Voltar à trilha</Link></p>
+      <h1>Desafio: {track.title}</h1>
+      <section className="card" role="alert"><h2>Tentativa desclassificada</h2>
+        <p>A tentativa foi encerrada no servidor por evento de integridade ({reasonLabel}) e as respostas não podem mais ser alteradas ou enviadas.</p>
+        <p style={{ marginBottom: 0 }}><a className="btn ghost" href={EXAM_QUIT_PATH}>Encerrar aplicativo de prova</a></p>
+      </section>
+      <DisqualificationAppealCard attemptId={id} appeal={appeal} canContest />
+    </main></>);
+  }
   const [last, count, publicExam, aiCorrection] = await Promise.all([
     dataEngineer ? latestSubmission(attempt._id) : null,
     dataEngineer ? submissionCount(attempt._id) : 0,

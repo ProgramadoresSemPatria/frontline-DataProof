@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Header } from '@/components/Header';
 import { ActionForm } from '@/components/ActionForm';
+import { DisqualificationAppealCard } from '@/components/DisqualificationAppealCard';
 import { FinalizeDecision } from '@/components/FinalizeDecision';
 import { issueCredentialAction } from '@/app/credential-actions';
 import { contestDecision, requestReviewForExpiredDefense } from '@/app/appeal-actions';
@@ -14,19 +15,30 @@ import { requireUser } from '@/server/session';
 
 export const dynamic = 'force-dynamic';
 
-const LABEL = { aprovar: 'Aprovada', reprovar: 'Reprovada', anular: 'Anulada', nova_defesa: 'Nova defesa autorizada' } as const;
+const LABEL = {
+  aprovar: 'Aprovada',
+  reprovar: 'Reprovada',
+  anular: 'Anulada',
+  nova_defesa: 'Nova defesa autorizada',
+  manter_desclassificacao: 'Desclassificação mantida',
+  nova_tentativa: 'Nova tentativa autorizada',
+} as const;
 
 export default async function Resultado({ params }: PageProps<'/tentativas/[id]/resultado'>) {
   const { id } = await params;
   const session = await requireUser();
   const attempt = await getOwnAttempt(session, id).catch(error => { if (error instanceof NotFoundError) notFound(); throw error; });
-  if (attempt.state === 'disqualified') return <><Header /><main className="challenge-page">
-    <p className="small"><Link href={`/tentativas/${id}`}>← Voltar à trilha</Link></p>
-    <h1>Resultado da tentativa</h1>
-    <section className="card" role="alert"><h2>Tentativa desclassificada</h2>
-      <p>A tentativa foi encerrada após a troca de aba durante a prova.</p>
-    </section>
-  </main></>;
+  if (attempt.state === 'disqualified') {
+    const appeal = await getOwnAppeal(session, id);
+    return <><Header /><main className="challenge-page">
+      <p className="small"><Link href={`/tentativas/${id}`}>← Voltar à trilha</Link></p>
+      <h1>Resultado da tentativa</h1>
+      <section className="card" role="alert"><h2>Tentativa desclassificada</h2>
+        <p>A tentativa foi encerrada por evento de integridade durante a prova.</p>
+      </section>
+      <DisqualificationAppealCard attemptId={id} appeal={appeal} canContest={attempt.userId.equals(session.userId)} />
+    </main></>;
+  }
   const [record, latestAppeal] = await Promise.all([getAttemptDecision(session, id), getOwnAppeal(session, id)]);
   const appeal = record && latestAppeal?.kind === 'expired_defense' ? null : latestAppeal;
   const own = attempt.userId.equals(session.userId);
