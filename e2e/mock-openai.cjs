@@ -10,6 +10,10 @@ globalThis.fetch = async (url, options) => {
   if (!Array.isArray(request.input)) return actualFetch(url, options);
   if (options?.headers?.Authorization !== 'Bearer e2e-test-key') throw new Error('Chave E2E inesperada.');
   const input = JSON.parse(request.input[0].content);
+  // F12: a marca na resposta do aluno simula queda do provedor de IA (falha de infraestrutura).
+  if (request.input[0].content.includes('E2E_FALHA_INFRA')) {
+    return new Response(JSON.stringify({ error: { message: 'Serviço indisponível (simulado).' } }), { status: 503, headers: { 'Content-Type': 'application/json' } });
+  }
   const practice = input.practice.map((question) => ({
     questionId: question.questionId,
     criteria: question.rubric.criteria.map((criterion) => ({
