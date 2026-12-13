@@ -5,6 +5,7 @@ import { writtenDefenseLines } from '@/domain/defense-material';
 import { canDecideAttempt, decisionSignals, readyScore } from '@/domain/decision-readiness';
 import { integrityIndex } from '@/domain/integrity';
 import { DEFAULT_POLICY } from '@/domain/scoring';
+import { issueCredentialAutomatically } from './credential';
 import { col, db, type AttemptDoc, type DecisionDoc, type SubmissionDoc } from './db';
 import { getFrontBAttemptContext } from './front-b-attempt-context';
 import { getOwnAttempt, PolicyError } from './learning';
@@ -66,7 +67,7 @@ export async function decideAttempt(session: Session, attemptId: string): Promis
   if (!attempt.userId.equals(session.userId)) throw new PolicyError('Só o aluno solicita a decisão da própria tentativa.');
   const database = await db();
   const existing = await col.decisions(database).findOne({ attemptId: attempt._id });
-  if (existing) return existing;
+  if (existing) return issueWhenApproved(existing);
   if (!canDecideAttempt(attempt.state, attempt.submittedAt)) {
     throw new PolicyError('Envie a prova final antes de solicitar a decisão; tentativas encerradas ou com falha não podem receber nova decisão.');
   }
@@ -74,9 +75,15 @@ export async function decideAttempt(session: Session, attemptId: string): Promis
   if (!submission?.defenseEvaluation) throw new PolicyError('Conclua a entrevista antes da decisão.');
   const score = await finalScore(session, attempt, submission);
   const events = await col.integrityEvents(database).find({ attemptId: attempt._id }).sort({ at: 1, _id: 1 }).toArray();
-  return saveDecision(database, { _id: new ObjectId(), attemptId: attempt._id, submissionId: submission._id,
+  return issueWhenApproved(await saveDecision(database, { _id: new ObjectId(), attemptId: attempt._id, submissionId: submission._id,
     userId: session.userId, decision: resolveDecision(score, events), score, signals: decisionSignals(events),
-    integrityIndex: integrityIndex(events), createdAt: new Date() });
+    integrityIndex: integrityIndex(events), createdAt: new Date() }));
+}
+
+/** Decisão aprovada emite o certificado sem ação do aluno; reler a decisão retoma uma emissão que falhou. */
+async function issueWhenApproved(decision: DecisionDoc): Promise<DecisionDoc> {
+  if (decision.decision.outcome === 'aprovar' && decision.score.passed) await issueCredentialAutomatically(decision.attemptId);
+  return decision;
 }
 
 /** A correção da prova e a rubrica da defesa podem terminar em qualquer ordem. */
