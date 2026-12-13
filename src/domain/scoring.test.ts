@@ -28,7 +28,8 @@ describe('nota final: funcionamento 50, qualidade 15, defesa 15', () => {
     const r = computeScore({ functionality: 0.9, quality: 0.7, defense: 0.6 }, []);
     expect(r.total).toBe(80.63);expect(r.passed).toBe(true);
   });
-  it('critério crítico reprovado prevalece mesmo com nota alta', () => {
+  it('critério crítico aprovado não bloqueia e reprovado prevalece mesmo com nota alta', () => {
+    expect(computeScore(all(1), [{ id: 'idem', label: 'reexecução sem duplicar', passed: true }]).passed).toBe(true);
     const r = computeScore(all(1), [{ id: 'idem', label: 'reexecução sem duplicar', passed: false }]);
     expect(r.passed).toBe(false);expect(r.reasons).toContain('Requisito crítico não atendido: reexecução sem duplicar');
   });
@@ -37,9 +38,11 @@ describe('nota final: funcionamento 50, qualidade 15, defesa 15', () => {
     expect(r.passed).toBe(false);
     expect(r.reasons.some(x => x.includes('funcionamento do desafio prático'))).toBe(true);
   });
-  it('valores fora de 0–1 são limitados e peso inválido é recusado', () => {
+  it('valores fora de 0–1 são limitados e peso ou corte inválidos são recusados', () => {
     expect(computeScore(all(2), []).total).toBe(100);
     const bad: ScoringPolicy = { ...DEFAULT_POLICY, weights: { functionality: 50, quality: 0, defense: 15 } };
     expect(() => computeScore(all(1), [], bad)).toThrow(/positivo/);
+    expect(() => computeScore(all(1), [], { ...DEFAULT_POLICY, passScore: -1 })).toThrow(/corte/);
+    expect(() => computeScore(all(1), [], { ...DEFAULT_POLICY, passScore: 101 })).toThrow(/corte/);
   });
 });

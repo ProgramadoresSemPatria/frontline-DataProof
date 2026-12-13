@@ -43,7 +43,7 @@ async function finalScore(session: Session, attempt: AttemptDoc, submission: Sub
     critical: grade ? [] : submission.evaluation?.critical ?? [],
     policy: DEFAULT_POLICY,
   });
-  if (!score) throw new PolicyError(reason ?? 'Nota incompleta.');
+  if (!score) throw new PolicyError(reason!);
   return score;
 }
 

@@ -3,7 +3,7 @@ import { ObjectId } from 'mongodb';
 import { buildBadge } from '@/domain/credential';
 import type { CredentialDoc } from './db';
 import { signBadge, type SerializedSigningKey } from './credential-crypto';
-import { publicIssuerKeys, verifyStoredCredential } from './credential-verification';
+import { publicIssuerId, publicIssuerKeys, verifyStoredCredential } from './credential-verification';
 
 vi.mock('server-only', () => ({}));
 const mocked = vi.hoisted(() => ({ db: vi.fn(), findOne: vi.fn(), find: vi.fn() }));
@@ -76,5 +76,67 @@ describe('verificação pública de credencial', () => {
     const stored = await record();
     mocked.findOne.mockResolvedValue(stored);
     await expect(verifyStoredCredential(String(stored._id))).rejects.toThrow('não configurada');
+  });
+
+  it('valida origem HTTPS, datas inválidas/expiradas, prova quebrada, status inválido e publicIssuerId', async () => {
+    expect(publicIssuerId()).toBe(`${origin}/issuers/dataproof`);
+
+    process.env.CREDENTIAL_BASE_URL = 'http://example.test';
+    expect(() => publicIssuerId()).toThrow('origem HTTPS');
+    process.env.CREDENTIAL_BASE_URL = origin;
+
+    const stored = await record();
+
+    // Prova malformada que lança exceção dentro de verifyBadgeSignature
+    const brokenProof = { ...stored, credential: structuredClone(stored.credential) };
+    brokenProof.credential.proof.proofValue = 'invalido!!!';
+    mocked.findOne.mockResolvedValueOnce(brokenProof);
+    expect((await verifyStoredCredential(String(brokenProof._id))).status).toBe('invalid');
+
+    // validFrom inválido (assinado com data inválida)
+    const badValidFrom = await record('data-invalida');
+    mocked.findOne.mockResolvedValueOnce(badValidFrom);
+    expect((await verifyStoredCredential(String(badValidFrom._id))).status).toBe('invalid');
+
+    // validUntil inválido, expirado e válido no futuro
+    // @ts-expect-error A biblioteca não publica tipos TypeScript.
+    const multikey = await import('@digitalbazaar/ed25519-multikey');
+    const generated = await multikey.generate({ controller: issuer });
+    const key = await generated.export({ publicKey: true, secretKey: true }) as SerializedSigningKey;
+    const makeWithValidUntil = async (validUntil: unknown) => {
+      const id = new ObjectId();
+      const badge = {
+        ...buildBadge({
+          id: `${origin}/credentials/${id}`, issuerId: issuer, issuerName: 'DataProof',
+          subjectId: 'urn:uuid:11111111-1111-4111-8111-111111111111', achievementId: `${origin}/achievements/data-engineer`,
+          achievementName: 'Data Engineer', description: 'Certificação prática', criteria: 'Prova aprovada',
+          validFrom: '2026-01-01T00:00:00Z',
+        }),
+        validUntil,
+      };
+      const { signed, publicKey } = await signBadge(badge as never, key);
+      return { _id: id, attemptId: new ObjectId(), userId: new ObjectId(), credential: signed, publicKey,
+        policyVersion: '1', status: 'active' as const, createdAt: new Date() };
+    };
+
+    const badUntil = await makeWithValidUntil('data-invalida');
+    mocked.findOne.mockResolvedValueOnce(badUntil);
+    expect((await verifyStoredCredential(String(badUntil._id))).status).toBe('invalid');
+
+    const expired = await makeWithValidUntil('2020-01-01T00:00:00Z');
+    mocked.findOne.mockResolvedValueOnce(expired);
+    expect((await verifyStoredCredential(String(expired._id))).status).toBe('expired');
+
+    const futureUntil = await makeWithValidUntil('2999-01-01T00:00:00Z');
+    mocked.findOne.mockResolvedValueOnce(futureUntil);
+    expect((await verifyStoredCredential(String(futureUntil._id))).status).toBe('valid');
+
+    // Status fora de active/revoked
+    mocked.findOne.mockResolvedValueOnce({ ...stored, status: 'unknown' as never });
+    expect((await verifyStoredCredential(String(stored._id))).status).toBe('invalid');
+
+    // publicIssuerKeys ignora chaves de outro controller
+    mocked.find.mockReturnValueOnce({ toArray: async () => [{ publicKey: { ...stored.publicKey, controller: 'https://outro.test' } }] });
+    expect(await publicIssuerKeys()).toEqual([]);
   });
 });

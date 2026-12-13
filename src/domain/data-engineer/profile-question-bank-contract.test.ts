@@ -50,6 +50,7 @@ describe('bancos privados de perfis A8', () => {
   it('recusa banco incompleto, perfil misturado ou linguagem incompatível', () => {
     const valid = bank('full-stack');
     expect(ProfileQuestionBankSchema.safeParse({ ...valid, templates: valid.templates.slice(0, 10) }).success).toBe(false);
+    expect(ProfileQuestionBankSchema.safeParse({ ...valid, templates: valid.templates.slice(1) }).success).toBe(false);
     expect(ProfileQuestionBankSchema.safeParse({ ...valid, templates: [...valid.templates, analysis('ai-engineer', 'other')] }).success).toBe(false);
     expect(ProfileQuestionBankSchema.safeParse({ ...valid, templates: valid.templates.map(template => template.kind === 'practice' ? { ...template, language: 'python' } : template) }).success).toBe(false);
   });
