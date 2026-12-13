@@ -4,7 +4,9 @@ import { NotFoundError, PolicyError, saveCandidateAnswers, submitCandidateAnswer
 import { requireUser } from '@/server/session';
 import { ObjectId } from 'mongodb';
 import { env } from '@/server/env';
-import { correctSubmittedAttempt } from '@/server/ai-correction';
+import { correctSubmittedAttempt, getAiCorrection } from '@/server/ai-correction';
+import { getOwnAttempt } from '@/server/learning';
+import { normalizeAiCorrectionStatus } from '@/domain/ai-correction-status';
 import { finalizeDecisionWhenReady } from '@/server/decision';
 import type { FormState } from '@/app/action-state';
 
@@ -49,6 +51,31 @@ export async function submitCandidateAnswersAction(_: FormState, form: FormData)
     }
     revalidatePath(`/tentativas/${attemptId}/desafio`);
     return { ok: 'Prova enviada com sucesso.' };
+  } catch (error) {
+    return actionError(error);
+  }
+}
+
+/** Reprocessa a correção que terminou em falha da plataforma. Sem nova tentativa e sem perda de nota. */
+export async function retryAiCorrectionAction(_: FormState, form: FormData): Promise<FormState> {
+  const session = await requireUser();
+  try {
+    const attemptId = form.get('attemptId');
+    if (typeof attemptId !== 'string') throw new PolicyError('Tentativa inválida.');
+    const attempt = await getOwnAttempt(session, attemptId);
+    if (!attempt.userId.equals(session.userId)) throw new PolicyError('Só o candidato pode reprocessar a própria correção.');
+    if (attempt.state !== 'submitted') throw new PolicyError('Esta tentativa não está aguardando correção.');
+    if (env().A7_AI_ENABLED !== '1') throw new PolicyError('A correção por IA está desligada no momento.');
+    const current = await getAiCorrection(attempt._id);
+    if (!current || normalizeAiCorrectionStatus(current.status) !== 'infra_failure') {
+      throw new PolicyError('A correção desta prova não precisa ser reprocessada.');
+    }
+    const correction = await correctSubmittedAttempt(attempt._id);
+    if (correction.status === 'completed') await finalizeDecisionWhenReady(session, attemptId);
+    revalidatePath(`/tentativas/${attemptId}/desafio`);
+    return correction.status === 'completed'
+      ? { ok: 'Correção concluída.' }
+      : { error: 'A plataforma ainda não conseguiu corrigir. Suas respostas seguem preservadas; tente de novo mais tarde.' };
   } catch (error) {
     return actionError(error);
   }

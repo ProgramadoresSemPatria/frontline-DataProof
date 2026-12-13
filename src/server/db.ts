@@ -3,6 +3,7 @@ import { attachDatabasePool } from '@vercel/functions';
 import { MongoClient, type Binary, type Db, type MongoClientOptions, type ObjectId } from 'mongodb';
 import { env } from './env';
 import type { AttemptState } from '@/domain/attempt';
+import type { StoredAiCorrectionStatus } from '@/domain/ai-correction-status';
 import type { Evaluation } from '@/domain/data-engineer/evaluate';
 import type { Decision, FollowupQuestion, InterviewQuestions } from '@/domain/decision';
 import type { DefenseEvaluation } from '@/domain/defense-evaluation';
@@ -62,7 +63,7 @@ export type ProfileQuestionBankDoc = ProfileQuestionBank & { _id: 'full-stack' |
 export type AiCorrectionDoc = {
   _id: ObjectId;
   userId: ObjectId;
-  status: 'pending' | 'completed' | 'error';
+  status: StoredAiCorrectionStatus;
   model: string;
   promptVersion: string;
   grade?: GradedCorrection;
