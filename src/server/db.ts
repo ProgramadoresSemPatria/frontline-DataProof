@@ -73,7 +73,10 @@ export type AiCorrectionDoc = {
 export type AiBudgetDoc = { _id: 'a7'; requests: number };
 export type CredentialDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; credential: SignedBadge;
   publicKey: PublicCredentialKey; policyVersion: string; status: 'active' | 'revoked'; createdAt: Date;
+  statusListIndex?: number;
   revokedAt?: Date; revokedBy?: ObjectId; revocationReason?: string };
+/** Contador atômico para os índices da Bitstring Status List do emissor. */
+export type StatusListCounterDoc = { _id: string; next: number; createdAt: Date };
 
 const g = globalThis as unknown as { __mongo?: Promise<MongoClient> };
 
@@ -132,6 +135,7 @@ export const col = {
   aiCorrections: (d: Db) => d.collection<AiCorrectionDoc>('aiCorrections'),
   aiBudget: (d: Db) => d.collection<AiBudgetDoc>('aiBudget'),
   credentials: (d: Db) => d.collection<CredentialDoc>('credentials'),
+  statusListCounters: (d: Db) => d.collection<StatusListCounterDoc>('statusListCounters'),
 };
 
 let indexed: Promise<void> | null = null;
@@ -150,6 +154,7 @@ function ensureIndexes(d: Db) {
     await col.integrityPhotos(d).createIndex({ attemptId: 1, at: 1 });
     await col.credentials(d).createIndex({ attemptId: 1 }, { unique: true });
     await col.credentials(d).createIndex({ 'credential.id': 1 }, { unique: true });
+    await col.credentials(d).createIndex({ statusListIndex: 1 }, { unique: true, sparse: true });
     // Retenção (LGPD): o próprio MongoDB apaga eventos e fotos após RETENTION_DAYS (índice TTL só em `at`).
     const ttl = { expireAfterSeconds: RETENTION_DAYS * 24 * 60 * 60 };
     await col.integrityEvents(d).createIndex({ at: 1 }, ttl);

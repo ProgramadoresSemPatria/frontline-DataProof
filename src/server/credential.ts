@@ -7,7 +7,9 @@ import { DEFAULT_POLICY } from '@/domain/scoring';
 import { getTrack } from '@/domain/tracks';
 import { col, db, type AttemptDoc, type CredentialDoc } from './db';
 import { signBadge, type SerializedSigningKey } from './credential-crypto';
+import { sendCertificateEmail } from './email';
 import { getOwnAttempt, PolicyError } from './learning';
+import { allocateStatusListIndex, statusListUrl } from './status-list';
 import type { Session } from './session';
 
 const signingKeySchema = z.object({
@@ -85,32 +87,56 @@ export async function issueApprovedCredential(session: Session, attemptId: strin
   const ownership = { attemptId: attempt._id, userId: session.userId };
   const existing = await credentials.findOne(ownership);
   if (existing) return existing;
-  const record = await signAttemptCredential(attempt, config ?? credentialIssueConfig());
+  const record = await signAttemptCredential(database, attempt, config ?? credentialIssueConfig());
   // Uma contestação pode chegar enquanto a assinatura está sendo preparada.
   if (!await canIssueCredential(database, attempt)) throw new PolicyError('A emissão está indisponível para esta tentativa.');
-  try { await credentials.insertOne(record); }
+  let created = false;
+  try { await credentials.insertOne(record); created = true; }
   catch (error) {
     if (!(error instanceof MongoServerError && error.code === 11000)) throw error;
   }
   const saved = await credentials.findOne(ownership);
   if (!saved) throw new Error('A credencial não foi persistida.');
+  if (created) await notifyCertificateIssued(database, session, saved);
   return saved;
 }
 
-async function signAttemptCredential(attempt: AttemptDoc, config: CredentialIssueConfig): Promise<CredentialDoc> {
+/** O certificado já está emitido; uma falha de e-mail não desfaz nem bloqueia a emissão. */
+async function notifyCertificateIssued(database: Db, session: Session, credential: CredentialDoc): Promise<void> {
+  try {
+    const user = await col.users(database).findOne({ _id: session.userId }, { projection: { email: 1, name: 1 } });
+    if (!user?.email) return;
+    await sendCertificateEmail({
+      to: user.email,
+      credentialId: credential._id.toHexString(),
+      name: user.name,
+      achievementName: credential.credential.credentialSubject.achievement.name,
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message === 'Envio de e-mail não configurado.') return;
+    console.warn('Falha ao enviar o certificado por e-mail:', error instanceof Error ? error.message : error);
+  }
+}
+
+async function signAttemptCredential(database: Db, attempt: AttemptDoc, config: CredentialIssueConfig): Promise<CredentialDoc> {
   const track = getTrack(attempt.trackId);
   if (!track) throw new PolicyError('Trilha não reconhecida.');
   const issuerId = `${config.baseUrl}/issuers/dataproof`;
   const credentialId = new ObjectId();
   const issuedAt = new Date();
+  const statusListIndex = await allocateStatusListIndex(database);
+  const listUrl = statusListUrl(config.baseUrl);
   const badge = buildBadge({ id: `${config.baseUrl}/credentials/${credentialId}`, issuerId,
     issuerName: config.issuerName, subjectId: `urn:uuid:${randomUUID()}`,
     achievementId: `${config.baseUrl}/achievements/${track.id}`, achievementName: track.title,
     description: `Certificação prática em ${track.title}.`,
     criteria: `Aprovação na prova prática DataProof com nota mínima ${DEFAULT_POLICY.passScore} e os mínimos por componente da política ${DEFAULT_POLICY.version}.`,
     validFrom: issuedAt.toISOString(),
+    credentialStatus: { id: `${listUrl}#${statusListIndex}`, type: 'BitstringStatusListEntry',
+      statusPurpose: 'revocation', statusListIndex: String(statusListIndex), statusListCredential: listUrl },
   });
   const { signed, publicKey } = await signBadge(badge, config.signingKey);
   return { _id: credentialId, attemptId: attempt._id, userId: attempt.userId,
-    credential: signed, publicKey, policyVersion: DEFAULT_POLICY.version, status: 'active', createdAt: issuedAt };
+    credential: signed, publicKey, policyVersion: DEFAULT_POLICY.version, status: 'active', createdAt: issuedAt,
+    statusListIndex };
 }

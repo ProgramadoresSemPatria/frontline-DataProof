@@ -2,6 +2,8 @@
 
 Status: proposta (aguarda aprovação do produto e revisão de privacidade/LGPD).
 
+Este ADR registra o desenho proposto, não uma descrição completa do que já está em produção. O comportamento implementado e seus limites estão em [docs/integrity.md](../integrity.md). Comparação de selfie com documento, fotos guiadas do ambiente e vários controles do app próprio ainda não devem ser tratados como disponíveis sem a validação indicada no quadro de tarefas.
+
 ## Contexto
 
 A nota vem só do desafio (50), qualidade (15) e defesa com IA (15). Precisamos de confiança de que quem entrega é quem fez, sem tornar a prova impossível de rodar no navegador.

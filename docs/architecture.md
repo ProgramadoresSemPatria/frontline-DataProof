@@ -70,3 +70,23 @@ flowchart LR
 ```
 
 Linhas tracejadas: ainda não implementado. Código do candidato nunca executará no servidor web.
+
+## Abertura da prova em cliente seguro
+
+A decisão para o fluxo de autenticação e retomada está em [ADR 0009](decisions/0009-fluxo-de-abertura-e-retomada.md). O diagrama mostra a fronteira de confiança; o identificador da tentativa no link não substitui sessão, autorização ou conferência de estado no servidor.
+
+```mermaid
+flowchart LR
+  C[Candidato] -->|link associado à tentativa| X[DataProof Exam ou SEB]
+  X -->|abre instruções da tentativa| WEB[Next.js]
+  WEB --> AUTH{Sessão válida?}
+  AUTH -->|não| LOGIN[Login/cadastro com returnTo interno]
+  LOGIN --> CHECK[Autenticar e validar destino]
+  AUTH -->|sim| CHECK
+  CHECK --> OWNER{Tentativa pertence ao usuário e está aberta?}
+  OWNER -->|sim| CH[Desafio]
+  OWNER -->|não| STOP[Exibir estado; não reiniciar]
+  CHECK --> DB[(MongoDB)]
+```
+
+**Estado no candidato de Preview:** a rota de instruções e o gerador `.seb` existem. O gerador aponta para a raiz, `/instrucoes` exige sessão, `requireUser()` manda a pessoa sem sessão para `/entrar` e as ações de autenticação terminam em `/trilhas`. Assim, o `returnTo` do diagrama ainda não existe e o retorno à tentativa falha. A rota de eventos não verifica o hash C7; só classifica a origem pela presença do cabeçalho. O diagrama é o fluxo desejado, não prova de implementação completa.

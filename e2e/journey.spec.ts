@@ -63,7 +63,12 @@ test('jornada Data Engineer: cadastro, desafio e isolamento', async ({ page, bro
 
   // Desafio: baixa o lote da variante e envia as saídas da solução de referência.
   await page.getByRole('link', { name: 'Abrir desafio' }).click();
+  await expect(page.getByRole('heading', { name: 'Antes de começar a prova' })).toBeVisible();
+  await shot(page, '05a-instrucoes-prova');
+  await page.getByRole('link', { name: 'Iniciar prova' }).click();
   // Consentimento LGPD e modo prova (tela cheia) antes de ver o desafio.
+  await expect(page.getByRole('region', { name: 'Consentimento' })).toBeVisible();
+  await shot(page, '05b-consentimento');
   await page.getByLabel(/Li e aceito/).check();
   await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
   await page.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();

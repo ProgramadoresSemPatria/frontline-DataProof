@@ -1,5 +1,7 @@
 # Plano do hackathon (1 semana)
 
+Este arquivo preserva o plano e a linguagem do hackathon de 07/12/2026; não é o estado operacional atual. Use [docs/tasks/BOARD.md](tasks/BOARD.md) para status/evidências. Itens não comprovados no código ou em ambiente real são metas, não capacidades disponíveis.
+
 Decisões do produto (07/12/2026):
 
 - Hackathon de 1 semana; o objetivo é uma demo ponta a ponta que funcione de verdade.
@@ -55,6 +57,6 @@ Riscos: sem assinatura de código o sistema mostra aviso de "app não confiável
 ## Diferenciais para o pitch
 
 - Avaliação prática real com variante única por candidato (não teoria nem diagrama).
-- IA que pergunta sobre o código do próprio aluno e decide com evidência.
+- IA que pergunta sobre o código do próprio aluno; a decisão final usa regras e evidências persistidas no servidor.
 - Funciona no navegador sem instalar nada e tem app próprio de bloqueio para provas rígidas.
 - Certificado em padrão aberto (Open Badge 3.0), verificável e revogável.
