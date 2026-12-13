@@ -23,5 +23,6 @@ describe('estados da correção por IA', () => {
     expect(normalizeAiCorrectionStatus('error')).toBe('infra_failure');
     expect(transitionAiCorrection('error', 'queued')).toBe('queued');
     expect(storedStatusesOf('infra_failure')).toEqual(['infra_failure', 'error']);
+    expect(storedStatusesOf('queued')).toEqual(['queued', 'pending']);
   });
 });

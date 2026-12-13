@@ -5,7 +5,7 @@ import { correctSubmittedAttempt } from './ai-correction';
 vi.mock('server-only', () => ({}));
 
 type Doc = Record<string, unknown> & { _id: unknown };
-const store = vi.hoisted(() => ({ corrections: new Map<string, Record<string, unknown>>(), budget: 0, attempt: null as unknown }));
+const store = vi.hoisted(() => ({ corrections: new Map<string, Record<string, unknown>>(), budget: 0, attempt: null as unknown, reopenedElsewhere: false }));
 const api = vi.hoisted(() => ({ requestAiCorrection: vi.fn() }));
 
 function matches(doc: Record<string, unknown>, filter: Record<string, unknown>) {
@@ -30,6 +30,8 @@ vi.mock('./db', () => ({
       },
       findOneAndUpdate: async (filter: Doc, update: { $set: Record<string, unknown> }) => {
         const doc = store.corrections.get(String(filter._id));
+        // Simula outra chamada que reabriu e concluiu a correção entre a leitura e a reabertura.
+        if (store.reopenedElsewhere && doc) Object.assign(doc, { status: 'completed', grade: { analysisPoints: 1 } });
         if (!doc || !matches(doc, filter)) return null;
         return Object.assign(doc, update.$set);
       },
@@ -49,6 +51,7 @@ const grade = { analysisPoints: 18, practicePoints: 25, qualityPoints: 12 };
 beforeEach(() => {
   store.corrections.clear();
   store.budget = 0;
+  store.reopenedElsewhere = false;
   store.attempt = {
     _id: attemptId, userId: new ObjectId(), trackId: 'fullstack', state: 'submitted',
     privateExam: { profile: 'fullstack', questionBankVersion: 'v1', qualityRubric: { criteria: [] } },
@@ -89,6 +92,13 @@ describe('correção por IA com falha de infraestrutura (F4)', () => {
   it('não duplica correção que ainda está na fila', async () => {
     store.corrections.set(String(attemptId), { _id: attemptId, status: 'queued', createdAt: new Date(), updatedAt: new Date() });
     expect((await correctSubmittedAttempt(attemptId)).status).toBe('queued');
+    expect(api.requestAiCorrection).not.toHaveBeenCalled();
+  });
+
+  it('não processa de novo quando outra chamada já reabriu a correção', async () => {
+    store.corrections.set(String(attemptId), { _id: attemptId, status: 'infra_failure', createdAt: new Date(), updatedAt: new Date() });
+    store.reopenedElsewhere = true;
+    expect((await correctSubmittedAttempt(attemptId)).status).toBe('completed');
     expect(api.requestAiCorrection).not.toHaveBeenCalled();
   });
 });

@@ -36,8 +36,6 @@ export function transitionAiCorrection(from: StoredAiCorrectionStatus, to: AiCor
 }
 
 /** Valores gravados que podem sair de um estado (inclui os nomes antigos), para filtros atômicos no banco. */
-export function storedStatusesOf(status: AiCorrectionStatus): StoredAiCorrectionStatus[] {
-  if (status === 'queued') return ['queued', 'pending'];
-  if (status === 'infra_failure') return ['infra_failure', 'error'];
-  return [status];
+export function storedStatusesOf(status: 'queued' | 'infra_failure'): StoredAiCorrectionStatus[] {
+  return status === 'queued' ? ['queued', 'pending'] : ['infra_failure', 'error'];
 }
