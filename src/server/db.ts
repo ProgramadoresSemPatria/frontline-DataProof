@@ -143,6 +143,7 @@ function ensureIndexes(d: Db) {
   indexed ??= (async () => {
     await col.users(d).createIndex({ email: 1 }, { unique: true });
     await col.attempts(d).createIndex({ userId: 1, createdAt: -1 });
+    await col.attempts(d).createIndex({ createdAt: -1 });
     // Uma tentativa ativa por aluno e trilha; o aluno pode abrir outra depois de concluir.
     await col.attempts(d).createIndex({ userId: 1, trackId: 1 }, { unique: true, partialFilterExpression: { active: true } });
     await col.submissions(d).createIndex({ attemptId: 1, createdAt: -1 });
