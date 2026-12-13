@@ -79,12 +79,32 @@ export async function getOwnCredentialStatus(session: Session, attemptId: string
 export async function issueApprovedCredential(session: Session, attemptId: string, config?: CredentialIssueConfig): Promise<CredentialDoc> {
   const attempt = await getOwnAttempt(session, attemptId);
   if (!attempt.userId.equals(session.userId)) throw new PolicyError('Só o titular pode emitir a própria credencial.');
-  const database = await db();
+  return issueForAttempt(await db(), attempt, config);
+}
+
+/**
+ * Emissão automática, chamada pelo servidor quando a decisão aprova ou quando a revisão humana aprova a contestação.
+ * Nunca derruba quem chamou: sem configuração ou com falha, a tentativa segue elegível para a emissão manual.
+ */
+export async function issueCredentialAutomatically(attemptId: ObjectId): Promise<CredentialDoc | null> {
+  try {
+    const database = await db();
+    const attempt = await col.attempts(database).findOne({ _id: attemptId });
+    if (!attempt || !await canIssueCredential(database, attempt)) return null;
+    return await issueForAttempt(database, attempt, credentialIssueConfig());
+  } catch (error) {
+    if (error instanceof CredentialConfigurationError || error instanceof PolicyError) return null;
+    console.warn('Falha na emissão automática do certificado:', error instanceof Error ? error.message : error);
+    return null;
+  }
+}
+
+async function issueForAttempt(database: Db, attempt: AttemptDoc, config?: CredentialIssueConfig): Promise<CredentialDoc> {
   if (!await canIssueCredential(database, attempt)) {
     throw new PolicyError('A entrega final, a decisão e a nota precisam estar aprovadas.');
   }
   const credentials = col.credentials(database);
-  const ownership = { attemptId: attempt._id, userId: session.userId };
+  const ownership = { attemptId: attempt._id, userId: attempt.userId };
   const existing = await credentials.findOne(ownership);
   if (existing) return existing;
   const record = await signAttemptCredential(database, attempt, config ?? credentialIssueConfig());
@@ -97,14 +117,14 @@ export async function issueApprovedCredential(session: Session, attemptId: strin
   }
   const saved = await credentials.findOne(ownership);
   if (!saved) throw new Error('A credencial não foi persistida.');
-  if (created) await notifyCertificateIssued(database, session, saved);
+  if (created) await notifyCertificateIssued(database, saved);
   return saved;
 }
 
 /** O certificado já está emitido; uma falha de e-mail não desfaz nem bloqueia a emissão. */
-async function notifyCertificateIssued(database: Db, session: Session, credential: CredentialDoc): Promise<void> {
+async function notifyCertificateIssued(database: Db, credential: CredentialDoc): Promise<void> {
   try {
-    const user = await col.users(database).findOne({ _id: session.userId }, { projection: { email: 1, name: 1 } });
+    const user = await col.users(database).findOne({ _id: credential.userId }, { projection: { email: 1, name: 1 } });
     if (!user?.email) return;
     await sendCertificateEmail({
       to: user.email,

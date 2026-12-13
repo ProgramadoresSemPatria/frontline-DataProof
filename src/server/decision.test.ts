@@ -14,7 +14,9 @@ const mocked = vi.hoisted(() => ({
   decisionsFindOne: vi.fn(),
   decisionsUpdateOne: vi.fn(),
   eventsToArray: vi.fn(),
+  issue: vi.fn(),
 }));
+vi.mock('./credential', () => ({ issueCredentialAutomatically: mocked.issue }));
 
 vi.mock('./db', () => ({
   db: mocked.db,
@@ -96,7 +98,7 @@ describe('decisão final da tentativa no servidor', () => {
     mocked.getOwnAttempt.mockResolvedValueOnce(baseAttempt({ userId: new ObjectId() }));
     await expect(decideAttempt(session, attemptId.toHexString())).rejects.toThrow(/própria tentativa/);
 
-    const existing = { _id: new ObjectId(), attemptId } as DecisionDoc;
+    const existing = { _id: new ObjectId(), attemptId, decision: { outcome: 'reprovar' }, score: { passed: false } } as unknown as DecisionDoc;
     mocked.decisionsFindOne.mockResolvedValueOnce(existing);
     expect(await decideAttempt(session, attemptId.toHexString())).toBe(existing);
 
@@ -119,7 +121,7 @@ describe('decisão final da tentativa no servidor', () => {
     mocked.getFrontBAttemptContext.mockResolvedValueOnce({ correction: { status: 'error' } });
     await expect(decideAttempt(session, attemptId.toHexString())).rejects.toThrow(/ainda não foi concluída/);
 
-    const savedDoc = { _id: new ObjectId(), attemptId, decision: { outcome: 'aprovar' } } as DecisionDoc;
+    const savedDoc = { _id: new ObjectId(), attemptId, decision: { outcome: 'aprovar' }, score: { passed: true } } as unknown as DecisionDoc;
     mocked.getFrontBAttemptContext.mockResolvedValueOnce({
       correction: { status: 'completed', grade: { functionalityPoints: 45, qualityPoints: 12, promptVersion: 'a7-v2' } },
     });
@@ -153,5 +155,31 @@ describe('decisão final da tentativa no servidor', () => {
     const savedDoc = { _id: new ObjectId(), attemptId } as DecisionDoc;
     mocked.decisionsFindOne.mockResolvedValueOnce(savedDoc);
     expect(await getAttemptDecision(session, attemptId.toHexString())).toBe(savedDoc);
+  });
+});
+
+const decision = (outcome: string, passed: boolean) =>
+  ({ _id: new ObjectId(), attemptId, userId, decision: { outcome }, score: { passed } });
+
+describe('emissão automática a partir da decisão', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocked.db.mockResolvedValue({});
+    mocked.getOwnAttempt.mockResolvedValue(baseAttempt());
+  });
+
+  it('decisão aprovada com nota suficiente dispara a emissão', async () => {
+    const approved = decision('aprovar', true);
+    mocked.decisionsFindOne.mockResolvedValue(approved);
+    await expect(decideAttempt(session, String(attemptId))).resolves.toBe(approved);
+    expect(mocked.issue).toHaveBeenCalledWith(attemptId);
+  });
+
+  it('reprovação, anulação ou nota insuficiente não emitem', async () => {
+    for (const record of [decision('reprovar', false), decision('anular', true), decision('aprovar', false)]) {
+      mocked.decisionsFindOne.mockResolvedValueOnce(record);
+      await decideAttempt(session, String(attemptId));
+    }
+    expect(mocked.issue).not.toHaveBeenCalled();
   });
 });
