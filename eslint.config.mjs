@@ -17,6 +17,7 @@ const eslintConfig = defineConfig([
     "public/browser-runtime/**",
     "playwright-report/**",
     "test-results/**",
+    "coverage/**",
   ]),
 ]);
 
