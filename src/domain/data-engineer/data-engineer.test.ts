@@ -138,4 +138,63 @@ describe('avaliador', () => {
     expect(e.critical.every((c) => !c.passed)).toBe(true);
     expect(e.functionality).toBe(0);
   });
+
+  it('cobre casos de borda na referência (preço inteiro, order_id/sku vazios, colunas inválidas) e no avaliador', () => {
+    const edgeCsv = [
+      'order_id,order_date,store_id,customer_id,product_sku,quantity,unit_price',
+      ',2026-01-10,S01,C1,SKU-1,1,10',
+      'P1,2026-01-10,S01,C1,,1,10',
+      'P2,2026-01-10,S01,C1,SKU-1',
+      'P3,2026-01-10,S01,C1,SKU-1,2,15',
+      'P3,2026-01-10,S01,C1,SKU-1,3,20',
+      'P4,2026-01-10,S01,C1,SKU-1,1,10',
+      'P5,2026-01-10,S02,C2,SKU-2,1,10',
+      'P6,2026-01-10,S03,C3,SKU-3,1,10',
+      'P7,2026-01-10,S04,C4,SKU-4,1,10',
+    ].join('\n') + '\n';
+    const edgeRef = runReference(edgeCsv);
+    expect(edgeRef.rejected.map((r) => r.reason)).toEqual(['order_id_vazio', 'sku_vazio', 'colunas_invalidas']);
+    expect(edgeRef.clean.find((s) => s.order_id === 'P3')?.unit_price_cents).toBe(2000);
+
+    // Arquivo ausente (não string) + tipos inválidos + linhas curtas
+    const badTypes = evaluateSubmission(edgeCsv, {
+      run1: {
+        clean: `${CLEAN_COLUMNS.join(',')}\nP3,data-ruim,S01,C1,SKU-1,abc,10,10\nP4,2026-01-10,S01`,
+        dailyRevenue: `${REVENUE_COLUMNS.join(',')}\ndata-ruim,S01,abc,1\n`,
+      },
+      rerun: {
+        clean: null as unknown as string,
+        dailyRevenue: `${REVENUE_COLUMNS.join(',')}\n2026-01-10,S01,6000,1\n`,
+      },
+    });
+    expect(crit(badTypes, 'esquema').passed).toBe(false);
+    expect(crit(badTypes, 'esquema').evidence).toMatch(/tipo inválido/);
+    expect(crit(badTypes, 'esquema').evidence).toMatch(/arquivo ausente/);
+
+    // Conflito com versão errada (primeira ocorrência em vez da última) + reexecução com receita alterada e multiset de mesmo tamanho diferente
+    const wrongFirstClean = [
+      CLEAN_COLUMNS.join(','),
+      'P3,2026-01-10,S01,C1,SKU-1,2,1500,3000',
+      'P4,2026-01-10,S01,C1,SKU-1,1,1000,1000',
+    ].join('\n') + '\n';
+    const altRerunClean = [
+      CLEAN_COLUMNS.join(','),
+      'P3,2026-01-10,S01,C1,SKU-1,3,2000,6000',
+      'P4,2026-01-10,S01,C1,SKU-1,1,1000,1000',
+    ].join('\n') + '\n';
+    const rev1 = `${REVENUE_COLUMNS.join(',')}\n2026-01-10,S01,4000,2\n`;
+    const rev2 = `${REVENUE_COLUMNS.join(',')}\n2026-01-10,S01,7000,2\n`;
+    const conflictEval = evaluateSubmission(edgeCsv, {
+      run1: { clean: wrongFirstClean, dailyRevenue: rev1 },
+      rerun: { clean: altRerunClean, dailyRevenue: rev2 },
+    });
+    expect(crit(conflictEval, 'deduplicacao').passed).toBe(false);
+    expect(crit(conflictEval, 'deduplicacao').evidence).toMatch(/sem a última ocorrência/);
+    expect(crit(conflictEval, 'idempotencia').passed).toBe(false);
+    expect(crit(conflictEval, 'idempotencia').evidence).toMatch(/receita diária mudou/);
+
+    // toPublicEvaluation mantém critérios aprovados e outros critérios intactos
+    const passedEval = evaluateSubmission(edgeCsv, both(toCsv(edgeRef)));
+    expect(toPublicEvaluation(passedEval)).toEqual(passedEval);
+  });
 });
