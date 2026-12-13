@@ -52,9 +52,11 @@ describe('contrato do banco privado Data Engineer', () => {
   });
 
   it('exige volume suficiente para a seleção padrão da prova', () => {
-    const tooSmall = { ...validBank, templates: validBank.templates.slice(0, 10) };
+    const tooFewPractice = { ...validBank, templates: validBank.templates.slice(0, 10) };
+    const tooFewAnalysis = { ...validBank, templates: validBank.templates.slice(1) };
 
-    expect(DataEngineerQuestionBankSchema.safeParse(tooSmall).success).toBe(false);
+    expect(DataEngineerQuestionBankSchema.safeParse(tooFewPractice).success).toBe(false);
+    expect(DataEngineerQuestionBankSchema.safeParse(tooFewAnalysis).success).toBe(false);
   });
 
   it('recusa templates pertencentes a outro perfil', () => {

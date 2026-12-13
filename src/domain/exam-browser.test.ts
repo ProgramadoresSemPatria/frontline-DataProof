@@ -34,10 +34,12 @@ describe('integração de URLs e detecção do DataProof Exam / Plano B', () => 
     expect(examQuitUrl('https://demo.dataproof.app')).toBe('https://demo.dataproof.app/sair-prova');
   });
 
-  it('rejeita esquemas inseguros ou credenciais embutidas na origem', () => {
+  it('rejeita esquemas inseguros, URLs malformadas ou credenciais embutidas na origem', () => {
+    expect(() => sebLaunchUrl('not-a-valid-url')).toThrow(/Origem HTTP inválida/);
     expect(() => sebLaunchUrl('javascript:alert(1)')).toThrow(/Esquema não permitido/);
     expect(() => examQuitUrl('ftp://arquivos.exemplo.com')).toThrow(/Esquema não permitido/);
     expect(() => sebLaunchUrl('https://user:pass@demo.dataproof.app')).toThrow(/Credenciais embutidas/);
+    expect(() => examQuitUrl('https://:pass@demo.dataproof.app')).toThrow(/Credenciais embutidas/);
   });
 
   it('detecta User-Agent do DataProof Exam e do SEB oficial apenas pela assinatura SEB/', () => {

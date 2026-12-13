@@ -65,8 +65,15 @@ describe('envio do certificado por e-mail', () => {
     await expect(sendCertificateEmail({ to: 'aluno@example.test', credentialId: 'invalido' })).rejects.toThrow('Credencial');
   });
 
-  it('não inventa sucesso quando o provedor falha', async () => {
+  it('não inventa sucesso quando o provedor falha ou retorna id inválido', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('erro', { status: 500 })));
     await expect(sendCertificateEmail({ to: 'aluno@example.test', credentialId })).rejects.toThrow('500');
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ id: '' }), { status: 200 })));
+    await expect(sendCertificateEmail({ to: 'aluno@example.test', credentialId })).rejects.toThrow('Resposta inválida');
+
+    const minimal = certificateEmail({ credentialId }, 'https://example.test');
+    expect(minimal.text).toContain('Olá!');
+    expect(minimal.text).toContain('sua certificação DataProof');
   });
 });

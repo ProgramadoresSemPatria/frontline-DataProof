@@ -144,9 +144,13 @@ describe('geração de prova por semente', () => {
     expect(() => generateExam(request('banco-curto', {
       templates: templates.slice(0, 7),
     }))).toThrow(/Banco insuficiente/);
+
+    expect(() => generateExam(request('praticas-curtas', {
+      templates: templates.slice(0, 10),
+    }))).toThrow(/questões práticas/);
   });
 
-  it('recusa placeholders sem parâmetro correspondente', () => {
+  it('recusa placeholders sem parâmetro correspondente ou com formato inválido', () => {
     const invalidTemplates = [
       { ...analysisTemplate(1), promptTemplate: 'Questão com {{naoDefinido}}.' },
       ...templates.slice(1),
@@ -154,5 +158,13 @@ describe('geração de prova por semente', () => {
 
     expect(() => generateExam(request('parametro-ausente', { templates: invalidTemplates })))
       .toThrow(/parâmetro não definido/);
+
+    const malformedTemplates = [
+      { ...analysisTemplate(1), promptTemplate: 'Questão com {{123invalido}}.' },
+      ...templates.slice(1),
+    ];
+
+    expect(() => generateExam(request('parametro-malformado', { templates: malformedTemplates })))
+      .toThrow(/formato inválido/);
   });
 });
