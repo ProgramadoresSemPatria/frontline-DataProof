@@ -21,7 +21,7 @@ export function summarizeAdminInsights(attempts: InsightAttempt[], corrections: 
     const selected = attempts.filter((attempt) => attempt.trackId === trackId);
     return { trackId, attempts: selected.length, candidates: new Set(selected.map((attempt) => attempt.userId)).size };
   });
-  const candidateRows: { userId: string; trackId: TrackId; successes: number; errors: number; assessed: number; majorSuccess: string; majorError: string }[] = [];
+  const candidateRows = new Map<string, { userId: string; trackId: TrackId; successes: number; errors: number; assessed: number; majorSuccess: string; majorError: string; successRatio: number; errorRatio: number }>();
   const criteria: CriterionResult[] = [];
   let correctedAttempts = 0;
 
@@ -72,9 +72,23 @@ export function summarizeAdminInsights(attempts: InsightAttempt[], corrections: 
           label: rubricCriterion.description, earned: scored.points, maximum: rubricCriterion.maxPoints });
       }
     }
-    candidateRows.push({ userId: attempt.userId, trackId: attempt.trackId, successes, errors, assessed,
-      majorSuccess: successesByItem.sort((a, b) => b.ratio - a.ratio)[0]?.label ?? '—',
-      majorError: errorsByItem.sort((a, b) => a.ratio - b.ratio)[0]?.label ?? '—' });
+    const candidateKey = JSON.stringify([attempt.userId, attempt.trackId]);
+    const candidate = candidateRows.get(candidateKey) ?? { userId: attempt.userId, trackId: attempt.trackId,
+      successes: 0, errors: 0, assessed: 0, majorSuccess: '—', majorError: '—', successRatio: -1, errorRatio: 2 };
+    candidate.successes += successes;
+    candidate.errors += errors;
+    candidate.assessed += assessed;
+    const majorSuccess = successesByItem.sort((a, b) => b.ratio - a.ratio)[0];
+    if (majorSuccess && majorSuccess.ratio > candidate.successRatio) {
+      candidate.majorSuccess = majorSuccess.label;
+      candidate.successRatio = majorSuccess.ratio;
+    }
+    const majorError = errorsByItem.sort((a, b) => a.ratio - b.ratio)[0];
+    if (majorError && majorError.ratio < candidate.errorRatio) {
+      candidate.majorError = majorError.label;
+      candidate.errorRatio = majorError.ratio;
+    }
+    candidateRows.set(candidateKey, candidate);
   }
 
   const grouped = new Map<string, { trackId: TrackId; bankVersion: string; questionId: string; label: string; attempts: number; ratioSum: number }>();
@@ -92,5 +106,6 @@ export function summarizeAdminInsights(attempts: InsightAttempt[], corrections: 
   return { popularity, correctedAttempts,
     strongest: criterionRows.filter((item) => item.averagePercent >= 80).sort((a, b) => b.averagePercent - a.averagePercent).slice(0, 5),
     weakest: criterionRows.filter((item) => item.averagePercent < 50).sort((a, b) => a.averagePercent - b.averagePercent).slice(0, 5),
-    candidates: candidateRows.sort((a, b) => b.errors - a.errors).slice(0, 30) };
+    candidates: [...candidateRows.values()].sort((a, b) => b.errors - a.errors).slice(0, 30),
+    totalCandidates: candidateRows.size };
 }
