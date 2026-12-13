@@ -51,6 +51,7 @@ export default defineConfig({
     reuseExistingServer: false,
     env: {
       MONGODB_DB: E2E_DB_NAME,
+      ADMIN_INSIGHTS_ENABLED: '1',
       CREDENTIAL_BASE_URL: 'https://example.test',
       CREDENTIAL_ISSUER_NAME: '',
       CREDENTIAL_SIGNING_KEY_JSON: '',
