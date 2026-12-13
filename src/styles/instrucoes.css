@@ -1,0 +1,377 @@
+/* Instruções antes da prova (/tentativas/[id]/instrucoes). Escopo: .in-root.
+   Hierarquia: regras como lista sobre o fundo, um painel primário com a ação principal,
+   guia de instalação como trilho de prova e Plano B como bloco secundário. */
+
+.in-root {
+  --in-gap: 40px;
+}
+
+/* ---------- Cabeçalho da página ---------- */
+
+.in-root .in-back {
+  margin: 0 0 18px;
+}
+
+.in-root .in-back a {
+  color: var(--muted);
+  text-decoration: none;
+  border-radius: 6px;
+}
+
+.in-root .in-back a:hover {
+  color: var(--text);
+}
+
+.in-root .in-head {
+  align-items: flex-end;
+  margin: 0 0 28px;
+  padding-bottom: 26px;
+  border-bottom: 1px solid var(--line);
+}
+
+.in-root .in-head-text {
+  min-width: 0;
+}
+
+.in-root .in-head-text p {
+  margin: 0;
+  max-width: 64ch;
+}
+
+/* ---------- Regras obrigatórias ---------- */
+
+.in-root .in-rules {
+  margin: 0 0 var(--in-gap);
+}
+
+.in-root .in-rules h3 {
+  margin: 0 0 12px;
+}
+
+.in-root .in-rule-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 32px;
+}
+
+.in-root .in-rule-list li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  color: var(--text);
+  line-height: 1.55;
+}
+
+.in-root .in-rule-ic {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.in-root .in-ic {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+/* ---------- Painel primário ---------- */
+
+.in-root .in-panel {
+  margin: 0 0 var(--in-gap);
+  padding: 26px 28px;
+  border-color: var(--brand-line);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 28px 60px -36px rgba(0, 0, 0, 0.9);
+}
+
+.in-root .in-panel-head {
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.in-root .in-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.in-root .in-panel-title h3 {
+  margin: 0;
+  font-size: 19px;
+}
+
+/* Variante dentro do aplicativo: título e texto empilhados ao lado do selo. */
+.in-root .in-panel-title > div h3 {
+  margin-bottom: 6px;
+}
+
+.in-root .in-panel-title > div p {
+  margin: 0;
+}
+
+.in-root .in-panel > .in-panel-title {
+  align-items: flex-start;
+}
+
+.in-root .in-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--raised);
+  border: 1px solid var(--line-2);
+}
+
+.in-root .in-mark-ok {
+  color: var(--brand);
+  background: var(--brand-soft);
+  border-color: var(--brand-line);
+}
+
+.in-root .in-mark-ok .in-ic {
+  width: 20px;
+  height: 20px;
+}
+
+.in-root .in-brand {
+  width: 24px;
+  height: 24px;
+}
+
+.in-root .in-lede {
+  max-width: 68ch;
+}
+
+.in-root .in-actions {
+  gap: 10px 12px;
+  margin: 20px 0 18px;
+}
+
+.in-root .in-panel > .in-actions:last-child {
+  margin-bottom: 0;
+}
+
+.in-root .in-cta {
+  min-height: 48px;
+  padding: 12px 22px;
+  font-size: 15px;
+}
+
+.in-root .in-link {
+  padding: 6px 4px;
+  font-weight: 500;
+}
+
+.in-root .in-panel-foot {
+  margin: 16px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  max-width: none;
+}
+
+/* ---------- Guia de instalação + Plano B ---------- */
+
+.in-root .in-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: var(--in-gap);
+  align-items: start;
+}
+
+.in-root .in-guide {
+  scroll-margin-top: 88px;
+}
+
+.in-root .in-guide h3 {
+  margin: 0 0 20px;
+  transition: color 0.2s var(--ease);
+}
+
+/* Ao seguir o link "Guia de instalação", o título confirma o destino. */
+.in-root .in-guide:target h3 {
+  color: var(--brand);
+}
+
+/* Trilho de prova: numeral serifado na margem, ligado por linha vertical fina. */
+.in-root .in-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  counter-reset: in-step;
+}
+
+.in-root .in-steps > li {
+  counter-increment: in-step;
+  position: relative;
+  min-height: 52px;
+  padding: 2px 0 24px 58px;
+  line-height: 1.6;
+}
+
+.in-root .in-steps > li:last-child {
+  padding-bottom: 0;
+}
+
+.in-root .in-steps > li::before {
+  content: counter(in-step);
+  position: absolute;
+  left: 0;
+  top: -6px;
+  width: 34px;
+  text-align: center;
+  font-family: var(--serif);
+  font-size: 32px;
+  line-height: 1;
+  color: var(--muted);
+  font-variant-numeric: lining-nums;
+  transition: color 0.15s var(--ease);
+}
+
+.in-root .in-steps > li::after {
+  content: '';
+  position: absolute;
+  left: 17px;
+  top: 34px;
+  bottom: 4px;
+  width: 1px;
+  background: var(--line-2);
+}
+
+.in-root .in-steps > li:last-child::after {
+  display: none;
+}
+
+.in-root .in-steps > li:hover::before {
+  color: var(--text);
+}
+
+.in-root .in-steps code {
+  overflow-wrap: anywhere;
+}
+
+.in-root .in-cmd {
+  display: block;
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: var(--r-ctl);
+  background: #0a0e0f;
+  border: 1px solid var(--line);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.in-root .in-fallback {
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+}
+
+.in-root .in-fallback-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.in-root .in-fallback-head h3 {
+  margin: 0;
+}
+
+.in-root .in-fallback-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.in-root .in-fallback-actions .in-link {
+  justify-self: start;
+}
+
+/* ---------- Responsivo ---------- */
+
+@media (max-width: 860px) {
+  .in-root {
+    --in-gap: 32px;
+  }
+
+  .in-root .in-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  .in-root .in-rule-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .in-root .in-head {
+    align-items: flex-start;
+    padding-bottom: 20px;
+  }
+
+  .in-root .in-panel {
+    padding: 20px 18px;
+  }
+
+  .in-root .in-panel-title {
+    gap: 12px;
+  }
+
+  .in-root .in-panel-title h3 {
+    font-size: 17px;
+  }
+
+  .in-root .in-mark {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+  }
+
+  .in-root .in-actions .btn {
+    flex: 1 1 100%;
+  }
+
+  .in-root .in-fallback {
+    padding: 18px 16px;
+  }
+
+  .in-root .in-steps > li {
+    padding-left: 48px;
+  }
+
+  .in-root .in-steps > li::before {
+    width: 30px;
+    font-size: 28px;
+  }
+
+  .in-root .in-steps > li::after {
+    left: 15px;
+    top: 30px;
+  }
+}
+
+/* Impressão: a sombra do painel primário vence a regra de impressão de .card por especificidade. */
+@media print {
+  .in-root .in-panel {
+    box-shadow: none;
+  }
+}
