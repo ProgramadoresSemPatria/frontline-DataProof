@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import { Header } from '@/components/Header';
+import { Icon } from '@/components/landing/Icons';
 import { EXAM_QUIT_PATH, isExamBrowserUserAgent } from '@/domain/exam-browser';
+import '@/styles/paginas-simples.css';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,9 +20,12 @@ export default async function SairProva() {
   return (
     <>
       <Header />
-      <main>
+      <main className="au-page au-center">
+        <span className="au-seal">
+          <Icon name="monitor" className="ic" />
+        </span>
         <h1>Encerrar sessão de prova</h1>
-        <section className="card" aria-label="Encerramento do aplicativo de prova">
+        <section className="card au-exit" aria-label="Encerramento do aplicativo de prova">
           <h3>
             {insideExamBrowser
               ? 'Confirme o encerramento do DataProof Exam'
@@ -31,7 +36,7 @@ export default async function SairProva() {
               ? 'Clique em Fechar DataProof Exam abaixo e confirme na caixa de diálogo do aplicativo para sair do modo kiosk e restaurar sua área de trabalho.'
               : 'No DataProof Exam (ou Safe Exam Browser do Plano B), esta rota aciona automaticamente o encerramento seguro do modo kiosk. No navegador comum, você pode voltar normalmente às suas trilhas.'}
           </p>
-          <div className="row" style={{ marginTop: 12 }}>
+          <div className="row au-actions">
             {/* Link HTTP nativo (<a>) sem roteamento RSC para acionar OnBeforeBrowse -> IsQuitUrl no CefSharp. */}
             <a className="btn" href={EXAM_QUIT_PATH}>
               Fechar DataProof Exam
