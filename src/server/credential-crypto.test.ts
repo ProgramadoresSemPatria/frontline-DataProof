@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { buildBadge } from '@/domain/credential';
-import { signBadge, verifyBadgeSignature, type SerializedSigningKey } from './credential-crypto';
+import { credentialDocumentLoader, signBadge, verifyBadgeSignature, type SerializedSigningKey } from './credential-crypto';
 
 vi.mock('server-only', () => ({}));
 
@@ -24,5 +24,8 @@ describe('assinatura Ed25519 do Open Badge', () => {
     expect(await verifyBadgeSignature(altered, publicKey)).toBe(false);
     expect(JSON.stringify(publicKey)).not.toContain('secretKeyMultibase');
     await expect(signBadge(badge, { ...key, controller: 'https://evil.test/issuer' })).rejects.toThrow('não pertence');
+    await expect(signBadge(badge, { ...key, id: `${issuerId}#errado` })).rejects.toThrow('não pertence');
+    const loader = credentialDocumentLoader(publicKey);
+    await expect(loader('https://evil.test/context.json')).rejects.toThrow('não reconhecido');
   });
 });

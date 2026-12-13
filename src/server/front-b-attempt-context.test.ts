@@ -128,4 +128,74 @@ describe('contrato interno A10 com a Frente B', () => {
     expect(context.correction).toEqual({ status: 'not_requested' });
     expect(context.interviewSource.excerpts[0].file).toBe('practice-1.ts');
   });
+
+  it('cobre eventos inválidos, critérios completos, status pending/error e tentativa sem prova/respostas', async () => {
+    mocked.getOwnAttempt.mockResolvedValueOnce(submittedAttempt({ privateExam: undefined }));
+    await expect(getFrontBAttemptContext(session, attemptId.toHexString())).rejects.toThrow('não tem prova ou respostas');
+
+    mocked.events.mockReturnValueOnce({
+      sort: () => ({ toArray: async () => [
+        { at: submittedAt, evidence: undefined },
+        { at: submittedAt, evidence: 'null' },
+        { at: submittedAt, evidence: JSON.stringify({ language: 123 }) },
+      ] satisfies Partial<IntegrityEventDoc>[] }),
+    });
+    mocked.correction.mockResolvedValueOnce({
+      _id: attemptId, userId, status: 'pending', model: 'm', promptVersion: 'p',
+      createdAt: submittedAt, updatedAt: submittedAt,
+    } satisfies AiCorrectionDoc);
+    const pendingCtx = await getFrontBAttemptContext(session, attemptId.toHexString());
+    expect(pendingCtx.executions).toEqual([]);
+    expect(pendingCtx.correction).toEqual({ status: 'pending' });
+
+    mocked.correction.mockResolvedValueOnce({
+      _id: attemptId, userId, status: 'error', model: 'm', promptVersion: 'p',
+      createdAt: submittedAt, updatedAt: submittedAt,
+    } satisfies AiCorrectionDoc);
+    const errorCtx = await getFrontBAttemptContext(session, attemptId.toHexString());
+    expect(errorCtx.correction).toEqual({ status: 'error' });
+
+    // Respostas vazias + critérios de prática, qualidade e análise preenchidos (com e sem evidence)
+    const mixedExam = {
+      ...privateExam,
+      questions: [
+        privateExam.questions[0],
+        {
+          id: 'practice-1', kind: 'practice' as const, language: 'python' as const, prompt: 'P1', points: 10,
+          parameterValues: {}, rubric: privateRubric, visibleExamples: [
+            { id: 'e1', description: 'E1', input: '1', expectedOutput: '1' },
+            { id: 'e2', description: 'E2', input: '2', expectedOutput: '2' },
+          ],
+        },
+      ],
+    };
+    mocked.getOwnAttempt.mockResolvedValueOnce(submittedAttempt({
+      privateExam: mixedExam,
+      candidateAnswers: [
+        { kind: 'analysis', questionId: 'analysis-1', selectedOptionId: null, justification: '   ' },
+        { kind: 'practice', questionId: 'practice-1', code: '   ' },
+      ],
+    }));
+    mocked.correction.mockResolvedValueOnce({
+      _id: attemptId, userId, status: 'completed', model: 'm', promptVersion: 'p',
+      grade: {
+        practice: [{ questionId: 'practice-1', criteria: [{ id: 'c1', points: 5, justification: 'ok', evidenceLine: 1, evidence: 'ev1' }] }],
+        quality: { criteria: [{ id: 'q1', points: 5, justification: 'ok', evidenceLine: 1, evidence: 'evq' }] },
+        analysis: [
+          { questionId: 'analysis-1', coherent: true, justification: 'justificativa fallback', evidence: '' },
+        ],
+        manipulation: { detected: false, evidence: '' },
+        analysisPoints: 0, practicePoints: 10, qualityPoints: 5, functionalityPoints: 10,
+        promptVersion: 'p', model: 'm', questionBankVersion: 'de-v1', rubricVersions: {},
+      },
+      createdAt: submittedAt, updatedAt: submittedAt,
+    } satisfies AiCorrectionDoc);
+    const fullCtx = await getFrontBAttemptContext(session, attemptId.toHexString());
+    expect(fullCtx.interviewSource.excerpts).toEqual([]);
+    expect(fullCtx.interviewSource.criteria).toEqual([
+      { id: 'practice-1:c1', label: 'c1', evidence: 'ev1' },
+      { id: 'quality:q1', label: 'q1', evidence: 'evq' },
+      { id: 'analysis:analysis-1', label: 'Justificativa de análise', evidence: 'justificativa fallback' },
+    ]);
+  });
 });

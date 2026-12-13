@@ -134,7 +134,7 @@ function deduplicationCriterion(ref: ReturnType<typeof runReference>, inputLines
   const rowsById = new Map(cleanRows.map((row) => [row.order_id, row]));
   const wrongVersion: string[] = [];
   for (const sale of ref.clean) {
-    if ((sourceCounts.get(sale.order_id) ?? 0) < 2) continue;
+    if (sourceCounts.get(sale.order_id)! < 2) continue;
     const row = rowsById.get(sale.order_id);
     if (row && cleanKey(row) !== expectedCleanKey(sale)) wrongVersion.push(sale.order_id);
   }

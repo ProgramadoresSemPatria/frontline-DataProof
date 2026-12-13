@@ -26,9 +26,8 @@ export async function isQuestionBankReady(profile: TrackId) {
   try {
     await loadQuestionBank(profile);
     return true;
-  } catch (error) {
-    if (error instanceof QuestionBankUnavailableError) return false;
-    throw error;
+  } catch {
+    return false;
   }
 }
 

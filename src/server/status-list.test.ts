@@ -2,12 +2,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { gzipSync } from 'node:zlib';
 import { getStatusBit, STATUS_LIST_BYTES } from '@/domain/status-list';
 import { signCredentialDocument } from './credential-crypto';
-import { buildStatusList, decodeStatusList, encodeStatusList, statusListUrl } from './status-list';
+import { allocateStatusListIndex, buildStatusList, decodeStatusList, encodeStatusList, statusListUrl } from './status-list';
 
 vi.mock('server-only', () => ({}));
 
-const mocked = vi.hoisted(() => ({ find: vi.fn(), toArray: vi.fn() }));
-vi.mock('./db', () => ({ col: { credentials: () => ({ find: mocked.find }) } }));
+const mocked = vi.hoisted(() => ({ find: vi.fn(), toArray: vi.fn(), findOneAndUpdate: vi.fn() }));
+vi.mock('./db', () => ({
+  col: {
+    credentials: () => ({ find: mocked.find }),
+    statusListCounters: () => ({ findOneAndUpdate: mocked.findOneAndUpdate }),
+  },
+}));
 
 const baseUrl = 'https://example.test';
 const issuer = `${baseUrl}/issuers/dataproof`;
@@ -71,5 +76,16 @@ describe('lista de status portátil', () => {
     const key = await generated.export({ publicKey: true, secretKey: true });
     await expect(signCredentialDocument({ issuer, '@context': [], id: 'x', type: [] } as never, key))
       .rejects.toThrow(/não pertence/);
+  });
+
+  it('aloca índices sequenciais e falha quando a lista atinge o limite', async () => {
+    mocked.findOneAndUpdate.mockResolvedValueOnce(null);
+    expect(await allocateStatusListIndex({} as never)).toBe(0);
+
+    mocked.findOneAndUpdate.mockResolvedValueOnce({ next: 42 });
+    expect(await allocateStatusListIndex({} as never)).toBe(42);
+
+    mocked.findOneAndUpdate.mockResolvedValueOnce({ next: 131_072 });
+    await expect(allocateStatusListIndex({} as never)).rejects.toThrow(/sem índices livres/);
   });
 });

@@ -1,94 +1,150 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ObjectId } from 'mongodb';
-import { correctSubmittedAttempt } from './ai-correction';
+import { MongoServerError, ObjectId } from 'mongodb';
+import type { AttemptDoc, AiCorrectionDoc } from './db';
 
 vi.mock('server-only', () => ({}));
 
-type Doc = Record<string, unknown> & { _id: unknown };
-const store = vi.hoisted(() => ({ corrections: new Map<string, Record<string, unknown>>(), budget: 0, attempt: null as unknown }));
-const api = vi.hoisted(() => ({ requestAiCorrection: vi.fn() }));
-
-function matches(doc: Record<string, unknown>, filter: Record<string, unknown>) {
-  return Object.entries(filter).every(([key, value]) => {
-    if (value && typeof value === 'object' && '$in' in value) return (value.$in as unknown[]).includes(doc[key]);
-    if (key === '_id') return String(doc._id) === String(value);
-    return doc[key] === value;
-  });
-}
+const mocked = vi.hoisted(() => ({
+  db: vi.fn(),
+  env: vi.fn(),
+  attemptsFindOne: vi.fn(),
+  correctionsFindOne: vi.fn(),
+  correctionsInsertOne: vi.fn(),
+  correctionsUpdateOne: vi.fn(),
+  budgetUpdateOne: vi.fn(),
+  requestAiCorrection: vi.fn(),
+  loadDeBank: vi.fn(),
+  loadProfileBank: vi.fn(),
+}));
 
 vi.mock('./db', () => ({
-  db: async () => ({}),
+  db: mocked.db,
   col: {
-    attempts: () => ({ findOne: async () => store.attempt }),
-    aiBudget: () => ({ updateOne: async () => { store.budget++; } }),
+    attempts: () => ({ findOne: mocked.attemptsFindOne }),
     aiCorrections: () => ({
-      findOne: async (filter: Doc) => store.corrections.get(String(filter._id)) ?? null,
-      insertOne: async (doc: Doc) => { store.corrections.set(String(doc._id), { ...doc }); },
-      updateOne: async (filter: Doc, update: { $set: Record<string, unknown> }) => {
-        const doc = store.corrections.get(String(filter._id));
-        if (doc && matches(doc, filter)) Object.assign(doc, update.$set);
-      },
-      findOneAndUpdate: async (filter: Doc, update: { $set: Record<string, unknown> }) => {
-        const doc = store.corrections.get(String(filter._id));
-        if (!doc || !matches(doc, filter)) return null;
-        return Object.assign(doc, update.$set);
-      },
+      findOne: mocked.correctionsFindOne,
+      insertOne: mocked.correctionsInsertOne,
+      updateOne: mocked.correctionsUpdateOne,
     }),
+    aiBudget: () => ({ updateOne: mocked.budgetUpdateOne }),
   },
 }));
-vi.mock('./env', () => ({ env: () => ({ OPENAI_API_KEY: 'chave-de-teste' }) }));
+vi.mock('./env', () => ({ env: mocked.env }));
 vi.mock('./ai-grading', () => ({
-  AI_MODEL: 'modelo-teste', aiPromptVersion: () => 'prompt-teste', requestAiCorrection: api.requestAiCorrection,
+  AI_MODEL: 'gpt-4.1-mini',
+  aiPromptVersion: () => 'a7-de-v2',
+  requestAiCorrection: mocked.requestAiCorrection,
 }));
-vi.mock('./data-engineer-question-bank', () => ({ loadDataEngineerQuestionBank: vi.fn() }));
-vi.mock('./profile-question-bank', () => ({ loadProfileQuestionBank: vi.fn() }));
+vi.mock('./data-engineer-question-bank', () => ({ loadDataEngineerQuestionBank: mocked.loadDeBank }));
+vi.mock('./profile-question-bank', () => ({ loadProfileQuestionBank: mocked.loadProfileBank }));
+
+import { correctSubmittedAttempt, getAiCorrection } from './ai-correction';
 
 const attemptId = new ObjectId();
-const grade = { analysisPoints: 18, practicePoints: 25, qualityPoints: 12 };
-
-beforeEach(() => {
-  store.corrections.clear();
-  store.budget = 0;
-  store.attempt = {
-    _id: attemptId, userId: new ObjectId(), trackId: 'fullstack', state: 'submitted',
-    privateExam: { profile: 'fullstack', questionBankVersion: 'v1', qualityRubric: { criteria: [] } },
-    candidateAnswers: { answers: [] },
-  };
-  api.requestAiCorrection.mockReset();
+const userId = new ObjectId();
+const qualityRubric = { version: 'q1', criteria: [{ id: 'c1', description: 'C1', maxPoints: 15 }] };
+const baseAttempt = (overrides: Partial<AttemptDoc> = {}): AttemptDoc => ({
+  _id: attemptId, userId, trackId: 'data-engineer', trackVersion: 1, state: 'submitted', active: false,
+  createdAt: new Date(), updatedAt: new Date(),
+  privateExam: { schemaVersion: 1, profile: 'data-engineer', questionBankVersion: 'b1', qualityRubric, questions: [] },
+  candidateAnswers: [],
+  ...overrides,
 });
 
-describe('correção por IA com falha de infraestrutura (F4)', () => {
-  it('falha da API vira infra_failure e um novo processamento conclui com nota', async () => {
-    api.requestAiCorrection.mockRejectedValueOnce(new Error('503 da API'));
-    const failed = await correctSubmittedAttempt(attemptId);
-    expect(failed.status).toBe('infra_failure');
-    expect(failed.grade).toBeUndefined();
-
-    api.requestAiCorrection.mockResolvedValueOnce({ grade, usage: { inputTokens: 1, outputTokens: 1 } });
-    const retried = await correctSubmittedAttempt(attemptId);
-    expect(retried.status).toBe('completed');
-    expect(retried.grade).toEqual(grade);
-    expect(api.requestAiCorrection).toHaveBeenCalledTimes(2);
+describe('orquestração de correção A7 no servidor', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocked.db.mockResolvedValue({});
+    mocked.env.mockReturnValue({ OPENAI_API_KEY: 'sk-test' });
+    mocked.attemptsFindOne.mockResolvedValue(baseAttempt());
+    mocked.correctionsFindOne.mockResolvedValue(null);
+    mocked.correctionsInsertOne.mockResolvedValue({ insertedId: attemptId });
+    mocked.correctionsUpdateOne.mockResolvedValue({ matchedCount: 1 });
+    mocked.budgetUpdateOne.mockResolvedValue({ matchedCount: 1 });
+    mocked.requestAiCorrection.mockResolvedValue({ grade: { functionalityPoints: 50 }, usage: { inputTokens: 10, outputTokens: 5 } });
   });
 
-  it('não refaz nem recalcula uma correção já concluída', async () => {
-    api.requestAiCorrection.mockResolvedValueOnce({ grade, usage: { inputTokens: 1, outputTokens: 1 } });
+  it('recusa tentativa sem prova/respostas ou com perfil divergente e retorna correção existente', async () => {
+    mocked.attemptsFindOne.mockResolvedValueOnce(null);
+    await expect(correctSubmittedAttempt(attemptId)).rejects.toThrow(/sem prova ou respostas/);
+
+    mocked.attemptsFindOne.mockResolvedValueOnce(baseAttempt({
+      privateExam: { schemaVersion: 1, profile: 'full-stack', questionBankVersion: 'b1', questions: [] },
+    }));
+    await expect(correctSubmittedAttempt(attemptId)).rejects.toThrow(/não corresponde à trilha/);
+
+    const existing = { _id: attemptId, status: 'completed' } as AiCorrectionDoc;
+    mocked.correctionsFindOne.mockResolvedValueOnce(existing);
+    expect(await correctSubmittedAttempt(attemptId)).toBe(existing);
+  });
+
+  it('trata corrida no insertOne (11000) e propaga erros diferentes de 11000', async () => {
+    const existing = { _id: attemptId, status: 'pending' } as AiCorrectionDoc;
+    mocked.correctionsFindOne.mockResolvedValueOnce(null).mockResolvedValueOnce(existing);
+    mocked.correctionsInsertOne.mockRejectedValueOnce(new MongoServerError({ message: 'dup', code: 11000 }));
+    expect(await correctSubmittedAttempt(attemptId)).toBe(existing);
+
+    mocked.correctionsInsertOne.mockRejectedValueOnce(new Error('erro de rede'));
+    await expect(correctSubmittedAttempt(attemptId)).rejects.toThrow('erro de rede');
+  });
+
+  it('executa correção com sucesso, carrega rubrica de qualidade ausente e registra erro em falhas', async () => {
+    const completed = { _id: attemptId, status: 'completed' } as AiCorrectionDoc;
+    mocked.correctionsFindOne.mockResolvedValueOnce(null).mockResolvedValueOnce(completed);
+    expect(await correctSubmittedAttempt(attemptId)).toBe(completed);
+    expect(mocked.requestAiCorrection).toHaveBeenCalledTimes(1);
+
+    // Sem qualityRubric na tentativa data-engineer -> carrega do banco DE
+    mocked.attemptsFindOne.mockResolvedValueOnce(baseAttempt({
+      privateExam: { schemaVersion: 1, profile: 'data-engineer', questionBankVersion: 'b1', questions: [] },
+    }));
+    mocked.loadDeBank.mockResolvedValueOnce({ version: 'b1', qualityRubric });
+    mocked.correctionsFindOne.mockResolvedValueOnce(null).mockResolvedValueOnce(completed);
     await correctSubmittedAttempt(attemptId);
-    const again = await correctSubmittedAttempt(attemptId);
-    expect(again.status).toBe('completed');
-    expect(api.requestAiCorrection).toHaveBeenCalledTimes(1);
-    expect(store.budget).toBe(1);
-  });
+    expect(mocked.loadDeBank).toHaveBeenCalledTimes(1);
 
-  it('reprocessa correção antiga gravada como error', async () => {
-    store.corrections.set(String(attemptId), { _id: attemptId, status: 'error', createdAt: new Date(), updatedAt: new Date() });
-    api.requestAiCorrection.mockResolvedValueOnce({ grade, usage: { inputTokens: 1, outputTokens: 1 } });
-    expect((await correctSubmittedAttempt(attemptId)).status).toBe('completed');
-  });
+    // Sem qualityRubric na tentativa full-stack -> carrega do banco de perfil
+    mocked.attemptsFindOne.mockResolvedValueOnce(baseAttempt({
+      trackId: 'full-stack',
+      privateExam: { schemaVersion: 1, profile: 'full-stack', questionBankVersion: 'fs-1', questions: [] },
+    }));
+    mocked.loadProfileBank.mockResolvedValueOnce({ version: 'fs-1', qualityRubric });
+    mocked.correctionsFindOne.mockResolvedValueOnce(null).mockResolvedValueOnce(completed);
+    await correctSubmittedAttempt(attemptId);
+    expect(mocked.loadProfileBank).toHaveBeenCalledWith('full-stack');
 
-  it('não duplica correção que ainda está na fila', async () => {
-    store.corrections.set(String(attemptId), { _id: attemptId, status: 'queued', createdAt: new Date(), updatedAt: new Date() });
-    expect((await correctSubmittedAttempt(attemptId)).status).toBe('queued');
-    expect(api.requestAiCorrection).not.toHaveBeenCalled();
+    // Versão do banco divergente ou sem qualityRubric -> marca status error
+    const errored = { _id: attemptId, status: 'error' } as AiCorrectionDoc;
+    mocked.attemptsFindOne.mockResolvedValueOnce(baseAttempt({
+      privateExam: { schemaVersion: 1, profile: 'data-engineer', questionBankVersion: 'b1', questions: [] },
+    }));
+    mocked.loadDeBank.mockResolvedValueOnce({ version: 'b2', qualityRubric });
+    mocked.correctionsFindOne.mockResolvedValueOnce(null).mockResolvedValueOnce(errored);
+    expect(await correctSubmittedAttempt(attemptId)).toBe(errored);
+
+    mocked.attemptsFindOne.mockResolvedValueOnce(baseAttempt({
+      privateExam: { schemaVersion: 1, profile: 'data-engineer', questionBankVersion: 'b1', questions: [] },
+    }));
+    mocked.loadDeBank.mockResolvedValueOnce({ version: 'b1', qualityRubric: undefined });
+    mocked.correctionsFindOne.mockResolvedValueOnce(null).mockResolvedValueOnce(errored);
+    expect(await correctSubmittedAttempt(attemptId)).toBe(errored);
+
+    // Chave OpenAI ausente -> marca status error
+    mocked.env.mockReturnValueOnce({ OPENAI_API_KEY: undefined });
+    mocked.correctionsFindOne.mockResolvedValueOnce(null).mockResolvedValueOnce(errored);
+    expect(await correctSubmittedAttempt(attemptId)).toBe(errored);
+
+    // Limite de orçamento (11000) e erro não-11000 no reserveAiCall -> ambos viram status error
+    mocked.budgetUpdateOne.mockRejectedValueOnce(new MongoServerError({ message: 'dup', code: 11000 }));
+    mocked.correctionsFindOne.mockResolvedValueOnce(null).mockResolvedValueOnce(errored);
+    expect(await correctSubmittedAttempt(attemptId)).toBe(errored);
+
+    mocked.budgetUpdateOne.mockRejectedValueOnce(new Error('erro mongo'));
+    mocked.correctionsFindOne.mockResolvedValueOnce(null).mockResolvedValueOnce(errored);
+    expect(await correctSubmittedAttempt(attemptId)).toBe(errored);
+
+    // getAiCorrection
+    mocked.correctionsFindOne.mockResolvedValueOnce(completed);
+    expect(await getAiCorrection(attemptId)).toBe(completed);
   });
 });

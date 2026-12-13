@@ -17,10 +17,13 @@ describe('pré-condições da decisão', () => {
     expect(canDecideAttempt('failed', sent)).toBe(false);
   });
 
-  it('bloqueia política proposta e qualidade ausente em vez de inventar nota', () => {
+  it('bloqueia política proposta, qualidade ausente, defesa inválida e nota de funcionamento fora do intervalo', () => {
     expect(readyScore({ ...full, policy: { ...DEFAULT_POLICY, status: 'proposal' } }).reason).toContain('Política');
     expect(readyScore({ ...full, quality: undefined }).reason).toContain('qualidade');
     expect(readyScore({ ...full, defensePoints: undefined }).reason).toContain('defesa');
+    expect(readyScore({ ...full, functionality: -0.1 }).reason).toContain('desafio inválida');
+    expect(readyScore({ ...full, functionality: 1.5 }).reason).toContain('desafio inválida');
+    expect(readyScore({ ...full, functionality: Number.NaN }).reason).toContain('desafio inválida');
   });
 
   it('usa os três componentes e critérios críticos', () => {

@@ -70,7 +70,7 @@ function gradeRubric(rubric: Rubric, criteria: AiCorrectionOutput['quality']['cr
     }
     awarded += assessed.points;
     maximum += item.maxPoints;
-    resolved.push({ ...assessed, evidence: selectedLine?.trim().slice(0, 300) ?? '' });
+    resolved.push({ ...assessed, evidence: selectedLine ? selectedLine.trim().slice(0, 300) : '' });
   }
   return { awarded, maximum, criteria: resolved };
 }
