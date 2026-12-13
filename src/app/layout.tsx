@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono, Instrument_Serif } from 'next/font/google';
 import './globals.css';
+import '@/styles/movimento.css';
+import { NavProgress } from '@/components/NavProgress';
 
 const geist = Geist({
   subsets: ['latin'],
@@ -36,7 +38,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="pt-BR" className={`${geist.variable} ${geistMono.variable} ${instrumentSerif.variable}`}>
-      <body>{children}</body>
+      <body><NavProgress />{children}</body>
     </html>
   );
 }

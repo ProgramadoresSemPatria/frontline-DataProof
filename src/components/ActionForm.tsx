@@ -10,7 +10,7 @@ export function ActionForm({ action, children, submit, className = 'stack' }: { 
       {children}
       {state?.error && <p className="error" role="alert">{state.error}</p>}
       {state?.ok && <p role="status">{state.ok}</p>}
-      <button disabled={pending}>{pending ? 'Enviando…' : submit}</button>
+      <button disabled={pending} aria-busy={pending}>{pending ? 'Enviando…' : submit}</button>
     </form>
   );
 }

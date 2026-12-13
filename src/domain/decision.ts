@@ -92,10 +92,14 @@ export function resolveDecision(score: ScoreResult, events: readonly { type: Int
     reason: 'A tentativa registrou detecção de mais de um rosto durante a prova.',
     evidence: [{ type: strongSignal.type, detail: `${EVENT_LABELS[strongSignal.type]} (${strongSignal.at.toISOString()})` }],
   };
+  const similaritySignal = events.find(event => event.type === 'envio_similar');
+  const evidence = similaritySignal
+    ? [{ type: similaritySignal.type, detail: `${EVENT_LABELS[similaritySignal.type]} (${similaritySignal.at.toISOString()})` }]
+    : [];
   return {
     ...metadata,
     outcome: score.passed ? 'aprovar' : 'reprovar',
     reason: score.passed ? 'A nota atingiu o corte e os requisitos da política de avaliação.' : score.reasons.join('. ') + '.',
-    evidence: [],
+    evidence,
   };
 }
