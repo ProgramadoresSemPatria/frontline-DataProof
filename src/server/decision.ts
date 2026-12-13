@@ -8,6 +8,7 @@ import { canDecideAttempt, decisionSignals, readyScore } from '@/domain/decision
 import { integrityIndex } from '@/domain/integrity';
 import { DEFAULT_POLICY } from '@/domain/scoring';
 import { advanceAttemptState } from './attempt-state';
+import { hasDefense } from '@/domain/tracks';
 import { issueCredentialAutomatically } from './credential';
 import { col, db, type AttemptDoc, type DecisionDoc, type SubmissionDoc } from './db';
 import { getFrontBAttemptContext } from './front-b-attempt-context';
@@ -22,7 +23,7 @@ function latestDefenseSubmission(database: Db, attempt: AttemptDoc) {
 }
 
 export async function getDefenseReadiness(attempt: AttemptDoc) {
-  if (!canDecideAttempt(attempt.state, attempt.submittedAt) || attempt.trackId !== 'data-engineer') return 'pending';
+  if (!canDecideAttempt(attempt.state, attempt.submittedAt) || !hasDefense(attempt.trackId)) return 'pending';
   const submission = await latestDefenseSubmission(await db(), attempt);
   if (submission?.defenseEvaluation) return 'evaluated';
   if (submission?.interviewQuestions || submission?.excerpts?.length) return 'pending';

@@ -20,6 +20,8 @@ export type Track = {
   /** Estado da trilha no produto. Só `available` permite iniciar tentativa. */
   status: 'available' | 'in-preparation';
   challenge: string;
+  /** A tentativa enviada abre a entrevista com IA, que compõe a decisão. */
+  defense: boolean;
   blocks: Block[];
 };
 
@@ -30,6 +32,7 @@ export const TRACKS: readonly Track[] = [
     title: 'Data Engineer',
     summary: 'Ingestão, qualidade, modelagem e pipelines reexecutáveis.',
     status: 'available',
+    defense: true,
     challenge: 'Pipeline de vendas com dados inválidos e duplicados, reexecutável sem duplicar registros.',
     blocks: [
       { id: 'de-ingestao', title: 'Ingestão e formatos de dados', objective: 'Ler CSV com tipos explícitos e tratar linhas malformadas sem perder rastreabilidade.', prerequisites: [] },
@@ -44,6 +47,7 @@ export const TRACKS: readonly Track[] = [
     title: 'Full Stack Engineer',
     summary: 'Aplicação web com autenticação, permissões e persistência.',
     status: 'available',
+    defense: true,
     challenge: 'Sistema de tarefas com autenticação e isolamento entre usuários.',
     blocks: [
       { id: 'fs-http', title: 'HTTP, APIs e validação', objective: 'Projetar rotas com validação de entrada e erros claros.', prerequisites: [] },
@@ -58,6 +62,7 @@ export const TRACKS: readonly Track[] = [
     title: 'AI Engineer',
     summary: 'Perguntas sobre documentos com respostas fundamentadas.',
     status: 'available',
+    defense: true,
     challenge: 'Respostas com fontes sobre documentos, reconhecendo quando não há resposta.',
     blocks: [
       { id: 'ai-llm', title: 'Modelos de linguagem na prática', objective: 'Usar LLMs com saída estruturada e limites de custo.', prerequisites: [] },
@@ -68,4 +73,6 @@ export const TRACKS: readonly Track[] = [
 ];
 
 export const getTrack = (id: string) => TRACKS.find(t => t.id === id) ?? null;
+/** Perfis com entrevista definidos no catálogo, não por trilha no código. */
+export const hasDefense = (id: string) => getTrack(id)?.defense === true;
 export const getBlock = (track: Track, blockId: string) => track.blocks.find(b => b.id === blockId) ?? null;

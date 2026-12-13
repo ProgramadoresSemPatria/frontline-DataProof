@@ -6,7 +6,8 @@ import type { AiCorrectionDoc, AttemptDoc, DecisionDoc, SubmissionDoc } from '..
 test.skip(process.env.E2E_OPENAI_LIVE === '1', 'Este teste usa o provedor simulado.');
 
 const transcript = 'Removi os pedidos repetidos pela chave do pedido e comparei a receita antes e depois da limpeza.';
-const shot = (page: Page, screen: string) => page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-${screen}.png`, fullPage: true });
+const shot = (page: Page, screen: string) => page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-${test.info().titlePath.at(-1)?.split(':')[0]}-${screen}.png`, fullPage: true, animations: 'disabled' });
+const profiles = ['data-engineer', 'full-stack', 'ai-engineer'] as const;
 
 async function verifyCertificate(page: Page, database: Db, base: string, attemptId: ObjectId) {
   // A aprovação emite o certificado automaticamente (F1); o resultado já mostra o link.
@@ -52,7 +53,7 @@ async function verifyFailingAttempt(page: Page, database: Db, attempt: AttemptDo
   await shot(page, 'resultado-reprovado');
 }
 
-test('percorre da prova e entrevista até decisão e certificado assinado', async ({ page }) => {
+for (const profile of profiles) test(`${profile}: percorre a prova só com justificativas, a entrevista, aprovação, reprovação e certificado`, async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/cadastro');
   await page.getByLabel('Nome').fill('Entrevista por voz');
@@ -60,7 +61,7 @@ test('percorre da prova e entrevista até decisão e certificado assinado', asyn
   await page.getByLabel('Senha').fill('senha-de-teste-123');
   await page.getByRole('button', { name: 'Criar conta' }).click();
   await expect(page).toHaveURL(/\/trilhas$/);
-  await page.locator('[data-track="data-engineer"]').getByRole('button', { name: 'Iniciar tentativa' }).click();
+  await page.locator(`[data-track="${profile}"]`).getByRole('button', { name: 'Iniciar tentativa' }).click();
   await expect(page).toHaveURL(/\/tentativas\/[a-f0-9]{24}$/);
   const attemptId = new ObjectId(new URL(page.url()).pathname.split('/').pop());
 
@@ -89,7 +90,7 @@ test('percorre da prova e entrevista até decisão e certificado assinado', asyn
     await database.collection('attempts').updateOne({ _id: attemptId }, { $set: { 'consent.version': 'lgpd-2026-12-v2' } });
     await page.goto(`${base}/defesa`);
     await expect(page.getByRole('heading', { name: 'Antes de usar o microfone' })).toBeVisible();
-    await page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-consentimento-entrevista.png`, fullPage: true });
+    await shot(page, 'consentimento-entrevista');
     await page.getByRole('checkbox', { name: /aceito o uso das minhas respostas/ }).check();
     await page.getByRole('button', { name: 'Aceitar e abrir entrevista' }).click();
     await expect(page.getByRole('button', { name: 'Começar resposta 1' })).toBeVisible();
