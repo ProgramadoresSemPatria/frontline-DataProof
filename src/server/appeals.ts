@@ -27,8 +27,7 @@ export async function canRequestDefenseReview(session: Session, attemptId: strin
   const submission = await col.submissions(d).find({ attemptId: attempt._id }).sort({ createdAt: -1 }).limit(1).next();
   if (!submission?.interviewQuestions || submission.defenseEvaluation) return false;
   if (await col.decisions(d).findOne({ attemptId: attempt._id })) return false;
-  const answers = await col.defenseAnswers(d).countDocuments({ submissionId: submission._id, status: 'complete', expiresAt: { $gt: new Date() },
-    ...(attempt.defenseReopenedAt ? { createdAt: { $gte: attempt.defenseReopenedAt } } : {}) });
+  const answers = await col.defenseAnswers(d).countDocuments({ submissionId: submission._id, status: 'complete', expiresAt: { $gt: new Date() } });
   return answers < attempt.defenseAnsweredIndices.length;
 }
 
