@@ -65,4 +65,28 @@ describe('adaptador OpenAI A7', () => {
     const invalid = vi.fn(async () => new Response(JSON.stringify({ status: 'completed', output: [{ content: [{ type: 'output_text', text: '{' }] }] }), { status: 200 })) as unknown as typeof fetch;
     await expect(requestAiCorrection(exam, answers, 'chave-sintetica', invalid)).rejects.toThrow();
   });
+
+  it('cobre validações de chave vazia, limite de entrada, status incompleto, saída vazia e respostas ausentes', async () => {
+    expect(correctionPayload(exam, [])).toMatchObject({
+      practice: [{ questionId: 'p1', code: '' }],
+      analysis: [{ questionId: 'a1', selectedOption: null, justification: '' }],
+    });
+
+    await expect(requestAiCorrection(exam, answers, '   ')).rejects.toThrow(/chave OpenAI/);
+
+    const hugeAnswers: CandidateAnswers = [
+      answers[0],
+      { kind: 'practice', questionId: 'p1', code: 'x'.repeat(120_001) },
+    ];
+    await expect(requestAiCorrection(exam, hugeAnswers, 'chave-sintetica')).rejects.toThrow(/excede o limite/);
+
+    const incomplete = vi.fn(async () => new Response(JSON.stringify({ status: 'incomplete' }), { status: 200 })) as unknown as typeof fetch;
+    await expect(requestAiCorrection(exam, answers, 'chave-sintetica', incomplete)).rejects.toThrow(/não foi concluída/);
+
+    const emptyOutput = vi.fn(async () => new Response(JSON.stringify({ status: 'completed', output: [{}] }), { status: 200 })) as unknown as typeof fetch;
+    await expect(requestAiCorrection(exam, answers, 'chave-sintetica', emptyOutput)).rejects.toThrow(/não retornou JSON/);
+
+    const noOutputField = vi.fn(async () => new Response(JSON.stringify({ status: 'completed' }), { status: 200 })) as unknown as typeof fetch;
+    await expect(requestAiCorrection(exam, answers, 'chave-sintetica', noOutputField)).rejects.toThrow(/não retornou JSON/);
+  });
 });
