@@ -6,6 +6,7 @@ import type { CandidateAnswers } from '@/domain/contracts';
 import { col, db } from './db';
 import { ensureAttemptExam } from './data-engineer-exam';
 import { getOwnAttempt, NotFoundError, PolicyError } from './learning';
+import { checkAndRecordSubmissionSimilarity } from './similarity';
 import type { Session } from './session';
 
 async function getEditableAttempt(session: Session, attemptId: string) {
@@ -55,6 +56,13 @@ export async function submitCandidateAnswers(session: Session, attemptId: string
     { $set: { candidateAnswers, state, active: false, submittedAt, updatedAt: submittedAt } },
   );
   if (result.matchedCount === 0) throw new PolicyError('Esta prova já foi enviada ou foi encerrada.');
+  // A verificação de similaridade nunca descarta o envio já persistido do aluno.
+  await checkAndRecordSubmissionSimilarity({
+    _id: attempt._id,
+    userId: session.userId,
+    trackId: attempt.trackId,
+    candidateAnswers,
+  }).catch(() => null);
   return submittedAt;
 }
 
