@@ -1,125 +1,227 @@
 # DataProof
 
-Plataforma de avaliação de competências técnicas por desafios práticos. A pessoa escolhe uma trilha, resolve uma prova, envia a entrega, participa da avaliação e da defesa aplicáveis e recebe uma decisão explicada. Após aprovação, pode emitir e compartilhar uma credencial verificável.
+Plataforma de certificação prática: o candidato faz uma prova variável por trilha (Data Engineer, Full Stack, AI Engineer), defende a entrega numa entrevista e recebe uma decisão calculada só no servidor. A aprovação permite emitir uma credencial verificável assinada (`OpenBadgeCredential` com `DataIntegrityProof` `eddsa-rdfc-2022`).
 
-> **Estado desta cópia:** o branch `preview/d18-d19` reúne a aplicação, as instruções e a geração do `.seb`, além das entregas D18/D19/D23. O retorno à tentativa depois do login e a validação criptográfica C7 ainda não estão implementados neste candidato. Confira o [quadro operacional](docs/tasks/BOARD.md) para separar o que está no código do que falta validar no ambiente.
+Documentação detalhada em [`docs/`](docs/): [arquitetura](docs/architecture.md), [credenciais](docs/credentials.md), [correção por IA](docs/ai-grading.md), [integridade](docs/integrity.md), [execução no navegador](docs/browser-execution.md), [decisões (ADRs)](docs/decisions/) e [backlog](docs/backlog.md).
 
-## Produto
+## Stack
 
-O MVP possui três trilhas no catálogo, cada uma com conteúdo versionado:
-
-| Trilha | Competência prática |
+| Camada | Tecnologia |
 |---|---|
-| Data Engineer | Ingestão, qualidade, modelagem e pipeline reexecutável |
-| Full Stack Engineer | Aplicação web, autenticação, autorização e persistência |
-| AI Engineer | Respostas fundamentadas em documentos, fontes e ausência de resposta |
+| Web | Next.js 16 (App Router, server actions), React 19, TypeScript |
+| Banco | MongoDB (driver oficial), local via `docker compose` |
+| Validação | zod em toda entrada do servidor |
+| Sessão | cookie JWT assinado (`jose`), senhas com `bcryptjs` |
+| Editor e execução | Monaco; Pyodide, sql.js e TypeScript em Web Workers no navegador |
+| Integridade | Safe Exam Browser (fork em [`dataproof-exam/`](dataproof-exam/)), MediaPipe para fotos, eventos de integridade |
+| Correção por IA (A7) | OpenAI com saída em JSON Schema, opt-in por `A7_AI_ENABLED=1` |
+| Credencial | `@digitalbazaar/*` (Data Integrity, Ed25519 Multikey, RDFC), lista de status de revogação, QR code |
+| Testes | vitest (domínio e servidor), Playwright (E2E desktop e mobile) |
+| Deploy | Vercel ([guia](docs/deploy-vercel.md)) |
 
-Uma trilha estar disponível para iniciar não significa que todas as etapas passaram por homologação real. Cobertura e validações pendentes estão no [quadro de prioridades](docs/tasks/BOARD.md).
+## Estrutura
 
-## Jornada e avaliação
-
-```mermaid
-flowchart LR
-  U[Cadastro ou login] --> T[Escolher trilha]
-  T --> A[Tentativa e variante privada]
-  A --> P[Resolver prova e salvar respostas]
-  P --> S[Enviar entrega]
-  S --> E[Avaliar e fazer defesa aplicável]
-  E --> D[Decisão determinística no servidor]
-  D -->|infraestrutura falhou| Q[Reprocessar sem reprovar]
-  Q --> E
-  D -->|contestar| H[Revisão humana]
-  D -->|aprovada| C[Emitir credencial]
-  H --> C
-  C --> V[Verificar e compartilhar]
+```
+src/
+  domain/        Regras puras, sem IO, todas com teste vitest
+                 attempt.ts (máquina de estados), scoring.ts (política de nota),
+                 question-generator.ts (prova determinística por semente),
+                 contracts.ts, candidate-answers.ts, decision.ts, credential.ts,
+                 integrity.ts, seb-config.ts, tracks.ts, data-engineer/
+  server/        Único ponto que fala com o banco; valida com zod; `server-only`
+                 db.ts, env.ts, session.ts, learning.ts (tentativas),
+                 exam-submission.ts, ai-correction.ts + ai-grading.ts (A7),
+                 defense-*.ts, interview.ts, transcription.ts (defesa),
+                 decision.ts, appeals.ts, integrity.ts,
+                 credential*.ts + status-list.ts (emissão, assinatura, verificação, revogação),
+                 email.ts, admin-insights.ts
+  app/           Rotas, páginas e server actions (não calculam nota)
+                 trilhas/, tentativas/[id]/{instrucoes,desafio,defesa,decisao,resultado,eventos,fotos,sessao},
+                 verify/[id], credentials/[id], issuers/dataproof, status/dataproof,
+                 admin/{credenciais,contestacoes,indicadores,integridade}, dataproof.seb, sair-prova
+  components/    UI (ExamMode, ExamAnswers, ExecutionEditor, Header, ...)
+  workers/       Web Workers de execução: python, ai-python, sql, typescript
+challenges/      Enunciados e amostras públicas por trilha (nada reservado)
+scripts/         Seeds, validação dos bancos de questões, cópia de assets do navegador
+e2e/             Specs Playwright e fixtures
+dataproof-exam/  Fork do Safe Exam Browser (C#/.NET) usado no modo prova
+docs/            Arquitetura, ADRs, backlog, uso de IA
 ```
 
-Política aprovada: funcionamento prático **50 pontos**, qualidade técnica **15**, defesa com IA **15**. O máximo é 80, normalizado para 100. Aprovação exige nota 75, mínimo de 50% em cada componente e requisitos críticos aplicáveis. Os blocos de aprendizagem não dão pontos; a entrevista de carreira é formativa e não altera a nota. O cálculo e a decisão seguem regras versionadas no servidor. A IA ajuda a avaliar rubricas e conduzir a defesa, mas não substitui a regra final.
+Regras que valem em todo o código:
 
-Estados, transições, cortes e decisões estão descritos em [Produto](docs/product.md), [ADR 0002](docs/decisions/0002-politica-de-nota-configuravel.md) e [ADR 0004](docs/decisions/0004-nota-sem-testes-por-bloco.md).
+- `src/domain/` é puro; IO fica em `src/server/`.
+- Nota, correção, decisão e permissões só no servidor. Gabarito, rubricas e parâmetros nunca vão ao navegador: a tela recebe apenas a projeção `toPublicExam`.
+- Estados da tentativa só mudam por `transition()` em `src/domain/attempt.ts`.
+- Chave privada de assinatura só no ambiente (`CREDENTIAL_SIGNING_KEY_JSON`), nunca no MongoDB.
 
-## Arquitetura e limites de confiança
+### Coleções MongoDB
 
-```mermaid
-flowchart TB
-  C[Pessoa candidata] --> WEB[Next.js: interface e rotas]
-  WEB --> AUTH[Servidor: sessão, autorização e validação]
-  AUTH --> DOM[Domínio: tentativa, nota e decisão]
-  AUTH --> DB[(MongoDB)]
-  DOM -->|resultado privado| AUTH
-  WEB -->|sinais do navegador| AUTH
-  AUTH -->|somente projeção pública| WEB
-  TEST[Vitest e Playwright] -. validam .-> WEB
-```
+`users`, `attempts`, `submissions`, `decisions`, `appeals`, `defenseAnswers`, `integrityEvents`, `integrityPhotos`, `questionBanks`, `aiCorrections`, `aiBudget`, `credentials`, `statusListCounters`. Índices em [`src/server/db.ts`](src/server/db.ts).
 
-- **Next.js, React e TypeScript** compõem a aplicação. `src/app` e `src/components` cuidam das rotas e telas; `src/server` controla sessão, acesso ao banco e regras que exigem confiança; `src/domain` contém regras puras.
-- **MongoDB** guarda usuários, tentativas, entregas, decisões, eventos, questões privadas e credenciais.
-- Variantes, gabaritos e rubricas privadas ficam no servidor. A resposta pública é montada por projeção explícita; código enviado é dado não confiável e não é executado no servidor web.
-- Execução dos exercícios que existe hoje ocorre no navegador, em workers. Um executor remoto isolado e sua fila continuam fora do escopo implementado.
-- Banco privado precisa ser carregado no MongoDB de cada ambiente antes da trilha correspondente funcionar; não existe fallback público.
+## Workflow 1: tentativa até a decisão
 
-Veja [Arquitetura](docs/architecture.md), [execução no navegador](docs/browser-execution.md) e [integração com a defesa](docs/front-b-integration.md).
-
-## Integridade e privacidade
-
-A prova registra sinais como troca de aba, saída da tela cheia, sessão duplicada, tentativa de colar, câmera indisponível, rosto ausente ou múltiplo, microfone indisponível, fala contínua e segundo monitor quando disponível. Trocar de aba ou sair da tela cheia desclassifica a tentativa; recarga da mesma página pode retomar somente se ela ainda estiver aberta. Esses controles não impedem um segundo dispositivo ou captura externa.
-
-Detecção de rosto roda no navegador; fotos pequenas são enviadas **quando há um alerta**, não há gravação contínua de vídeo. O monitor de integridade do microfone mede nível localmente e não grava áudio. A defesa por voz é separada: o áudio é usado para transcrição e a transcrição tem retenção de sete dias. Eventos e fotos de integridade têm expiração configurada em 90 dias. O termo de consentimento é versionado.
-
-A política geral de privacidade e a revisão de falsos positivos devem ser concluídas antes de ampliar o uso real. Não há verificação biométrica de identidade implementada. Leia [Integridade da prova](docs/integrity.md) e [Defesa por áudio](docs/defesa-audio.md) para os detalhes e limites.
-
-## DataProof Exam e Safe Exam Browser
-
-O **DataProof Exam** é o cliente recomendado para a prova supervisionada. O **Safe Exam Browser oficial** é uma contingência de compatibilidade e não prova que o cliente é o binário DataProof. Neste candidato, `/dataproof.seb` abre a raiz do domínio; ainda não aponta para uma tentativa. As instruções exigem sessão, mas o cadastro e o login redirecionam para `/trilhas`, sem preservar o destino da prova. Portanto, o retorno à tentativa precisa ser corrigido antes de testar esse fluxo completo.
-
-O `.seb` inclui políticas de quiosque, filtro de URLs, envio de chave e 73 nomes de processos Windows. Isso ainda precisa de validação na máquina compatível; a lista adicional não cobre macOS. A rota de eventos só detecta a presença do cabeçalho de chave, sem validar seu valor. Identificação por `User-Agent` também é apenas informativa. Consulte [ADR 0006](docs/decisions/0006-app-proprio-fork-seb.md), [ADR 0009](docs/decisions/0009-fluxo-de-abertura-e-retomada.md) e as tarefas P44–P48 em [Backlog](docs/backlog.md).
-
-## Credenciais e decisões D18/D19/D23
-
-Uma credencial é emitida apenas para a tentativa do titular, após aprovação elegível registrada no servidor. A chave privada fica em variável de ambiente, vinculada à origem HTTPS, fora do MongoDB e do navegador. A emissão é idempotente. A revogação atualiza o estado consultado pelo verificador e a lista pública assinada. O e-mail do certificado é opcional: falha de entrega não desfaz a credencial.
+O candidato inicia a trilha e o servidor gera e guarda uma variante privada da prova. As respostas são salvas automaticamente e o envio final encerra a tentativa de forma atômica. Com A7 ligado, o servidor corrige com a rubrica privada. Depois da defesa avaliada, `decideAttempt` calcula a nota com a política vigente, considera os eventos de integridade e grava a primeira decisão (idempotente por tentativa).
 
 ```mermaid
-flowchart LR
-  D[Decisão aprovada] --> EL{Titular e elegível?}
-  K[(Chave privada no ambiente)] --> SIGN[Assinatura no servidor]
-  EL -->|sim| SIGN
-  SIGN --> VC[Credencial verificável]
-  VC --> DB[(MongoDB)]
-  VC --> SL[Lista de status assinada]
-  DB --> VERIFY[Verificação pública]
-  SL --> VERIFY
-  VC -. opcional .-> EMAIL[E-mail Resend]
+sequenceDiagram
+  actor C as Candidato
+  participant SA as Server actions (app/)
+  participant SRV as src/server
+  participant DOM as src/domain
+  participant DB as MongoDB
+  participant AI as OpenAI (A7)
+
+  C->>SA: startTrack(trackId) em /trilhas
+  SA->>SRV: startAttempt
+  SRV->>DB: busca tentativa ativa (índice único parcial)
+  alt nenhuma ativa
+    SRV->>DB: lê banco privado (questionBanks)
+    SRV->>DOM: question-generator(semente = HMAC(VARIANT_SECRET, attemptId))
+    SRV->>DB: insere attempt {state: in_progress, privateExam}
+  end
+  SA-->>C: /tentativas/[id] → instruções, SEB, /desafio (só toPublicExam)
+
+  loop Autosave
+    C->>SA: saveCandidateAnswersAction
+    SA->>SRV: saveCandidateAnswers
+    SRV->>DOM: validateCandidateAnswers(privateExam, input)
+    SRV->>DB: updateOne onde state = in_progress
+  end
+
+  C->>SA: submitCandidateAnswersAction
+  SA->>SRV: submitCandidateAnswers
+  SRV->>DOM: transition(in_progress → submitted)
+  SRV->>DB: updateOne atômico {candidateAnswers, submitted, active: false, submittedAt}
+  opt A7_AI_ENABLED=1
+    SRV->>DB: aiCorrections {pending} (idempotente) + reserva em aiBudget
+    SRV->>AI: prova privada + respostas
+    AI-->>SRV: notas por critério (JSON Schema)
+    SRV->>DB: aiCorrections {completed | error}
+  end
+
+  C->>SA: defesa em /defesa (entrevista com perguntas sobre a entrega)
+  SRV->>DB: defenseEvaluation na submissão
+  SA->>SRV: finalizeDecisionWhenReady → decideAttempt
+  alt correção pendente ou defesa ausente
+    SRV-->>C: aguarda (DecisionPendingError / PolicyError)
+  else pronto
+    SRV->>DOM: readyScore / computeScore (funcionalidade, qualidade, defesa, política)
+    SRV->>DB: lê integrityEvents
+    SRV->>DOM: resolveDecision(score, eventos)
+    SRV->>DB: upsert decisions ($setOnInsert, um por tentativa)
+  end
+  SRV-->>C: /decisao e /resultado (contestação opcional → appeals)
 ```
 
-O padrão de credencial e assinatura não equivale a certificação independente do serviço. D18/D19 ainda requerem configuração/validação no ambiente público; D23 precisa de domínio verificado no Resend para envio real. Consulte [Credenciais](docs/credentials.md), [E-mail](docs/email.md) e [pendências](docs/tasks/PENDENCIAS-DO-PROJETO.md).
+Estados da tentativa modelados em `src/domain/attempt.ts`. Hoje o servidor aplica `in_progress → submitted` (envio) e `in_progress → disqualified` (integridade); o resultado final fica registrado em `decisions`.
 
-## Tecnologias e comandos
+```mermaid
+stateDiagram-v2
+  [*] --> in_progress: startAttempt
+  created --> in_progress
+  in_progress --> submitted: envio final
+  in_progress --> disqualified: integridade
+  submitted --> queued
+  queued --> evaluating
+  queued --> infra_failure
+  evaluating --> awaiting_defense
+  evaluating --> awaiting_review
+  evaluating --> failed
+  evaluating --> infra_failure
+  awaiting_defense --> awaiting_review
+  awaiting_defense --> approved
+  awaiting_defense --> failed
+  awaiting_defense --> infra_failure
+  awaiting_review --> approved
+  awaiting_review --> failed
+  infra_failure --> queued: sem penalizar o aluno
+  approved --> [*]
+  failed --> [*]
+  disqualified --> [*]
+```
 
-- Node.js e npm, Next.js, React, TypeScript, MongoDB.
-- Vitest para testes unitários e de integração; Playwright para E2E desktop/mobile.
-- `npm run dev`: aplicação local; `npm run db:up`: MongoDB local; `npm run check`: lint, typecheck e testes; `npm run test:e2e`: Playwright.
+## Workflow 2: credencial (emissão, verificação e revogação)
 
-```bash
-npm ci
-cp .env.example .env.local
+A emissão parte de `/tentativas/[id]/resultado`. O servidor confere entrega final, decisão `aprovar` (ou revisão da contestação), nota aprovada na versão vigente da política e se a decisão corresponde à última submissão. A credencial é assinada com a chave Ed25519 do ambiente, ganha um índice na lista de status e é única por tentativa. A verificação pública confere origem, emissor, chave, assinatura, validade e estado atual; o admin revoga em `/admin/credenciais`.
+
+```mermaid
+sequenceDiagram
+  actor T as Titular
+  actor V as Verificador
+  actor A as Admin
+  participant SRV as src/server
+  participant DOM as src/domain
+  participant DB as MongoDB
+
+  rect rgb(240, 245, 255)
+  note over T,DB: Emissão (credential.ts)
+  T->>SRV: issueCredentialAction → issueApprovedCredential
+  SRV->>DB: tentativa, decisions, última submissão, appeals
+  alt não elegível (canIssueCredential = false)
+    SRV-->>T: PolicyError
+  else já emitida para a tentativa
+    SRV-->>T: credencial existente
+  else emitir
+    SRV->>DB: allocateStatusListIndex (contador atômico)
+    SRV->>DOM: buildBadge (OpenBadgeCredential, subject urn:uuid opaco)
+    SRV->>SRV: signBadge com CREDENTIAL_SIGNING_KEY_JSON (eddsa-rdfc-2022)
+    SRV->>DB: reconfere elegibilidade e insere credentials {status: active}
+    note right of DB: duplicata (11000) é relida, sem segunda emissão
+    SRV-->>T: e-mail de aviso + redirect /verify/[id]
+  end
+  end
+
+  rect rgb(240, 255, 245)
+  note over V,DB: Verificação pública
+  V->>SRV: GET /verify/[id] ou /credentials/[id]
+  SRV->>DB: busca credentials por _id
+  SRV->>SRV: trustedKey (id, issuer, controller, verificationMethod × CREDENTIAL_BASE_URL)
+  SRV->>SRV: verifyBadgeSignature + validFrom / validUntil
+  SRV-->>V: valid | revoked | invalid | not_yet_valid | expired | not_found
+  V->>SRV: GET /issuers/dataproof (chaves públicas, antigas mantidas)
+  V->>SRV: GET /status/dataproof (lista de status assinada)
+  end
+
+  rect rgb(255, 245, 240)
+  note over A,DB: Revogação
+  A->>SRV: revokeCredentialAction(credentialId, motivo 20 a 1000 caracteres)
+  SRV->>DB: confere role = admin no banco
+  SRV->>DB: updateOne onde status = active → revoked, revokedAt, revokedBy, motivo
+  note right of SRV: próxima verificação e lista de status já mostram revoked
+  end
+```
+
+## Rodando localmente
+
+Requisitos: Node 22+, Docker.
+
+```powershell
+npm install
+```
+
+```powershell
 npm run db:up
+```
+
+```powershell
+npm run db:seed
+```
+
+```powershell
 npm run dev
 ```
 
-Configure os valores locais em `.env.local` sem versioná-los. Variáveis, Preview/Production e pipeline estão em [Deploy na Vercel](docs/deploy-vercel.md). Os testes E2E precisam de MongoDB e da configuração descrita em `playwright.config.ts`.
+Os bancos privados de questões ficam fora do Git (`.private/`) e são carregados com `npm run db:seed:question-bank` e `npm run db:seed:profile-question-bank -- <perfil>`; sem eles não é possível iniciar tentativas.
 
-## Mapa da documentação
+## Verificação
 
-| Tema | Documento |
-|---|---|
-| Escopo, jornada, nota, privacidade e limites | [Produto](docs/product.md) |
-| Componentes, camadas e dados | [Arquitetura](docs/architecture.md) |
-| Notas e decisões do produto | [ADRs](docs/decisions/) |
-| Proteção da prova e sinais | [Integridade](docs/integrity.md) |
-| Correção com IA | [Correção A7](docs/ai-grading.md) |
-| Defesa por áudio e fluxo de decisão | [Defesa](docs/defesa-audio.md) |
-| Credencial, assinatura, revogação | [Credenciais](docs/credentials.md) |
-| E-mail de certificado | [Resend](docs/email.md) |
-| Plano e tarefas de produto | [Backlog](docs/backlog.md) e [quadro operacional](docs/tasks/BOARD.md) |
-| Pendências de ambiente e validação externa | [Pendências atuais](docs/tasks/PENDENCIAS-DO-PROJETO.md) |
-| Contribuição e padrões do repositório | [CONTRIBUTING](CONTRIBUTING.md) |
+```powershell
+npm run check
+```
+
+```powershell
+npm run test:e2e
+```
+
+`check` roda lint, typecheck e vitest; `test:e2e` roda Playwright (precisa do MongoDB via `npm run db:up`). Regras de contribuição em [CONTRIBUTING.md](CONTRIBUTING.md).

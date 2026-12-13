@@ -310,7 +310,7 @@ const escapeXml = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /** Ordenação idêntica a `StringComparer.InvariantCulture` do .NET para chaves ASCII do plist SEB. */
-function compareInvariantCulture(a: string, b: string): number {
+export function compareInvariantCulture(a: string, b: string): number {
   const lowerA = a.toLowerCase();
   const lowerB = b.toLowerCase();
   if (lowerA < lowerB) return -1;
@@ -347,7 +347,7 @@ function toPlist(settings: Record<string, PlistValue>): string {
   ].join('\n');
 }
 
-function serializeSebJson(value: PlistValue): string {
+export function serializeSebJson(value: PlistValue): string {
   if (value instanceof Uint8Array) {
     return `"${Buffer.from(value).toString('base64')}"`;
   }

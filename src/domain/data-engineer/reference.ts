@@ -106,7 +106,7 @@ export function runReference(csv: string): ReferenceResult {
       byId.set(r.order_id, r);
     }
   }
-  const clean = [...byId.values()].sort((a, b) => (a.order_id < b.order_id ? -1 : a.order_id > b.order_id ? 1 : 0));
+  const clean = [...byId.values()].sort((a, b) => (a.order_id < b.order_id ? -1 : 1));
   const agg = new Map<string, DailyRevenue>();
   for (const s of clean) {
     const k = `${s.order_date}|${s.store_id}`;
@@ -115,6 +115,6 @@ export function runReference(csv: string): ReferenceResult {
     g.orders += 1;
     agg.set(k, g);
   }
-  const dailyRevenue = [...agg.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, v]) => v);
+  const dailyRevenue = [...agg.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, v]) => v);
   return { clean, rejected, dailyRevenue };
 }

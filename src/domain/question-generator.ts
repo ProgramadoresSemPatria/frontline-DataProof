@@ -42,8 +42,7 @@ export type GeneratedExam = {
   questions: GeneratedQuestion[];
 };
 
-const compareIds = (left: QuestionTemplate, right: QuestionTemplate) =>
-  left.id < right.id ? -1 : left.id > right.id ? 1 : 0;
+const compareIds = (left: QuestionTemplate, right: QuestionTemplate) => (left.id < right.id ? -1 : 1);
 
 function renderTemplate(template: string, values: ParameterValues, questionId: string): string {
   const rendered = template.replace(/\{\{([a-zA-Z][a-zA-Z0-9_]*)\}\}/g, (placeholder, key: string) => {
