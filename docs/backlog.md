@@ -42,7 +42,7 @@ Etapas: 1 Avaliação · 2 Fundação · 3 Trabalho real · 4 Credencial · 5 En
 | P32 | Política de integridade por etapa | I | P01 | pendente | Regras publicadas; versão aceita registrada |
 | P33 | Variantes e correção protegida | I | P09–P14 | parcial (PR inicial) | Variantes comparáveis; nenhuma nota só no cliente |
 | P34 | Alterações de defesa por trilha | I | P05, P15 | pendente | Banco revisado com testes e critérios |
-| P35 | Revisão de integridade e contestação | I | P16, P19 | pendente | Motivo e evidência registrados; resultado contestável com revisão humana |
+| P35 | Revisão de integridade e contestação | I | P16, P19 | parcial (F6: contestação e revisão humana de desclassificação por integridade implementadas) | Motivo e evidência registrados; resultado contestável com revisão humana |
 | P36 | Validar controles contra fraude e falsos positivos | I | P32–P35 | pendente | Simulações registradas; legítimos não punidos |
 
 Parciais deste PR inicial: P04 (especificação pública do desafio), P06 (telas básicas), P07, P08, P14 (avaliador de saídas, sem execução isolada), P26, P33 (variantes DE e correção no servidor). P28 foi concluída após aprovação dos pesos, corte e mínimos; P01 segue pendente nos demais itens.

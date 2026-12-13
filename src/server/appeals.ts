@@ -8,7 +8,7 @@ import { isCurrentAdmin, type Session } from './session';
 
 export const appealReasonSchema = z.string().trim().min(20, 'Explique a contestação em ao menos 20 caracteres.').max(2000);
 export const reviewSchema = z.object({
-  outcome: z.enum(['aprovar', 'reprovar', 'anular', 'nova_defesa']),
+  outcome: z.enum(['aprovar', 'reprovar', 'anular', 'nova_defesa', 'manter_desclassificacao', 'nova_tentativa']),
   reason: z.string().trim().min(20, 'Explique a revisão em ao menos 20 caracteres.').max(2000),
 });
 
@@ -46,6 +46,28 @@ export async function requestDefenseReview(session: Session, attemptId: string) 
   }
 }
 
+export async function submitDisqualificationAppeal(session: Session, attemptId: string, rawReason: unknown) {
+  const attempt = await getOwnAttempt(session, attemptId);
+  if (!attempt.userId.equals(session.userId)) throw new PolicyError('Só o aluno contesta a própria desclassificação.');
+  if (attempt.state !== 'disqualified') throw new PolicyError('Só tentativas desclassificadas podem usar esta contestação.');
+  const reason = appealReasonSchema.parse(rawReason);
+  try {
+    // O índice único exige decisionId; sem decisão formal, o ID da tentativa atua como chave única.
+    await col.appeals(await db()).insertOne({
+      _id: new ObjectId(),
+      decisionId: attempt._id,
+      kind: 'disqualification',
+      attemptId: attempt._id,
+      userId: session.userId,
+      reason,
+      createdAt: new Date(),
+    });
+  } catch (error) {
+    if (error instanceof MongoServerError && error.code === 11000) throw new PolicyError('Esta desclassificação já foi contestada.');
+    throw error;
+  }
+}
+
 export async function submitAppeal(session: Session, attemptId: string, rawReason: unknown) {
   const attempt = await getOwnAttempt(session, attemptId);
   if (!attempt.userId.equals(session.userId)) throw new PolicyError('Só o aluno contesta a própria decisão.');
@@ -76,9 +98,12 @@ export async function getAppealForReview(session: Session, appealId: string) {
   const appeal = await col.appeals(d).findOne({ _id: id });
   if (!appeal) throw new NotFoundError();
   if (appeal.kind === 'expired_defense' && appeal.review?.outcome === 'nova_defesa') await reopenDefense(d, appeal.attemptId);
-  const decision = appeal.kind === 'expired_defense' ? null : await col.decisions(d).findOne({ _id: appeal.decisionId });
-  if (appeal.kind !== 'expired_defense' && !decision) throw new NotFoundError();
-  return { appeal, decision };
+  const needsDecision = !appeal.kind;
+  const decision = needsDecision ? await col.decisions(d).findOne({ _id: appeal.decisionId }) : null;
+  if (needsDecision && !decision) throw new NotFoundError();
+  const attempt = appeal.kind === 'disqualification' ? await col.attempts(d).findOne({ _id: appeal.attemptId }) : null;
+  if (appeal.kind === 'disqualification' && !attempt) throw new NotFoundError();
+  return { appeal, decision, attempt };
 }
 
 async function reopenDefense(d: Awaited<ReturnType<typeof db>>, attemptId: ObjectId) {
@@ -96,7 +121,12 @@ export async function reviewAppeal(session: Session, appealId: string, raw: unkn
   if (!await isCurrentAdmin(session, d)) throw new PolicyError('Acesso restrito ao admin.');
   const appeal = await col.appeals(d).findOne({ _id: id });
   if (!appeal) throw new NotFoundError();
-  if (appeal.kind === 'expired_defense' ? value.outcome !== 'nova_defesa' : value.outcome === 'nova_defesa') {
+  const allowed = appeal.kind === 'expired_defense'
+    ? value.outcome === 'nova_defesa'
+    : appeal.kind === 'disqualification'
+      ? value.outcome === 'manter_desclassificacao' || value.outcome === 'nova_tentativa'
+      : value.outcome === 'aprovar' || value.outcome === 'reprovar' || value.outcome === 'anular';
+  if (!allowed) {
     throw new PolicyError('Resultado incompatível com o tipo de revisão.');
   }
   if (appeal.kind === 'expired_defense' && !appeal.review) {
