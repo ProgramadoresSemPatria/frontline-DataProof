@@ -37,6 +37,7 @@ Começar pela entrevista com microfone físico e provedor real (INT3). A jornada
 
 | # | Tarefa | Prioridade | Prova exigida | Status |
 |---|---|---|---|---|
+| DOC1 | Consolidar a visão geral do produto e alinhar decisões centrais à implementação | P1 | README com escopo, fluxo, arquitetura, limites, decisões aprovadas e mapa documental; links e afirmações conferidos | feita; documentação revisada contra código e ADRs |
 | INT1 | Aplicar o visual da landing ao fluxo de entrada, trilhas, tentativa e prova | P0 | Playwright desktop e mobile com prints conferidos | feita na branch de integração |
 | INT2 | Abrir a entrevista Data Engineer após o envio final e usar o contrato A10 | P0 | Playwright desktop e mobile do envio final até o chat e a decisão com áudio sintético | feita na branch de integração |
 | INT4 | Recuperar a transcrição após perder a resposta da rede e isolar a suíte com provedor real | P1 | Playwright desktop/mobile e validação da configuração de teste | feita no PR de integração |
@@ -54,7 +55,7 @@ Começar pela entrevista com microfone físico e provedor real (INT3). A jornada
 | C4 | Sessão única: trava no servidor + `BroadcastChannel` | P0 | E2E com duas abas | feita |
 | C5 | MediaPipe: `sem_rosto` / `dois_rostos`, foto só em alerta | P1 | E2E com câmera falsa do Chrome (sem rosto → evento) | feita |
 | C6b | Painel ao vivo: candidato e admin | P1 | prints desktop/mobile | feita |
-| C7 | Validação do SEB no servidor | — | feita na branch `frente-e/seb-original` | feita (outra branch) |
+| C7 | Validar o hash `X-SafeExamBrowser-ConfigKeyHash` no servidor | P0 | Navegador comum e hash incorreto recebem 403; SEB com chave de teste recebe sucesso no app real | pendente no candidato `preview/d18-d19`; o endpoint atual só identifica a presença do cabeçalho |
 | C8 | E2E `dois_rostos` com foto real (pessoas fictícias) como câmera falsa (`.y4m` gerado no global-setup) | P1 | E2E `desktop-dois-rostos`: `dois_rostos` + foto, sem `sem_rosto` + print 17 | feita |
 | C9 | `sem_batimento`: intervalo > 30 s entre batimentos vira evento com a duração | P1 | unitário da regra pura (`heartbeatGap`) | feita |
 | C11 | Microfone: `fala_continua` (≥ 10 s acima de RMS 0,04) e `microfone_indisponivel`; só nível, nada gravado | P1 | unitários (`voiceStep`) + E2E existentes verdes com o bipe do áudio falso | feita |

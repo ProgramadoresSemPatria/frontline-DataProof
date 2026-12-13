@@ -1,11 +1,11 @@
 # Frente D: perfil de credencial verificável
 
-Este é o perfil de implementação proposto para o DataProof. A credencial **sintética** em [`e2e/fixtures/ob3-synthetic.json`](../e2e/fixtures/ob3-synthetic.json) passou nos 15 testes do [validador público da 1EdTech](https://vc.1ed.tech/), sem erros ou avisos em 2026-12-10. Isso valida o exemplo, não certifica o serviço nem representa emissão para um aluno. A branch `origin/main` não contém a decisão da frente B; a emissão deve continuar bloqueada até existir uma decisão aprovada, vinculada à tentativa, no servidor.
+O perfil de credencial e as rotas de emissão, verificação, chave pública, lista de status e revogação estão implementados neste checkout. A emissão real ainda depende de variáveis válidas para cada origem HTTPS e de decisão aprovada, vinculada à tentativa, no servidor. A credencial **sintética** em [`e2e/fixtures/ob3-synthetic.json`](../e2e/fixtures/ob3-synthetic.json) passou nos 15 testes do [validador público da 1EdTech](https://vc.1ed.tech/), sem erros ou avisos em 2026-12-10. Isso valida o exemplo, não certifica o serviço nem representa emissão para um aluno.
 
 ## Formato e assinatura
 
 - Emitir um `OpenBadgeCredential` JSON-LD com `@context` **nesta ordem**: `https://www.w3.org/ns/credentials/v2` e `https://purl.imsglobal.org/spec/ob/v3p0/context-3.0.3.json`.
-- Incluir `id` único HTTPS, `type: ["VerifiableCredential", "OpenBadgeCredential"]`, `issuer` (`id`, `type: ["Profile"]`, `name`), `validFrom` UTC e `credentialSubject` (`id` opaco, `type: ["AchievementSubject"]`, `achievement` com `id`, `type: ["Achievement"]`, `name`, `description` e `criteria`). Não publicar e-mail, respostas, fotos ou código na credencial. O nome público do emissor e o domínio HTTPS ainda dependem de decisão do produto.
+- Incluir `id` único HTTPS, `type: ["VerifiableCredential", "OpenBadgeCredential"]`, `issuer` (`id`, `type: ["Profile"]`, `name`), `validFrom` UTC e `credentialSubject` (`id` opaco, `type: ["AchievementSubject"]`, `achievement` com `id`, `type: ["Achievement"]`, `name`, `description` e `criteria`). Não publicar e-mail, respostas, fotos ou código na credencial. O nome do emissor e a origem pública são valores de ambiente e devem estar definidos antes de habilitar emissão naquele ambiente.
 - Assinar o JSON-LD com `DataIntegrityProof`, `cryptosuite: "eddsa-rdfc-2022"`, `proofPurpose: "assertionMethod"`, `verificationMethod` resolvível e `proofValue`. A chave pública deve ficar disponível por HTTPS; a privada fica fora do código e do MongoDB. Preservar chaves públicas antigas após rotação.
 - Usar uma implementação de Data Integrity com canonização RDFC, por exemplo [`@digitalbazaar/eddsa-rdfc-2022-cryptosuite`](https://github.com/digitalbazaar/eddsa-rdfc-2022-cryptosuite), [`@digitalbazaar/data-integrity`](https://github.com/digitalbazaar/data-integrity) e [`@digitalbazaar/ed25519-multikey`](https://github.com/digitalbazaar/ed25519-multikey). **Não** chamar de prova Open Badges 3.0 uma assinatura Ed25519 feita diretamente sobre `JSON.stringify`: a serialização e a prova exigidas são diferentes.
 - `credentialSchema` pode apontar para o [schema oficial](https://purl.imsglobal.org/spec/ob/v3p0/schema/json/ob_v3p0_achievementcredential_schema.json) com `type: "1EdTechJsonSchemaValidator2019"`; sua validação não substitui a verificação criptográfica.
@@ -14,15 +14,15 @@ Este é o perfil de implementação proposto para o DataProof. A credencial **si
 
 A emissão fica desligada até as três variáveis existirem e a chave pertencer ao emissor da origem configurada.
 
-1. Gere a chave já amarrada à origem HTTPS de produção:
+1. Gere uma chave para cada origem HTTPS que emitirá credenciais. Production e Preview devem usar configurações separadas quando tiverem domínios diferentes; a chave inclui a identidade do emissor e não pode ser reaproveitada em outra origem:
 
    ```bash
-   npm run credential:keygen -- https://dataproof-ten.vercel.app
+   npm run credential:keygen -- https://<origem-publica>
    ```
 
    O comando imprime `CREDENTIAL_BASE_URL`, `CREDENTIAL_ISSUER_NAME=DataProof` e `CREDENTIAL_SIGNING_KEY_JSON`.
    A chave privada está no JSON: não commite, não cole em chats e guarde um backup fora do repositório.
-2. Cadastre as três variáveis na Vercel (Production e Preview) e no `.env.local` de quem for rodar a emissão local.
+2. Cadastre `CREDENTIAL_BASE_URL`, `CREDENTIAL_ISSUER_NAME` e `CREDENTIAL_SIGNING_KEY_JSON` no ambiente correspondente da Vercel. Para Preview, gere/configure uma chave ligada à origem de Preview; não copie a chave de Production para outro domínio. No `.env.local`, use somente uma chave própria de desenvolvimento.
 3. Confirme que a chave pública é servida em `<origem>/issuers/dataproof` e que uma credencial emitida abre em
    `<origem>/verify/<id>`.
 4. Para o envio por e-mail do certificado, configure também `RESEND_API_KEY` e `EMAIL_FROM` (ver [email.md](email.md)).

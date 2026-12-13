@@ -1,6 +1,6 @@
 # Backlog
 
-Quadro único e rastreável. Fonte: planejamento do MVP (P01–P36). Atualize o status no mesmo PR que muda a tarefa.
+Catálogo e dependências do planejamento inicial do MVP (P01–P48). Para o estado operacional mais recente, use primeiro [docs/tasks/BOARD.md](tasks/BOARD.md) e [docs/tasks/PENDENCIAS-DO-PROJETO.md](tasks/PENDENCIAS-DO-PROJETO.md); este backlog ainda contém status históricos que não foram sincronizados em todas as frentes.
 
 Status: `pendente`, `em andamento`, `parcial (PR inicial)`, `concluída` (só com a prova exigida anexada no PR).
 
@@ -25,10 +25,10 @@ Etapas: 1 Avaliação · 2 Fundação · 3 Trabalho real · 4 Credencial · 5 En
 | P15 | Revisão e defesa com IA | 3 | P05, P11 | parcial (A7 nos três perfis; defesa Data Engineer com tratamento de material insuficiente e reserva por etapa; voz humana e HTTPS pendentes) | Saída estruturada por critério; indisponibilidade retomável |
 | P16 | Resultado e revisão humana | 3 | P15, P28 | parcial (decisão determinística e revisão humana no fluxo Data Engineer) | Cálculo determinístico testado; revisão com motivo e histórico |
 | P17 | Validar desenho Open Badge 3.0 | 4 | P16 | concluída | Exemplo validado por ferramenta independente |
-| P18 | Emissão assinada | 4 | P17 | em andamento | Emissão idempotente após aprovação no resultado; chave externa ao MongoDB e HTTPS real |
-| P19 | Ciclo de vida (revogação, rotação) | 4 | P18 | em andamento | Revogação local e chave histórica implementadas; falta fechar E2E administrativo e lista de status portátil |
+| P18 | Emissão assinada | 4 | P17 | parcial (emissão idempotente implementada; ambiente HTTPS pendente) | Emissão idempotente após decisão aprovada; chave externa ao MongoDB; configurar e validar no ambiente público |
+| P19 | Ciclo de vida (revogação, rotação) | 4 | P18 | parcial (revogação e lista portátil implementadas; validação em produção pendente) | Revogação local e chave histórica; lista de status publicada e verificada no ambiente público |
 | P20 | Verificação pública | 4 | P18, P19 | concluída (ambiente de teste) | Assinatura, validade e estado atual testados; origem HTTPS real pendente |
-| P21 | Compartilhamento | 4 | P20 | em andamento | Verificador com o visual da landing validado em desktop, celular e PDF A4; inclui URL, QR, JSON, PNG e LinkedIn |
+| P21 | Compartilhamento | 4 | P20 | parcial (interface e formatos implementados; artefatos aguardam validação no endereço público definitivo) | Verificador com visual da landing em desktop, celular e PDF A4; inclui URL, QR, JSON, PNG e LinkedIn |
 | P22 | Testar certificação | 4 | P18–P21 | em andamento | Jornada B até a verificação testada com dados sintéticos, incluindo certificado alterado e revogado; HTTPS real pendente |
 | P23 | Testar jornadas das três trilhas | 5 | P12–P16, P22 | parcial (A9: escolha, questões e envio nos três Paths em E2E local) | Aprovação e reprovação por trilha; falha de infra; emissão duplicada |
 | P24 | Demonstração e operação | 5 | P23, P36 | pendente | Roteiro, contas demo, custos, retenção, registro de uso de IA |
@@ -75,7 +75,7 @@ Plano detalhado em `docs/hackathon.md`. Prioridade sobre as demais tarefas duran
 | P42 | Similaridade entre envios da mesma trilha | média | teste: envios iguais geram alerta |
 | P43 | Servidor registra o resultado com motivo e evidência; aluno pode contestar para revisão humana | alta | evals de falso positivo; E2E: anulação, aviso e contestação |
 
-Para Yago: a troca de aba durante uma prova ativa deve encerrar a tentativa imediatamente no servidor. Antes de implementar, definir como distinguir troca de aba de recarga, fechamento da página e seletor de arquivos. Validar a corrida com o envio final, falha de rede, desktop/mobile e navegador em máquina real. Trabalho pendente; o foco atual é a interface de uma questão por tela cheia.
+I1 (troca de aba) foi implementada e validada em máquina real pelo usuário, conforme [quadro operacional](tasks/BOARD.md). O comportamento atual encerra a tentativa em troca real de aba/saída de tela cheia; recarga e seletor de arquivos têm tratamento próprio. A cobertura restante de P38 e controles antifraude deve ser acompanhada pelas evidências no quadro operacional.
 
 ## DataProof Exam — app próprio (decisão 0006)
 
