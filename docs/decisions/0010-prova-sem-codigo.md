@@ -20,3 +20,5 @@ A prova tinha três partes: questões de análise, questões práticas com edito
 - Dados antigos no MongoDB continuam legíveis: itens `practice` em provas, respostas, bancos e correções, além de `qualityRubric`, são descartados na leitura. Esses itens não entram na nota nem na entrevista.
 - Decisões gravadas com a política anterior continuam no histórico, mas a emissão de credencial exige a política vigente. Tentativas antigas que só tinham CSV, sem prova final, não recebem decisão automática.
 - O termo de consentimento passou para `lgpd-2026-12-v5`; o texto não menciona mais código nem seletor de arquivos.
+
+- Na integração com o check-in (F8), que também havia usado `lgpd-2026-12-v5` com outro texto, o termo único combinado (sem código, com check-in) passou para `lgpd-2026-12-v6`.

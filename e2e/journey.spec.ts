@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
+import { completeCheckIn } from './checkin';
 
 /** Print de cada tela, por projeto (desktop/mobile). */
 const shot = (page: Page, name: string) => page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-${name}.png`, fullPage: true });
@@ -68,6 +69,7 @@ test('jornada Data Engineer: cadastro, desafio e isolamento', async ({ page, bro
   await shot(page, '05b-consentimento');
   await page.getByLabel(/Li e aceito/).check();
   await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
+  await completeCheckIn(page);
   await page.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();
   const questionBank = page.getByRole('region', { name: 'Questões da prova Data Engineer' });
   await expect(questionBank).toBeVisible();

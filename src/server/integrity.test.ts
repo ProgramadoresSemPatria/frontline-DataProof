@@ -18,6 +18,7 @@ const mocked = vi.hoisted(() => ({
   eventsFindToArray: vi.fn(),
   eventsAggregateToArray: vi.fn(),
   photosInsertOne: vi.fn(),
+  checkInUpdateOne: vi.fn(),
   photosFindToArray: vi.fn(),
   photosFindOne: vi.fn(),
   usersFindToArray: vi.fn(),
@@ -42,6 +43,11 @@ vi.mock('./db', () => ({
       find: () => ({ sort: () => ({ toArray: mocked.photosFindToArray }) }),
       findOne: mocked.photosFindOne,
     }),
+    checkInPhotos: () => ({
+      updateOne: mocked.checkInUpdateOne,
+      find: () => ({ sort: () => ({ toArray: mocked.photosFindToArray }) }),
+      findOne: mocked.photosFindOne,
+    }),
     users: () => ({ find: () => ({ toArray: mocked.usersFindToArray }) }),
   },
 }));
@@ -57,6 +63,7 @@ import {
   listFlaggedAttempts,
   listPhotos,
   recordEvents,
+  saveCheckInPhoto,
   savePhoto,
   startExamSession,
 } from './integrity';
@@ -69,6 +76,7 @@ const openAttempt = (overrides: Partial<AttemptDoc> = {}): AttemptDoc => ({
   _id: attemptId, userId, trackId: 'data-engineer', trackVersion: 1, state: 'in_progress', active: true,
   createdAt: new Date(), updatedAt: new Date(),
   consent: { version: CONSENT_VERSION, acceptedAt: new Date() },
+  checkIn: { selfie: new Date(), documento: new Date() },
   ...overrides,
 });
 
@@ -175,6 +183,14 @@ describe('serviços de integridade, sessão de prova e fotos', () => {
     mocked.getOwnAttempt.mockResolvedValueOnce(openAttempt({ consent: undefined }));
     await expect(startExamSession(session, attemptId.toHexString())).rejects.toThrow(/Aceite o termo/);
 
+    // startExamSession sem check-in concluído: bloqueio no servidor, nada é gravado
+    mocked.attemptsFindOneAndUpdate.mockClear();
+    mocked.getOwnAttempt.mockResolvedValueOnce(openAttempt({ checkIn: undefined }));
+    await expect(startExamSession(session, attemptId.toHexString())).rejects.toThrow(/check-in/);
+    mocked.getOwnAttempt.mockResolvedValueOnce(openAttempt({ checkIn: { selfie: new Date() } }));
+    await expect(startExamSession(session, attemptId.toHexString())).rejects.toThrow(/check-in/);
+    expect(mocked.attemptsFindOneAndUpdate).not.toHaveBeenCalled();
+
     // Retoma sessão existente com resumeId
     mocked.getOwnAttempt.mockResolvedValueOnce(openAttempt({ examSession: { id: 'sess-old', seenAt: new Date() } }));
     mocked.attemptsFindOneAndUpdate.mockResolvedValueOnce({ examSession: { id: 'sess-old' } });
@@ -243,5 +259,18 @@ describe('serviços de integridade, sessão de prova e fotos', () => {
       expect.objectContaining({ attemptId: id1.toHexString(), student: 'Aluna', track: 'Data Engineer' }),
       expect.objectContaining({ attemptId: id2.toHexString(), student: '—', track: '—' }),
     ]);
+  });
+
+  it('check-in: exige termo e tentativa aberta, grava a foto e marca o tipo na tentativa', async () => {
+    const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0x00]);
+    mocked.getOwnAttempt.mockResolvedValueOnce(openAttempt({ consent: undefined }));
+    await expect(saveCheckInPhoto(session, attemptId.toHexString(), 'selfie', jpeg)).rejects.toThrow(/Aceite o termo/);
+    mocked.getOwnAttempt.mockResolvedValueOnce(openAttempt({ state: 'submitted' }));
+    await expect(saveCheckInPhoto(session, attemptId.toHexString(), 'selfie', jpeg)).rejects.toThrow(/encerrada/);
+    expect(mocked.checkInUpdateOne).not.toHaveBeenCalled();
+
+    await saveCheckInPhoto(session, attemptId.toHexString(), 'documento', jpeg);
+    expect(mocked.checkInUpdateOne).toHaveBeenCalledWith({ attemptId, kind: 'documento' }, expect.anything(), { upsert: true });
+    expect(mocked.attemptsUpdateOne).toHaveBeenCalledWith({ _id: attemptId }, { $set: expect.objectContaining({ 'checkIn.documento': expect.any(Date) }) });
   });
 });

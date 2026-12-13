@@ -9,6 +9,8 @@ import { getOwnAppeal } from '@/server/appeals';
 import { NotFoundError, getOwnAttempt } from '@/server/learning';
 import { ExamMode } from '@/components/ExamMode';
 import { ExamAnswers } from '@/components/ExamAnswers';
+import { CheckIn } from '@/components/exam/CheckIn';
+import { CHECKIN_KINDS, hasCheckIn } from '@/domain/checkin';
 import { EVENT_LABELS, hasConsent, RETENTION_DAYS } from '@/domain/integrity';
 import { isOpen } from '@/server/integrity';
 import { acceptConsent } from '@/app/consent-actions';
@@ -105,7 +107,10 @@ export default async function Desafio({ params }: PageProps<'/tentativas/[id]/de
       <p className="muted challenge-description">{track.challenge}</p>
     </div>
     <details className="challenge-guidance"><summary>Respostas salvas automaticamente · veja as orientações da prova</summary><p className="small">O envio final encerra a prova. {defense && 'A entrevista com IA abre em seguida. '}A prova tem só questões de análise: escolha uma alternativa e justifique em uma frase. A correção é aplicada após o envio. Uso de IA permitido com declaração (regra proposta).</p></details>
-    {!exam ? content : !hasConsent(attempt.consent) ? <ConsentCard attemptId={id} includesDefense={defense} /> : <ExamMode attemptId={id}>{content}</ExamMode>}
+    {!exam ? content
+      : !hasConsent(attempt.consent) ? <ConsentCard attemptId={id} includesDefense={defense} />
+      : !hasCheckIn(attempt.checkIn) ? <CheckIn attemptId={id} done={CHECKIN_KINDS.filter(kind => attempt.checkIn?.[kind])} />
+      : <ExamMode attemptId={id}>{content}</ExamMode>}
   </main></>);
 }
 
@@ -118,11 +123,12 @@ function ConsentCard({ attemptId, includesDefense }: { attemptId: string; includ
     <ul className="small">
       <li><b>Finalidade:</b> garantir a integridade da prova e da certificação.</li>
       <li><b>Correção:</b> quando ativada, o DataProof envia suas respostas e justificativas à OpenAI para avaliar a prova.</li>
+      <li><b>Check-in:</b> antes da prova, uma selfie e uma foto do seu documento com foto são guardadas para confirmar sua identidade. Só a equipe de avaliação vê essas fotos.</li>
       <li><b>Câmera e microfone:</b> são medidos só no seu navegador, sem gravação contínua. Uma foto só é guardada quando há alerta.</li>
       {includesDefense && <li><b>Entrevista com IA:</b> até três respostas gravadas, de 75 segundos cada. A OpenAI recebe trechos das suas justificativas para gerar as perguntas, o áudio para transcrever e as transcrições para preparar a última pergunta e avaliar a conversa. O DataProof não guarda o áudio. As transcrições expiram após 7 dias.</li>}
       <li><b>Saída da prova:</b> trocar de aba, perder o foco ou sair da tela cheia desclassifica a tentativa e bloqueia a retomada. Recarregar retoma apenas se a tentativa continuar aberta.</li>
       <li><b>Outros eventos:</b> colar texto, abrir a prova em outra aba, usar um segundo monitor e falar sem parar por 10 s ou mais são registrados e contam para um índice de integridade.</li>
-      <li><b>Retenção:</b> {RETENTION_DAYS} dias; depois eventos e fotos são apagados automaticamente.</li>
+      <li><b>Retenção:</b> {RETENTION_DAYS} dias; depois eventos e fotos (inclusive as do check-in) são apagados automaticamente.</li>
       <li><b>Seus direitos:</b> decisões tomadas com apoio de IA podem ser contestadas e revistas por uma pessoa (LGPD, art. 20).</li>
     </ul>
     </details>

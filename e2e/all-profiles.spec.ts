@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
+import { completeCheckIn } from './checkin';
 
 const profiles = [
   { id: 'data-engineer', title: 'Data Engineer' },
@@ -32,6 +33,7 @@ test('A9: os três perfis percorrem o mesmo fluxo de tentativa e envio', async (
 
     await page.getByLabel(/Li e aceito/).check();
     await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
+    await completeCheckIn(page);
     await page.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();
 
     const exam = page.getByRole('region', { name: `Questões da prova ${profile.title}` });

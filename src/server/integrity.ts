@@ -6,6 +6,7 @@ import type { Session } from './session';
 import { getOwnAttempt, PolicyError } from './learning';
 import { CONSENT_VERSION, hasConsent, heartbeatGap, integrityIndex, isSessionLive, type ClientEvent, type IntegrityEventType } from '@/domain/integrity';
 import { TRACKS } from '@/domain/tracks';
+import { hasCheckIn, type CheckInKind } from '@/domain/checkin';
 
 /** Tetos por tentativa: protegem o banco de um cliente que envia sem parar. */
 const MAX_EVENTS_PER_ATTEMPT = 2_000;
@@ -101,6 +102,7 @@ export async function acceptConsent(session: Session, attemptId: string) {
 export async function startExamSession(session: Session, attemptId: string, resumeId?: string) {
   const attempt = await ownOpenAttempt(session, attemptId);
   if (!hasConsent(attempt.consent)) throw new PolicyError('Aceite o termo antes de iniciar a prova.');
+  if (!hasCheckIn(attempt.checkIn)) throw new PolicyError('Conclua o check-in (selfie e documento) antes de iniciar a prova.');
   const now = new Date();
   if (resumeId && attempt.examSession?.id === resumeId) {
     const resumed = await col.attempts(await db()).findOneAndUpdate(
@@ -139,6 +141,28 @@ export async function savePhoto(session: Session, attemptId: string, type: Integ
   const attempt = await ownOpenAttempt(session, attemptId);
   await reserveQuota(attempt._id, 'photos', 1, MAX_PHOTOS_PER_ATTEMPT);
   await col.integrityPhotos(await db()).insertOne({ _id: new ObjectId(), attemptId: attempt._id, userId: session.userId, type, at: new Date(), data: new Binary(bytes) });
+}
+
+/** Foto do check-in: só o aluno, com a tentativa aberta e o termo aceito. Reenviar substitui a anterior. */
+export async function saveCheckInPhoto(session: Session, attemptId: string, kind: CheckInKind, bytes: Uint8Array) {
+  const attempt = await ownOpenAttempt(session, attemptId);
+  if (!hasConsent(attempt.consent)) throw new PolicyError('Aceite o termo antes do check-in.');
+  const at = new Date();
+  await col.checkInPhotos(await db()).updateOne(
+    { attemptId: attempt._id, kind },
+    { $set: { userId: session.userId, at, data: new Binary(bytes) }, $setOnInsert: { _id: new ObjectId() } },
+    { upsert: true },
+  );
+  await col.attempts(await db()).updateOne({ _id: attempt._id }, { $set: { [`checkIn.${kind}`]: at, updatedAt: at } });
+}
+
+/** Fotos do check-in sem os bytes (para o admin). */
+export async function listCheckInPhotos(attemptId: ObjectId) {
+  return col.checkInPhotos(await db()).find({ attemptId }, { projection: { data: 0 } }).sort({ kind: -1 }).toArray();
+}
+
+export async function getCheckInPhoto(attemptId: ObjectId, kind: CheckInKind) {
+  return col.checkInPhotos(await db()).findOne({ attemptId, kind });
 }
 
 /** Lista de fotos sem os bytes (para o admin). */

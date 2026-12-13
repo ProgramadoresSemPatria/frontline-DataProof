@@ -15,6 +15,7 @@ import type { TrackId } from '@/domain/tracks';
 import type { SignedBadge } from '@/domain/credential';
 import type { PublicCredentialKey } from './credential-crypto';
 import { RETENTION_DAYS, type IntegrityEventType } from '@/domain/integrity';
+import type { CheckIn, CheckInKind } from '@/domain/checkin';
 
 export type Role = 'student' | 'admin';
 export type UserDoc = { _id: ObjectId; email: string; name: string; passwordHash: string; role: Role; createdAt: Date };
@@ -30,6 +31,8 @@ export type AttemptDoc = {
   updatedAt: Date;
   consent?: { version: string; acceptedAt: Date };
   examSession?: { id: string; seenAt: Date };
+  /** Check-in (P37): quando cada foto foi enviada; a prova só começa com as duas. */
+  checkIn?: CheckIn;
   integrityQuota?: { events?: number; photos?: number };
   privateExam?: GeneratedExam;
   candidateAnswers?: CandidateAnswers;
@@ -58,6 +61,8 @@ export type DefenseAnswerDoc = { _id: ObjectId; submissionId: ObjectId; attemptI
 export type IntegrityEventDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; type: IntegrityEventType; durationMs?: number; evidence?: string; origin: 'app' | 'navegador'; at: Date };
 /** Foto pequena (JPEG) tirada só no momento de um alerta de rosto. */
 export type IntegrityPhotoDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; type: IntegrityEventType; at: Date; data: Binary };
+/** Foto do check-in: uma por tipo e tentativa (reenvio substitui), mesma retenção das fotos de alerta. */
+export type CheckInPhotoDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; kind: CheckInKind; at: Date; data: Binary };
 export type DataEngineerQuestionBankDoc = DataEngineerQuestionBank & { _id: 'data-engineer'; updatedAt: Date };
 export type ProfileQuestionBankDoc = ProfileQuestionBank & { _id: 'full-stack' | 'ai-engineer'; updatedAt: Date };
 /** Resultado reservado da correção A7; _id igual ao da tentativa impede cobrança duplicada. */
@@ -133,6 +138,7 @@ export const col = {
   defenseAnswers: (d: Db) => d.collection<DefenseAnswerDoc>('defenseAnswers'),
   integrityEvents: (d: Db) => d.collection<IntegrityEventDoc>('integrityEvents'),
   integrityPhotos: (d: Db) => d.collection<IntegrityPhotoDoc>('integrityPhotos'),
+  checkInPhotos: (d: Db) => d.collection<CheckInPhotoDoc>('checkInPhotos'),
   questionBanks: (d: Db) => d.collection<DataEngineerQuestionBankDoc | ProfileQuestionBankDoc>('questionBanks'),
   aiCorrections: (d: Db) => d.collection<AiCorrectionDoc>('aiCorrections'),
   aiBudget: (d: Db) => d.collection<AiBudgetDoc>('aiBudget'),
@@ -155,6 +161,7 @@ function ensureIndexes(d: Db) {
     await col.defenseAnswers(d).createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
     await col.integrityEvents(d).createIndex({ attemptId: 1, at: 1 });
     await col.integrityPhotos(d).createIndex({ attemptId: 1, at: 1 });
+    await col.checkInPhotos(d).createIndex({ attemptId: 1, kind: 1 }, { unique: true });
     await col.credentials(d).createIndex({ attemptId: 1 }, { unique: true });
     await col.credentials(d).createIndex({ 'credential.id': 1 }, { unique: true });
     await col.credentials(d).createIndex({ statusListIndex: 1 }, { unique: true, sparse: true });
@@ -162,6 +169,7 @@ function ensureIndexes(d: Db) {
     const ttl = { expireAfterSeconds: RETENTION_DAYS * 24 * 60 * 60 };
     await col.integrityEvents(d).createIndex({ at: 1 }, ttl);
     await col.integrityPhotos(d).createIndex({ at: 1 }, ttl);
+    await col.checkInPhotos(d).createIndex({ at: 1 }, ttl);
   })().catch((error) => {
     indexed = null;
     throw error;

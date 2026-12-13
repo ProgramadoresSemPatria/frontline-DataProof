@@ -2,9 +2,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { FACE_START, faceStep, type ClientEvent } from '@/domain/integrity';
 
-/** Uma foto JPEG pequena (até 320 px de largura) do quadro atual da câmera. */
-function snapshot(video: HTMLVideoElement): Promise<Blob | null> {
-  const w = Math.min(320, video.videoWidth);
+/** Uma foto JPEG pequena (até `maxWidth` px de largura) do quadro atual da câmera. */
+export function snapshot(video: HTMLVideoElement, maxWidth = 320): Promise<Blob | null> {
+  const w = Math.min(maxWidth, video.videoWidth);
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = Math.round(video.videoHeight * (w / video.videoWidth));

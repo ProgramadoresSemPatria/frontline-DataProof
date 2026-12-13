@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 import { MongoClient, ObjectId, type Db } from 'mongodb';
 import type { AiCorrectionDoc, AttemptDoc, DecisionDoc, SubmissionDoc } from '../src/server/db';
+import { completeCheckIn } from './checkin';
 
 test.skip(process.env.E2E_OPENAI_LIVE === '1', 'Este teste usa o provedor simulado.');
 
@@ -74,6 +75,7 @@ for (const profile of profiles) test(`${profile}: percorre a prova só com justi
     await page.goto(`${base}/desafio`);
     await page.getByLabel(/Li e aceito/).check();
     await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
+    await completeCheckIn(page);
     await page.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();
     await page.getByRole('radio').nth(1).check();
     await page.getByRole('textbox', { name: /Justificativa da questão/ }).first().fill('Comparei o lote por loja para checar a receita diária.');
