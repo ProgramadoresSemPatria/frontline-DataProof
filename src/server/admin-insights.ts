@@ -34,6 +34,7 @@ export async function getAdminInsights() {
   ).toArray() : [];
   const names = new Map(users.map((user) => [user._id.toHexString(), { name: user.name, email: user.email }]));
   return { ...summary, since, totalAttempts, sampledAttempts: attempts.length,
+    displayedCandidates: summary.candidates.length,
     candidates: summary.candidates.map((item) => ({ ...item,
       name: names.get(item.userId)?.name ?? 'Candidato removido',
       email: names.get(item.userId)?.email ?? '',
