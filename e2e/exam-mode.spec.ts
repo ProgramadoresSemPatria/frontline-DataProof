@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
+import { completeCheckIn } from './checkin';
 
 const shot = (page: Page, name: string) => page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-${name}.png`, fullPage: true });
 const uniq = () => randomBytes(4).toString('hex');
@@ -30,6 +31,7 @@ test('modo prova: consentimento, tela cheia, colar e sessão única', async ({ p
   await shot(page, '10-consentimento');
   await page.getByLabel(/Li e aceito/).check();
   await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
+  await completeCheckIn(page);
   const startBtn = page.getByRole('button', { name: 'Iniciar prova (tela cheia)' });
   await expect(startBtn).toBeVisible();
   await expect(page.getByText('Baixar vendas.csv')).toHaveCount(0);
@@ -74,6 +76,7 @@ test('I1: recarga retoma a sessão; troca real de aba desclassifica no servidor'
   await page.goto(challengeUrl);
   await page.getByLabel(/Li e aceito/).check();
   await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
+  await completeCheckIn(page);
   await page.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();
   await page.getByText('Dados e entregas do desafio').click();
   await expect(page.getByText('Baixar vendas.csv')).toBeVisible();
@@ -126,6 +129,7 @@ test('sair da tela cheia desclassifica e não permite retomar', async ({ page })
   await page.goto(challengeUrl);
   await page.getByLabel(/Li e aceito/).check();
   await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
+  await completeCheckIn(page);
   await page.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();
   await page.getByText('Dados e entregas do desafio').click();
   await expect(page.getByText('Baixar vendas.csv')).toBeVisible();

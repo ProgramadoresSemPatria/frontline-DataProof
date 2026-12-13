@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
+import { completeCheckIn } from './checkin';
 
 const profiles = [
   { id: 'full-stack', title: 'Full Stack Engineer', language: 'typescript' },
@@ -28,6 +29,7 @@ for (const profile of profiles) {
     await page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-${profile.id}-consentimento.png`, fullPage: true });
     await page.getByLabel(/Li e aceito/).check();
     await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
+    await completeCheckIn(page);
     await expect(page.getByRole('heading', { name: 'Modo prova' })).toBeVisible();
     await page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-${profile.id}-modo-prova.png`, fullPage: true });
     await page.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();

@@ -5,7 +5,8 @@ import { AutoRefresh } from '@/components/AutoRefresh';
 import { requireAdmin } from '@/server/session';
 import { getOwnAttempt, NotFoundError } from '@/server/learning';
 import { EVENT_LABELS, integrityIndex } from '@/domain/integrity';
-import { listEvents, listPhotos } from '@/server/integrity';
+import { listCheckInPhotos, listEvents, listPhotos } from '@/server/integrity';
+import { CHECKIN_LABELS } from '@/domain/checkin';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,13 +14,20 @@ export default async function Detalhe({ params }: PageProps<'/admin/integridade/
   const session = await requireAdmin();
   const { attemptId } = await params;
   const attempt = await getOwnAttempt(session, attemptId).catch(e => { if (e instanceof NotFoundError) notFound(); throw e; });
-  const [events, photos] = await Promise.all([listEvents(attempt._id), listPhotos(attempt._id)]);
+  const [events, photos, checkIn] = await Promise.all([listEvents(attempt._id), listPhotos(attempt._id), listCheckInPhotos(attempt._id)]);
   const counts = Object.entries(Object.groupBy(events, e => e.type)).map(([t, l]) => [t as keyof typeof EVENT_LABELS, l?.length ?? 0] as const);
   return (<><Header /><main>
     <AutoRefresh ms={5_000} />
     <p className="small"><Link href="/admin/integridade">← Integridade</Link></p>
     <h1>Tentativa {attemptId.slice(-6)}</h1>
     <p>Índice de integridade: <strong>{integrityIndex(events)}</strong></p>
+    <h2>Check-in ({checkIn.length} de 2)</h2>
+    {checkIn.length === 0 ? <p className="muted">Check-in não realizado.</p> : <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+      {checkIn.map(p => <figure key={p.kind} style={{ margin: 0 }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`/admin/integridade/${attemptId}/checkin/${p.kind}`} alt={`Check-in: ${CHECKIN_LABELS[p.kind]}`} width={200} style={{ height: 'auto', borderRadius: 6 }} />
+        <figcaption className="small muted">{CHECKIN_LABELS[p.kind]} · {p.at.toLocaleTimeString('pt-BR')}</figcaption></figure>)}
+    </div>}
     <h2>Contagem por tipo</h2>
     {counts.length === 0 ? <p className="muted">Nenhum evento.</p> : <ul>{counts.map(([t, n]) => <li key={t}>{EVENT_LABELS[t]}: {n}</li>)}</ul>}
     <h2>Linha do tempo</h2>

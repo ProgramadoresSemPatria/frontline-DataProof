@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 import { MongoClient, ObjectId } from 'mongodb';
+import { completeCheckIn } from './checkin';
 
 type Ev = { type: string };
 
@@ -18,6 +19,7 @@ test('foto com duas pessoas gera dois_rostos e foto, sem sem_rosto', async ({ pa
   await page.goto(`${path}/desafio`);
   await page.getByLabel(/Li e aceito/).check();
   await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
+  await completeCheckIn(page);
   await page.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();
   await expect(page.getByLabel('Prévia da câmera')).toBeVisible();
 
