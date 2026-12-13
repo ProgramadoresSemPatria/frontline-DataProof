@@ -15,8 +15,10 @@ const mocked = vi.hoisted(() => ({
   decisionsUpdateOne: vi.fn(),
   eventsToArray: vi.fn(),
   issue: vi.fn(),
+  advance: vi.fn(),
 }));
 vi.mock('./credential', () => ({ issueCredentialAutomatically: mocked.issue }));
+vi.mock('./attempt-state', () => ({ advanceAttemptState: mocked.advance }));
 
 vi.mock('./db', () => ({
   db: mocked.db,
@@ -196,5 +198,17 @@ describe('emissão automática a partir da decisão', () => {
       await decideAttempt(session, String(attemptId));
     }
     expect(mocked.issue).not.toHaveBeenCalled();
+  });
+
+  it('a decisão move a tentativa enviada para o estado final antes de emitir', async () => {
+    const order: string[] = [];
+    mocked.advance.mockImplementation(async () => { order.push('estado'); return true; });
+    mocked.issue.mockImplementation(async () => { order.push('emissão'); return null; });
+    for (const [outcome, passed, state] of [['aprovar', true, 'approved'], ['reprovar', false, 'failed'], ['anular', true, 'awaiting_review']] as const) {
+      mocked.decisionsFindOne.mockResolvedValueOnce(decision(outcome, passed));
+      await decideAttempt(session, String(attemptId));
+      expect(mocked.advance).toHaveBeenLastCalledWith({}, attemptId, ['submitted'], state);
+    }
+    expect(order).toEqual(['estado', 'emissão', 'estado', 'estado']);
   });
 });

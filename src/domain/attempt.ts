@@ -11,15 +11,17 @@ export type AttemptState = (typeof ATTEMPT_STATES)[number];
 const NEXT: Record<AttemptState, readonly AttemptState[]> = {
   created: ['in_progress'],
   in_progress: ['submitted', 'disqualified'],
-  submitted: ['queued'],
+  // A decisão do servidor é registrada direto sobre a prova enviada (correção e defesa não usam a fila).
+  submitted: ['queued', 'approved', 'failed', 'awaiting_review'],
   queued: ['evaluating', 'infra_failure'],
   evaluating: ['awaiting_defense', 'awaiting_review', 'failed', 'infra_failure'],
   awaiting_defense: ['awaiting_review', 'approved', 'failed', 'infra_failure'],
   awaiting_review: ['approved', 'failed'],
   // Falha da plataforma volta para a fila sem penalizar o aluno.
   infra_failure: ['queued'],
-  approved: [],
-  failed: [],
+  // Só a contestação reabre uma decisão, sempre para revisão humana.
+  approved: ['awaiting_review'],
+  failed: ['awaiting_review'],
   disqualified: [],
 };
 
@@ -36,6 +38,12 @@ export const canTransition = (from: AttemptState, to: AttemptState) => NEXT[from
 export function transition(from: AttemptState, to: AttemptState): AttemptState {
   if (!canTransition(from, to)) throw new InvalidTransitionError(from, to);
   return to;
+}
+
+/** Estado que a decisão (do servidor ou da revisão humana) imprime na tentativa. Anulação exige revisão humana. */
+export function decisionState(outcome: 'aprovar' | 'reprovar' | 'anular', reviewed = false): AttemptState {
+  if (outcome === 'aprovar') return 'approved';
+  return outcome === 'anular' && !reviewed ? 'awaiting_review' : 'failed';
 }
 
 export const STATE_LABEL: Record<AttemptState, string> = {

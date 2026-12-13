@@ -1,11 +1,13 @@
 import 'server-only';
 import { MongoServerError, ObjectId, type Db } from 'mongodb';
+import { decisionState } from '@/domain/attempt';
 import { resolveDecision } from '@/domain/decision';
 import { validateCandidateAnswers } from '@/domain/candidate-answers';
 import { writtenDefenseLines } from '@/domain/defense-material';
 import { canDecideAttempt, decisionSignals, readyScore } from '@/domain/decision-readiness';
 import { integrityIndex } from '@/domain/integrity';
 import { DEFAULT_POLICY } from '@/domain/scoring';
+import { advanceAttemptState } from './attempt-state';
 import { issueCredentialAutomatically } from './credential';
 import { col, db, type AttemptDoc, type DecisionDoc, type SubmissionDoc } from './db';
 import { getFrontBAttemptContext } from './front-b-attempt-context';
@@ -80,8 +82,9 @@ export async function decideAttempt(session: Session, attemptId: string): Promis
     integrityIndex: integrityIndex(events), createdAt: new Date() }));
 }
 
-/** Decisão aprovada emite o certificado sem ação do aluno; reler a decisão retoma uma emissão que falhou. */
+/** A decisão encerra a tentativa enviada; aprovada, emite o certificado sem ação do aluno. Reler retoma o que falhou. */
 async function issueWhenApproved(decision: DecisionDoc): Promise<DecisionDoc> {
+  await advanceAttemptState(await db(), decision.attemptId, ['submitted'], decisionState(decision.decision.outcome));
   if (decision.decision.outcome === 'aprovar' && decision.score.passed) await issueCredentialAutomatically(decision.attemptId);
   return decision;
 }
