@@ -15,6 +15,8 @@ import { uploadOutputs } from '@/app/submission-actions';
 import { acceptConsent } from '@/app/consent-actions';
 import { ensureAttemptExam, QuestionBankUnavailableError } from '@/server/data-engineer-exam';
 import { getAiCorrection } from '@/server/ai-correction';
+import { normalizeAiCorrectionStatus } from '@/domain/ai-correction-status';
+import { retryAiCorrectionAction } from '@/app/exam-answer-actions';
 import { EXAM_QUIT_PATH } from '@/domain/exam-browser';
 import { getTrack } from '@/domain/tracks';
 
@@ -91,8 +93,13 @@ export default async function Desafio({ params }: PageProps<'/tentativas/[id]/de
       {aiCorrection?.status === 'completed' && aiCorrection.grade ? <>
         <p>Análise: <b>{aiCorrection.grade.analysisPoints} de 20</b> · Prática: <b>{aiCorrection.grade.practicePoints} de 30</b> · Qualidade: <b>{aiCorrection.grade.qualityPoints} de 15</b>.</p>
         <p className="small muted">Correção registrada com modelo {aiCorrection.model} e prompt {aiCorrection.promptVersion}.{dataEngineer && ' A avaliação da entrevista aparece no resultado.'}</p>
-      </> : aiCorrection?.status === 'error'
-        ? <p className="small" role="status">A correção por IA não foi concluída. Suas respostas foram preservadas para revisão, sem reprovação automática.</p>
+      </> : aiCorrection && normalizeAiCorrectionStatus(aiCorrection.status) === 'infra_failure'
+        ? <>
+          <p className="small" role="status">A correção por IA não foi concluída por uma falha da plataforma. Suas respostas foram preservadas, sem reprovação e sem gastar outra tentativa.</p>
+          <ActionForm action={retryAiCorrectionAction} submit="Reprocessar correção">
+            <input type="hidden" name="attemptId" value={id} />
+          </ActionForm>
+        </>
         : <p className="small" role="status">A correção por IA está pendente. Suas respostas foram preservadas.</p>}
     </section>}
     {own && attempt.state === 'submitted'

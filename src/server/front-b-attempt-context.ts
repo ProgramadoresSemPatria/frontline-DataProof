@@ -2,6 +2,7 @@ import 'server-only';
 import { validateCandidateAnswers } from '@/domain/candidate-answers';
 import { FrontBAttemptContextSchema, FrontBExecutionSchema, type FrontBExecution, type FrontBCorrection, type FrontBInterviewSource } from '@/domain/front-b-attempt-contract';
 import { toPublicExam, type GeneratedExam } from '@/domain/question-generator';
+import { normalizeAiCorrectionStatus } from '@/domain/ai-correction-status';
 import { col, db } from './db';
 import { getOwnAttempt, PolicyError } from './learning';
 import type { Session } from './session';
@@ -84,7 +85,7 @@ export async function getFrontBAttemptContext(session: Session, attemptId: strin
   if (!storedCorrection) correction = { status: 'not_requested' };
   else if (storedCorrection.status === 'completed' && storedCorrection.grade) {
     correction = { status: 'completed', grade: storedCorrection.grade };
-  } else if (storedCorrection.status === 'pending') correction = { status: 'pending' };
+  } else if (normalizeAiCorrectionStatus(storedCorrection.status) === 'queued') correction = { status: 'pending' };
   else correction = { status: 'error' };
 
   const interviewSource = buildInterviewSource(attempt.privateExam, answers, correction);

@@ -225,6 +225,15 @@ describe('emissão interna de credencial', () => {
       expect(warn).toHaveBeenCalledWith('Falha na emissão automática do certificado:', 'banco fora');
       warn.mockRestore();
     });
+
+    it('registra falha que não é Error sem derrubar quem chamou', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      await stubConfig();
+      mocked.insertOne.mockRejectedValueOnce('falha crua');
+      await expect(issueCredentialAutomatically(attemptId)).resolves.toBeNull();
+      expect(warn).toHaveBeenCalledWith('Falha na emissão automática do certificado:', 'falha crua');
+      warn.mockRestore();
+    });
   });
 
   it('cobre validações de URL/JSON na config, erros inesperados, trilha desconhecida e falhas de e-mail', async () => {
