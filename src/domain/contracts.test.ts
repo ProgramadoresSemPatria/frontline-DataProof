@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { CandidateAnswerSchema, GenerateExamRequestSchema, QuestionTemplateSchema } from './contracts';
+import {
+  CandidateAnswerSchema,
+  GenerateExamRequestSchema,
+  QuestionBankSchema,
+  QuestionParameterSchema,
+  QuestionTemplateSchema,
+  RubricSchema,
+} from './contracts';
 
 const analysisTemplate = {
   id: 'analise-1',
@@ -48,11 +55,46 @@ describe('contratos da prova', () => {
     expect(request.selection).toEqual({ analysisCount: 6, practiceCount: 2 });
   });
 
-  it('recusa identificadores repetidos nas alternativas', () => {
+  it('recusa identificadores repetidos em rubricas, parâmetros, alternativas, exemplos visíveis e banco', () => {
+    expect(RubricSchema.safeParse({
+      version: 'v1',
+      criteria: [
+        { id: 'c1', description: 'A', maxPoints: 1 },
+        { id: 'c1', description: 'B', maxPoints: 1 },
+      ],
+    }).success).toBe(false);
+
+    expect(QuestionParameterSchema.safeParse({ key: 'n', values: [1, 1] }).success).toBe(false);
+
+    expect(QuestionTemplateSchema.safeParse({
+      ...analysisTemplate,
+      parameters: [
+        { key: 'dup', values: [1, 2] },
+        { key: 'dup', values: [3, 4] },
+      ],
+    }).success).toBe(false);
+
     expect(QuestionTemplateSchema.safeParse({
       ...analysisTemplate,
       options: [{ id: 'a', textTemplate: 'A' }, { id: 'a', textTemplate: 'B' }],
     }).success).toBe(false);
+
+    expect(QuestionTemplateSchema.safeParse({
+      id: 'pratica-dup',
+      profile: 'full-stack',
+      kind: 'practice',
+      points: 10,
+      parameters: [],
+      language: 'typescript',
+      promptTemplate: 'Implemente.',
+      visibleExamples: [
+        { id: 'ex-1', description: 'A', inputTemplate: '1', expectedOutputTemplate: '1' },
+        { id: 'ex-1', description: 'B', inputTemplate: '2', expectedOutputTemplate: '2' },
+      ],
+      rubric: { version: 'v1', criteria: [{ id: 'c1', description: 'Ok', maxPoints: 10 }] },
+    }).success).toBe(false);
+
+    expect(QuestionBankSchema.safeParse([analysisTemplate, analysisTemplate]).success).toBe(false);
   });
 
   it('valida respostas separadas para análise e prática sem aceitar campos de nota do cliente', () => {

@@ -51,9 +51,9 @@ export async function correctSubmittedAttempt(attemptId: ObjectId): Promise<AiCo
     if (!apiKey.trim()) throw new Error('A chave OpenAI não está configurada.');
     let privateExam = attempt.privateExam;
     if (!privateExam.qualityRubric) {
-      const bank = attempt.trackId === 'data-engineer'
-        ? await loadDataEngineerQuestionBank()
-        : await loadProfileQuestionBank(attempt.trackId);
+      const bank = await (attempt.trackId === 'data-engineer'
+        ? loadDataEngineerQuestionBank()
+        : loadProfileQuestionBank(attempt.trackId));
       if (bank.version !== privateExam.questionBankVersion || !bank.qualityRubric) {
         throw new Error('Rubrica privada de qualidade indisponível para a versão da prova.');
       }

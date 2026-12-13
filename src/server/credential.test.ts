@@ -3,13 +3,14 @@ import { MongoServerError, ObjectId } from 'mongodb';
 import { DEFAULT_POLICY } from '@/domain/scoring';
 import type { AttemptDoc, CredentialDoc } from './db';
 import type { Session } from './session';
-import { credentialIssueConfig, getOwnCredentialStatus, issueApprovedCredential, type CredentialIssueConfig } from './credential';
+import { credentialIssueConfig, getOwnCredentialStatus, issueApprovedCredential, issueCredentialAutomatically, type CredentialIssueConfig } from './credential';
 
 vi.mock('server-only', () => ({}));
-const mocked = vi.hoisted(() => ({ getOwnAttempt: vi.fn(), findOne: vi.fn(), decision: vi.fn(), submission: vi.fn(), appeal: vi.fn(), insertOne: vi.fn(), findUser: vi.fn(), sendEmail: vi.fn(), counter: vi.fn(), db: vi.fn() }));
+const mocked = vi.hoisted(() => ({ getOwnAttempt: vi.fn(), findOne: vi.fn(), decision: vi.fn(), submission: vi.fn(), appeal: vi.fn(), insertOne: vi.fn(), findUser: vi.fn(), sendEmail: vi.fn(), counter: vi.fn(), db: vi.fn(), findAttempt: vi.fn() }));
 vi.mock('./learning', () => ({ getOwnAttempt: mocked.getOwnAttempt, PolicyError: class PolicyError extends Error {} }));
 vi.mock('./email', () => ({ sendCertificateEmail: mocked.sendEmail }));
 vi.mock('./db', () => ({ db: mocked.db, col: {
+  attempts: () => ({ findOne: mocked.findAttempt }),
   credentials: () => ({ findOne: mocked.findOne, insertOne: mocked.insertOne }),
   decisions: () => ({ findOne: mocked.decision }),
   submissions: () => ({ find: () => ({ sort: () => ({ limit: () => ({ next: mocked.submission }) }) }) }),
@@ -46,6 +47,7 @@ describe('emissão interna de credencial', () => {
     mocked.findUser.mockResolvedValue({ email: 'aluno@example.test', name: 'Aluno' });
     mocked.sendEmail.mockResolvedValue({ id: 'email-1' });
     mocked.counter.mockResolvedValue({ next: 0 });
+    mocked.findAttempt.mockResolvedValue(attempt);
   });
   afterEach(() => vi.unstubAllEnvs());
 
@@ -68,6 +70,9 @@ describe('emissão interna de credencial', () => {
     mocked.findOne.mockResolvedValue({ _id: credentialId, status: 'revoked' });
     await expect(getOwnCredentialStatus(session, String(attemptId))).resolves.toEqual({ status: 'issued', id: credentialId.toHexString() });
     mocked.getOwnAttempt.mockResolvedValueOnce({ ...attempt, userId: new ObjectId() });
+    await expect(getOwnCredentialStatus(session, String(attemptId))).resolves.toEqual({ status: 'ineligible' });
+    mocked.findOne.mockResolvedValueOnce(null);
+    mocked.decision.mockResolvedValueOnce(null);
     await expect(getOwnCredentialStatus(session, String(attemptId))).resolves.toEqual({ status: 'ineligible' });
   });
 
@@ -174,5 +179,117 @@ describe('emissão interna de credencial', () => {
     expect(mocked.sendEmail).toHaveBeenCalledTimes(2);
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
+  });
+
+  describe('emissão automática', () => {
+    async function stubConfig() {
+      const config = await testConfig();
+      vi.stubEnv('CREDENTIAL_BASE_URL', config.baseUrl);
+      vi.stubEnv('CREDENTIAL_ISSUER_NAME', config.issuerName);
+      vi.stubEnv('CREDENTIAL_SIGNING_KEY_JSON', JSON.stringify(config.signingKey));
+    }
+
+    it('emite sem sessão do aluno e avisa o titular por e-mail', async () => {
+      await stubConfig();
+      let saved: CredentialDoc | undefined;
+      mocked.findOne.mockImplementation(async () => saved ?? null);
+      mocked.insertOne.mockImplementation(async (record: CredentialDoc) => { saved = record; return { insertedId: record._id }; });
+      const issued = await issueCredentialAutomatically(attemptId);
+      expect(issued).toMatchObject({ status: 'active', attemptId, userId });
+      expect(mocked.findUser).toHaveBeenCalledWith({ _id: userId }, expect.anything());
+      expect(mocked.sendEmail).toHaveBeenCalledOnce();
+      await expect(issueCredentialAutomatically(attemptId)).resolves.toBe(saved);
+      expect(mocked.insertOne).toHaveBeenCalledOnce();
+    });
+
+    it('não emite sem decisão aprovada, com contestação pendente ou tentativa inexistente', async () => {
+      await stubConfig();
+      mocked.decision.mockResolvedValueOnce({ ...approvedDecision, decision: { outcome: 'reprovar' } });
+      await expect(issueCredentialAutomatically(attemptId)).resolves.toBeNull();
+      mocked.appeal.mockResolvedValueOnce({ _id: new ObjectId() });
+      await expect(issueCredentialAutomatically(attemptId)).resolves.toBeNull();
+      mocked.findAttempt.mockResolvedValueOnce(null);
+      await expect(issueCredentialAutomatically(attemptId)).resolves.toBeNull();
+      expect(mocked.insertOne).not.toHaveBeenCalled();
+    });
+
+    it('sem configuração ou com falha não derruba quem chamou e mantém a emissão manual', async () => {
+      vi.stubEnv('CREDENTIAL_SIGNING_KEY_JSON', undefined);
+      await expect(issueCredentialAutomatically(attemptId)).resolves.toBeNull();
+      expect(mocked.insertOne).not.toHaveBeenCalled();
+
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      await stubConfig();
+      mocked.insertOne.mockRejectedValueOnce(new Error('banco fora'));
+      await expect(issueCredentialAutomatically(attemptId)).resolves.toBeNull();
+      expect(warn).toHaveBeenCalledWith('Falha na emissão automática do certificado:', 'banco fora');
+      warn.mockRestore();
+    });
+  });
+
+  it('cobre validações de URL/JSON na config, erros inesperados, trilha desconhecida e falhas de e-mail', async () => {
+    vi.stubEnv('CREDENTIAL_BASE_URL', 'nao-e-url');
+    vi.stubEnv('CREDENTIAL_ISSUER_NAME', 'DataProof');
+    vi.stubEnv('CREDENTIAL_SIGNING_KEY_JSON', '{}');
+    expect(() => credentialIssueConfig()).toThrow('origem HTTPS');
+
+    vi.stubEnv('CREDENTIAL_BASE_URL', 'http://example.test');
+    expect(() => credentialIssueConfig()).toThrow('origem HTTPS');
+
+    vi.stubEnv('CREDENTIAL_BASE_URL', 'https://example.test');
+    vi.stubEnv('CREDENTIAL_SIGNING_KEY_JSON', '{invalido');
+    expect(() => credentialIssueConfig()).toThrow('Chave de credencial inválida');
+
+    const config = await testConfig();
+    vi.stubEnv('CREDENTIAL_BASE_URL', config.baseUrl);
+    vi.stubEnv('CREDENTIAL_ISSUER_NAME', config.issuerName);
+    vi.stubEnv('CREDENTIAL_SIGNING_KEY_JSON', JSON.stringify({ ...config.signingKey, id: 'https://example.test/issuers/dataproof#outro' }));
+    expect(() => credentialIssueConfig()).toThrow('Chave de credencial inválida');
+
+    // Erro não-configuração em getOwnCredentialStatus deve propagar
+    const canParseSpy = vi.spyOn(URL, 'canParse').mockImplementationOnce(() => { throw new TypeError('falha inesperada'); });
+    await expect(getOwnCredentialStatus(session, String(attemptId))).rejects.toThrow('falha inesperada');
+    canParseSpy.mockRestore();
+
+    // Trilha desconhecida em signAttemptCredential
+    mocked.getOwnAttempt.mockResolvedValueOnce({ ...attempt, trackId: 'inexistente' as never });
+    await expect(issueApprovedCredential(session, String(attemptId), config)).rejects.toThrow('Trilha não reconhecida');
+
+    // Erro não-11000 no insertOne propaga
+    mocked.insertOne.mockRejectedValueOnce(new Error('erro mongo'));
+    await expect(issueApprovedCredential(session, String(attemptId), config)).rejects.toThrow('erro mongo');
+
+    // Credencial não persistida após insertOne sem erro
+    mocked.insertOne.mockResolvedValueOnce({ insertedId: new ObjectId() });
+    mocked.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce(null);
+    await expect(issueApprovedCredential(session, String(attemptId), config)).rejects.toThrow('não foi persistida');
+
+    // notifyCertificateIssued: usuário sem email, e-mail não configurado e erro não-Error
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let saved: CredentialDoc | undefined;
+    mocked.findOne.mockImplementation(async () => saved ?? null);
+    mocked.insertOne.mockImplementation(async (record: CredentialDoc) => { saved = record; return { insertedId: record._id }; });
+
+    mocked.findUser.mockResolvedValueOnce(null);
+    await issueApprovedCredential(session, String(attemptId), config);
+    expect(mocked.sendEmail).not.toHaveBeenCalled();
+
+    saved = undefined;
+    mocked.sendEmail.mockRejectedValueOnce(new Error('Envio de e-mail não configurado.'));
+    await issueApprovedCredential(session, String(attemptId), config);
+    expect(warn).not.toHaveBeenCalled();
+
+    saved = undefined;
+    mocked.sendEmail.mockRejectedValueOnce('falha textual');
+    await issueApprovedCredential(session, String(attemptId), config);
+    expect(warn).toHaveBeenCalledWith('Falha ao enviar o certificado por e-mail:', 'falha textual');
+    warn.mockRestore();
+
+    // Fallback para credentialIssueConfig() quando config é omitido
+    saved = undefined;
+    vi.stubEnv('CREDENTIAL_BASE_URL', config.baseUrl);
+    vi.stubEnv('CREDENTIAL_ISSUER_NAME', config.issuerName);
+    vi.stubEnv('CREDENTIAL_SIGNING_KEY_JSON', JSON.stringify(config.signingKey));
+    await expect(issueApprovedCredential(session, String(attemptId))).resolves.toMatchObject({ status: 'active' });
   });
 });

@@ -1,16 +1,21 @@
 import { z } from 'zod';
 
 /** Eventos de integridade enviados pelo navegador ou pelo app (ver docs/integrity.md). */
-export const INTEGRITY_EVENT_TYPES = [
+export const CLIENT_INTEGRITY_EVENT_TYPES = [
   'saiu_tela_cheia', 'trocou_aba', 'perdeu_foco', 'tentou_colar', 'segunda_sessao',
   'sem_rosto', 'dois_rostos', 'camera_indisponivel', 'sem_batimento', 'segundo_monitor',
   'fala_continua', 'microfone_indisponivel', 'execucao_codigo',
 ] as const;
+/** Todos os eventos de integridade, incluindo sinais gerados exclusivamente no servidor. */
+export const INTEGRITY_EVENT_TYPES = [
+  ...CLIENT_INTEGRITY_EVENT_TYPES,
+  'envio_similar',
+] as const;
 export type IntegrityEventType = (typeof INTEGRITY_EVENT_TYPES)[number];
 
-/** Só texto curto como evidência; imagens nunca passam por aqui. */
+/** Só texto curto como evidência; imagens nunca passam por aqui. Sinais de servidor não são aceitos do cliente. */
 export const clientEventSchema = z.object({
-  type: z.enum(INTEGRITY_EVENT_TYPES),
+  type: z.enum(CLIENT_INTEGRITY_EVENT_TYPES),
   durationMs: z.number().int().min(0).max(3_600_000).optional(),
   evidence: z.string().max(500).optional(),
 });
@@ -28,7 +33,7 @@ export type ClientEvent = z.infer<typeof clientEventSchema>;
 export const EVENT_WEIGHTS: Record<IntegrityEventType, number> = {
   saiu_tela_cheia: 3, trocou_aba: 3, perdeu_foco: 2, tentou_colar: 3, segunda_sessao: 15,
   sem_rosto: 8, dois_rostos: 25, camera_indisponivel: 20, sem_batimento: 5, segundo_monitor: 10,
-  fala_continua: 3, microfone_indisponivel: 10, execucao_codigo: 0,
+  fala_continua: 3, microfone_indisponivel: 10, execucao_codigo: 0, envio_similar: 15,
 };
 const WEAK = new Set<IntegrityEventType>(['saiu_tela_cheia', 'trocou_aba', 'perdeu_foco']);
 
@@ -71,7 +76,7 @@ export const EVENT_LABELS: Record<IntegrityEventType, string> = {
   tentou_colar: 'Tentou colar', segunda_sessao: 'Prova aberta em outra aba', sem_rosto: 'Rosto não detectado',
   dois_rostos: 'Mais de um rosto', camera_indisponivel: 'Câmera indisponível', sem_batimento: 'Sem sinal da sessão', segundo_monitor: 'Segundo monitor',
   fala_continua: 'Fala contínua', microfone_indisponivel: 'Microfone indisponível',
-  execucao_codigo: 'Execução de código',
+  execucao_codigo: 'Execução de código', envio_similar: 'Envio similar a outra tentativa',
 };
 
 /** Detecção de rosto: alerta após 5 s sem rosto ou 2 amostras seguidas com 2+ rostos. */

@@ -39,7 +39,6 @@ export async function evaluateDefense(session: Session, attemptId: string): Prom
     answers: [...submission.interviewQuestions.questions, currentFollowup(submission, attempt)!].map((question, index) => ({ question, transcript: transcripts[index] })),
   };
   const allowedQuotes = defenseQuoteOptions(transcripts);
-  if (!allowedQuotes.length) throw new PolicyError('A transcrição não contém trechos para avaliação. Solicite revisão humana.');
   return generateDefenseStage(submissions, submission, 'defenseEvaluation', { defenseEvaluation: { $exists: false } },
     doc => doc.defenseEvaluation, async () => {
       const response = await fetch('https://api.openai.com/v1/responses', {
