@@ -44,6 +44,18 @@ describe('indicadores administrativos', () => {
     expect(JSON.stringify(result)).not.toContain('def solve');
   });
 
+  it('agrupa tentativas do mesmo candidato e trilha em uma linha', () => {
+    const secondAttempt = { ...attempt, id: 'attempt-2' };
+    const result = summarizeAdminInsights([attempt, secondAttempt], [
+      { attemptId: attempt.id, grade },
+      { attemptId: secondAttempt.id, grade },
+    ]);
+    expect(result.popularity[0]).toMatchObject({ attempts: 2, candidates: 1 });
+    expect(result.totalCandidates).toBe(1);
+    expect(result.candidates).toHaveLength(1);
+    expect(result.candidates[0]).toMatchObject({ successes: 0, errors: 4, assessed: 4 });
+  });
+
   it('ignora uma correção de outra versão do banco', () => {
     const result = summarizeAdminInsights([attempt], [{ attemptId: attempt.id,
       grade: { ...grade, questionBankVersion: 'bank-v2' } }]);
