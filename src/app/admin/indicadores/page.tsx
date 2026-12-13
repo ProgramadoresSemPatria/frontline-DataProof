@@ -42,6 +42,7 @@ export default async function IndicadoresAdmin() {
       <section className="card" aria-label="Resultados por candidato">
         <h2>Resultados por candidato</h2>
         <p className="muted">Acerto: alternativa correta ou pelo menos 80% do critério prático. Erro: alternativa incorreta ou menos de 50% do critério. Resultados intermediários não entram nessas duas colunas.</p>
+        <p className="muted">Exibindo {data.displayedCandidates} de {data.totalCandidates} candidatos no período e amostra analisados. Cada candidato aparece uma vez por trilha; os resultados somam suas tentativas corrigidas.</p>
         {data.candidates.length ? <div style={{ overflowX: 'auto' }}><table><thead><tr><th>Candidato</th><th>Trilha</th><th>Acertos</th><th>Erros</th><th>Maior acerto</th><th>Maior dificuldade</th><th>Itens avaliados</th></tr></thead>
           <tbody>{data.candidates.map((row, index) => <tr key={`${row.userId}-${row.trackId}-${index}`}>
             <td>{row.name}<br /><span className="muted small">{row.email}</span></td><td>{trackName(row.trackId)}</td>
