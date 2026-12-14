@@ -14,7 +14,6 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     "dataproof-exam/**",
     "public/mediapipe/wasm/**",
-    "public/browser-runtime/**",
     "playwright-report/**",
     "test-results/**",
     "coverage/**",

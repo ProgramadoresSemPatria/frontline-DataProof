@@ -1,4 +1,4 @@
-import { CandidateAnswersSchema, type CandidateAnswers } from './contracts';
+import { CandidateAnswersSchema, withoutLegacyPractice, type CandidateAnswers } from './contracts';
 import type { GeneratedExam } from './question-generator';
 
 export class InvalidCandidateAnswersError extends Error {
@@ -7,16 +7,18 @@ export class InvalidCandidateAnswersError extends Error {
   }
 }
 
-/** Valida respostas como dados do candidato: IDs e tipos pertencem à prova, sem notas controladas pelo cliente. */
+/**
+ * Valida respostas como dados do candidato: IDs e tipos pertencem à prova, sem notas controladas pelo cliente.
+ * Respostas `practice` de tentativas antigas são ignoradas.
+ */
 export function validateCandidateAnswers(exam: GeneratedExam, input: unknown): CandidateAnswers {
-  const answers = CandidateAnswersSchema.parse(input);
+  const answers = CandidateAnswersSchema.parse(withoutLegacyPractice(input));
   const questions = new Map(exam.questions.map((question) => [question.id, question]));
 
   for (const answer of answers) {
     const question = questions.get(answer.questionId);
     if (!question || question.kind !== answer.kind) throw new InvalidCandidateAnswersError();
-    if (question.kind === 'analysis' && answer.kind === 'analysis'
-      && answer.selectedOptionId !== null
+    if (answer.selectedOptionId !== null
       && !question.options.some((option) => option.id === answer.selectedOptionId)) {
       throw new InvalidCandidateAnswersError();
     }

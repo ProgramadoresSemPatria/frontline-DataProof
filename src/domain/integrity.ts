@@ -13,9 +13,12 @@ export const INTEGRITY_EVENT_TYPES = [
 ] as const;
 export type IntegrityEventType = (typeof INTEGRITY_EVENT_TYPES)[number];
 
-/** Só texto curto como evidência; imagens nunca passam por aqui. Sinais de servidor não são aceitos do cliente. */
+/**
+ * Só texto curto como evidência; imagens nunca passam por aqui. Sinais de servidor não são aceitos do cliente.
+ * `execucao_codigo` existe só para ler tentativas antigas: a prova não tem mais editor de código.
+ */
 export const clientEventSchema = z.object({
-  type: z.enum(CLIENT_INTEGRITY_EVENT_TYPES),
+  type: z.enum(CLIENT_INTEGRITY_EVENT_TYPES).exclude(['execucao_codigo']),
   durationMs: z.number().int().min(0).max(3_600_000).optional(),
   evidence: z.string().max(500).optional(),
 });
@@ -49,7 +52,7 @@ export function integrityIndex(events: { type: IntegrityEventType; durationMs?: 
 }
 
 /** Versão do termo de consentimento LGPD; mudar o texto exige nova versão (e novo aceite). */
-export const CONSENT_VERSION = 'lgpd-2026-12-v4';
+export const CONSENT_VERSION = 'lgpd-2026-12-v6';
 
 /** Eventos e fotos de integridade são apagados pelo banco (índice TTL) após este prazo. */
 export const RETENTION_DAYS = 90;

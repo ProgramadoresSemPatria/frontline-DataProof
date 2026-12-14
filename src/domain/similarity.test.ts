@@ -10,52 +10,29 @@ import {
   tokenizeNormalized,
 } from './similarity';
 
-const sampleCode = `
-def limpar_vendas(registros):
-    vistos = set()
-    saida = []
-    for linha in registros:
-        chave = (linha["pedido_id"], linha["loja_id"])
-        if chave in vistos:
-            continue
-        vistos.add(chave)
-        receita = int(linha["quantidade"]) * int(linha["preco_unitario"])
-        saida.append({"pedido_id": linha["pedido_id"], "loja_id": linha["loja_id"], "receita": receita})
-    return saida
-`;
+const justification1 = 'Deduplico os registros pela chave de pedido e loja antes de somar a receita diária, porque o lote reenviado repete linhas e a soma ficaria inflada.';
+const justification2 = 'Verifico que a reexecução do mesmo lote mantém o total por loja e data, comparando a contagem de chaves únicas com a saída anterior.';
 
 const answersA: CandidateAnswers = [
-  { kind: 'practice', questionId: 'q1', code: sampleCode },
-  { kind: 'analysis', questionId: 'q2', selectedOptionId: 'a', justification: 'Deduplicamos por pedido e loja antes de somar a receita diária.' },
+  { kind: 'analysis', questionId: 'q1', selectedOptionId: 'a', justification: justification1 },
+  { kind: 'analysis', questionId: 'q2', selectedOptionId: 'a', justification: justification2 },
 ];
 
 const answersFormattedDifferently: CandidateAnswers = [
-  {
-    kind: 'practice',
-    questionId: 'q1',
-    code: `# comentário adicionado\n${sampleCode.replace(/    /g, '  ').toUpperCase()}`,
-  },
-  { kind: 'analysis', questionId: 'q2', selectedOptionId: 'a', justification: 'Deduplicamos por pedido e loja antes de somar a receita diaria.' },
+  { kind: 'analysis', questionId: 'q1', selectedOptionId: 'b', justification: justification1.toUpperCase().replace('diária', 'diaria') },
+  { kind: 'analysis', questionId: 'q2', selectedOptionId: 'a', justification: `  ${justification2.replace(/ /g, '   ')}` },
 ];
 
 const answersDifferent: CandidateAnswers = [
-  {
-    kind: 'practice',
-    questionId: 'q1',
-    code: `
-SELECT store_code, sale_date, SUM(units * unit_price_cents) AS gross_total
-FROM staging_orders
-WHERE canceled_at IS NULL
-GROUP BY store_code, sale_date
-HAVING COUNT(*) >= 1
-ORDER BY sale_date DESC, store_code ASC;
-`,
-  },
-  { kind: 'analysis', questionId: 'q2', selectedOptionId: 'b', justification: 'A agregação SQL filtra cancelamentos e ordena por data.' },
+  { kind: 'analysis', questionId: 'q1', selectedOptionId: 'c', justification: 'O filtro de cancelamentos precisa vir antes da agregação, senão pedidos estornados entram no faturamento do dia e distorcem o relatório.' },
+  { kind: 'analysis', questionId: 'q2', selectedOptionId: 'b', justification: 'Prefiro particionar por data de venda para que o reprocessamento substitua apenas o dia afetado sem reescrever o histórico inteiro.' },
 ];
 
+/** Tentativas antigas no Mongo ainda podem trazer itens de código; eles não entram na comparação. */
+const legacyCode = { kind: 'practice', questionId: 'q0', code: 'def limpar(registros):\n    return sorted(set(registros))\n' } as unknown as CandidateAnswers[number];
+
 describe('similaridade entre envios da mesma trilha (P42)', () => {
-  it('detecta envios idênticos ou com variações de formatação e comentários', () => {
+  it('detecta justificativas iguais com variações de caixa, acento e espaçamento', () => {
     const matches = findSimilarSubmissions(
       { attemptId: 'att-2', userId: 'user-2', answers: answersFormattedDifferently },
       [{ attemptId: 'att-1', userId: 'user-1', answers: answersA }],
@@ -82,13 +59,23 @@ describe('similaridade entre envios da mesma trilha (P42)', () => {
     expect(sameUser).toEqual([]);
 
     const shortAnswers: CandidateAnswers = [
-      { kind: 'practice', questionId: 'q1', code: 'return 1' },
+      { kind: 'analysis', questionId: 'q1', selectedOptionId: 'a', justification: 'Removi duplicatas.' },
     ];
     const shortMatch = findSimilarSubmissions(
       { attemptId: 'att-4', userId: 'user-4', answers: shortAnswers },
       [{ attemptId: 'att-5', userId: 'user-5', answers: shortAnswers }],
     );
     expect(shortMatch).toEqual([]);
+  });
+
+  it('compara só justificativas e ignora código de tentativas antigas', () => {
+    expect(extractComparableText([legacyCode, ...answersA])).toBe(`${justification1}\n${justification2}`);
+    const onlyLegacy = [legacyCode, legacyCode, legacyCode] as CandidateAnswers;
+    expect(findSimilarSubmissions(
+      { attemptId: 'att-6', userId: 'user-6', answers: onlyLegacy },
+      [{ attemptId: 'att-7', userId: 'user-7', answers: onlyLegacy }],
+      { minTokens: 1 },
+    )).toEqual([]);
   });
 
   it('lida com entradas vazias de forma segura', () => {

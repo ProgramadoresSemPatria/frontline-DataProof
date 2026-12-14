@@ -1,5 +1,5 @@
 import { MongoClient } from 'mongodb';
-import { assertProductionProfileBankVersion, ProfileQuestionBankSchema } from '../src/domain/data-engineer/question-bank-contract';
+import { assertProductionProfileBankVersion, ProfileQuestionBankSchema, withoutLegacyBankContent } from '../src/domain/data-engineer/question-bank-contract';
 
 async function main() {
   const { MONGODB_URI, MONGODB_DB = 'dataproof' } = process.env;
@@ -9,22 +9,18 @@ async function main() {
     const collection = client.db(MONGODB_DB).collection<{
       _id: string;
       version: string;
-      qualityRubric: unknown;
       templates: unknown[];
     }>('questionBanks');
     for (const profile of ['full-stack', 'ai-engineer'] as const) {
       const document = await collection.findOne({ _id: profile });
       if (!document) throw new Error(`Banco ${profile} não encontrado em ${MONGODB_DB}.`);
-      const bank = ProfileQuestionBankSchema.parse({
+      const bank = ProfileQuestionBankSchema.parse(withoutLegacyBankContent({
         profile,
         version: document.version,
-        qualityRubric: document.qualityRubric,
         templates: document.templates,
-      });
+      }));
       assertProductionProfileBankVersion(bank.version);
-      const analysis = bank.templates.filter((template) => template.kind === 'analysis').length;
-      const practice = bank.templates.filter((template) => template.kind === 'practice').length;
-      console.log(`${profile}: ${bank.version}, ${analysis} análises e ${practice} práticas; contrato válido.`);
+      console.log(`${profile}: ${bank.version}, ${bank.templates.length} análises; contrato válido.`);
     }
   } finally {
     await client.close();

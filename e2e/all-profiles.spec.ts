@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
+import { completeCheckIn } from './checkin';
 
 const profiles = [
-  { id: 'data-engineer', title: 'Data Engineer', language: 'python' },
-  { id: 'full-stack', title: 'Full Stack Engineer', language: 'typescript' },
-  { id: 'ai-engineer', title: 'AI Engineer', language: 'ai-python' },
+  { id: 'data-engineer', title: 'Data Engineer' },
+  { id: 'full-stack', title: 'Full Stack Engineer' },
+  { id: 'ai-engineer', title: 'AI Engineer' },
 ] as const;
 
 test('A9: os três perfis percorrem o mesmo fluxo de tentativa e envio', async ({ page }) => {
@@ -32,23 +33,24 @@ test('A9: os três perfis percorrem o mesmo fluxo de tentativa e envio', async (
 
     await page.getByLabel(/Li e aceito/).check();
     await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
+    await completeCheckIn(page);
     await page.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();
 
     const exam = page.getByRole('region', { name: `Questões da prova ${profile.title}` });
     await expect(exam).toBeVisible();
     await expect(exam.locator('ol > li.question-item')).toHaveCount(1);
-    await expect(exam.getByLabel('Progresso da prova')).toHaveText('Questão 1 de 8');
-    for (let index = 1; index < 7; index++) {
-      if (profile.id === 'data-engineer' && index <= 2) {
+    await expect(exam.getByLabel('Progresso da prova')).toHaveText('Questão 1 de 6');
+    for (let index = 1; index < 6; index++) {
+      if (index <= 2) {
         await exam.getByRole('textbox', { name: /Justificativa da questão/ }).fill(
           index === 1 ? 'Comparei os identificadores para remover duplicatas.' : 'Validei a receita agregada por loja e data.',
         );
       }
       await exam.getByRole('button', { name: 'Próxima questão' }).click();
     }
-    await expect(exam.locator('[data-testid^="editor-"]')).toHaveCount(1);
-    const editor = exam.locator(`[data-language="${profile.language}"], [data-language="sql"]`);
-    await expect(editor).toBeVisible();
+    await expect(exam.getByLabel('Progresso da prova')).toHaveText('Questão 6 de 6');
+    await expect(exam.locator('input[type="radio"]').first()).toBeVisible();
+    await expect(page.locator('[data-testid^="editor-"], .monaco-editor, input[type="file"]')).toHaveCount(0);
 
     const publicHtml = await page.content();
     expect(publicHtml).not.toContain('correctOptionId');
@@ -56,14 +58,14 @@ test('A9: os três perfis percorrem o mesmo fluxo de tentativa e envio', async (
     expect(publicHtml).not.toContain('wrongAnswerPenalty');
     expect(publicHtml).not.toContain('qualityRubric');
 
-    await exam.getByRole('button', { name: 'Próxima questão' }).click();
-    await expect(editor).toBeVisible();
+    expect(publicHtml).not.toContain('"practice"');
     await exam.getByRole('button', { name: 'Enviar prova final' }).click();
-    if (profile.id === 'data-engineer') {
+    {
+      // Todos os perfis abrem a entrevista com IA a partir das justificativas.
       await expect(page).toHaveURL(challengeUrl.replace(/\/desafio$/, '/defesa'));
       await expect(page.getByRole('button', { name: 'Começar resposta 1' })).toBeVisible();
       await expect(page.getByText(/Comparei os identificadores para remover duplicatas/)).toBeVisible();
-      await page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-entrevista-sem-csv.png`, fullPage: true });
+      await page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-${profile.id}-entrevista-sem-csv.png`, fullPage: true });
       await page.goto(challengeUrl);
     }
     await expect(page.getByText('Prova enviada em')).toBeVisible();

@@ -57,7 +57,7 @@ export default async function Home() {
             </h1>
 
             <p className="dp-hero-lede">
-              Provas de múltipla escolha perderam o valor na era da IA. O DataProof gera uma variante única por candidato, avalia código e saídas no servidor, conduz defesa técnica por IA e blinda a prova no navegador e no DataProof Exam.
+              Provas de múltipla escolha perderam o valor na era da IA. O DataProof gera uma variante única por candidato, corrige as respostas no servidor, conduz defesa técnica por IA e blinda a prova no navegador e no DataProof Exam.
             </p>
 
             <div className="dp-ctas">

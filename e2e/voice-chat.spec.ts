@@ -2,14 +2,18 @@ import { expect, test, type Page } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 import { MongoClient, ObjectId, type Db } from 'mongodb';
 import type { AiCorrectionDoc, AttemptDoc, DecisionDoc, SubmissionDoc } from '../src/server/db';
+import { completeCheckIn } from './checkin';
 
 test.skip(process.env.E2E_OPENAI_LIVE === '1', 'Este teste usa o provedor simulado.');
 
 const transcript = 'Removi os pedidos repetidos pela chave do pedido e comparei a receita antes e depois da limpeza.';
-const shot = (page: Page, screen: string) => page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-${screen}.png`, fullPage: true });
+const shot = (page: Page, screen: string) => page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-${test.info().titlePath.at(-1)?.split(':')[0]}-${screen}.png`, fullPage: true, animations: 'disabled' });
+const profiles = ['data-engineer', 'full-stack', 'ai-engineer'] as const;
 
 async function verifyCertificate(page: Page, database: Db, base: string, attemptId: ObjectId) {
-  await page.getByRole('button', { name: 'Emitir certificado' }).click();
+  // A aprovação emite o certificado automaticamente (F1); o resultado já mostra o link.
+  await expect(page.getByRole('button', { name: 'Emitir certificado' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Ver certificado' }).click();
   await expect(page).toHaveURL(/\/verify\/[a-f0-9]{24}$/);
   await expect(page.getByTestId('credential-status')).toHaveText('Credencial válida');
   await expect(page.getByRole('img', { name: /QR code/ })).toBeVisible();
@@ -35,7 +39,7 @@ async function verifyFailingAttempt(page: Page, database: Db, attempt: AttemptDo
   await database.collection<AttemptDoc>('attempts').insertOne({ ...attempt, _id: attemptId, active: false });
   await submissions.insertOne({ ...completedDefense, _id: attemptId, attemptId });
   await database.collection<AiCorrectionDoc>('aiCorrections').insertOne({ ...correction, _id: attemptId,
-    grade: { ...correction.grade, functionalityPoints: 24, qualityPoints: 15 } });
+    grade: { ...correction.grade, functionalityPoints: 24 } });
   const base = `/tentativas/${attemptId}`;
   const posts = await Promise.all([page.request.post(`${base}/decisao`), page.request.post(`${base}/decisao`)]);
   for (const post of posts) expect(post.status(), await post.text()).toBe(200);
@@ -50,7 +54,7 @@ async function verifyFailingAttempt(page: Page, database: Db, attempt: AttemptDo
   await shot(page, 'resultado-reprovado');
 }
 
-test('percorre da prova e entrevista até decisão e certificado assinado', async ({ page }) => {
+for (const profile of profiles) test(`${profile}: percorre a prova só com justificativas, a entrevista, aprovação, reprovação e certificado`, async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/cadastro');
   await page.getByLabel('Nome').fill('Entrevista por voz');
@@ -58,7 +62,7 @@ test('percorre da prova e entrevista até decisão e certificado assinado', asyn
   await page.getByLabel('Senha').fill('senha-de-teste-123');
   await page.getByRole('button', { name: 'Criar conta' }).click();
   await expect(page).toHaveURL(/\/trilhas$/);
-  await page.locator('[data-track="data-engineer"]').getByRole('button', { name: 'Iniciar tentativa' }).click();
+  await page.locator(`[data-track="${profile}"]`).getByRole('button', { name: 'Iniciar tentativa' }).click();
   await expect(page).toHaveURL(/\/tentativas\/[a-f0-9]{24}$/);
   const attemptId = new ObjectId(new URL(page.url()).pathname.split('/').pop());
 
@@ -71,6 +75,7 @@ test('percorre da prova e entrevista até decisão e certificado assinado', asyn
     await page.goto(`${base}/desafio`);
     await page.getByLabel(/Li e aceito/).check();
     await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
+    await completeCheckIn(page);
     await page.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();
     await page.getByRole('radio').nth(1).check();
     await page.getByRole('textbox', { name: /Justificativa da questão/ }).first().fill('Comparei o lote por loja para checar a receita diária.');
@@ -87,7 +92,7 @@ test('percorre da prova e entrevista até decisão e certificado assinado', asyn
     await database.collection('attempts').updateOne({ _id: attemptId }, { $set: { 'consent.version': 'lgpd-2026-12-v2' } });
     await page.goto(`${base}/defesa`);
     await expect(page.getByRole('heading', { name: 'Antes de usar o microfone' })).toBeVisible();
-    await page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-consentimento-entrevista.png`, fullPage: true });
+    await shot(page, 'consentimento-entrevista');
     await page.getByRole('checkbox', { name: /aceito o uso das minhas respostas/ }).check();
     await page.getByRole('button', { name: 'Aceitar e abrir entrevista' }).click();
     await expect(page.getByRole('button', { name: 'Começar resposta 1' })).toBeVisible();
@@ -143,15 +148,15 @@ test('percorre da prova e entrevista até decisão e certificado assinado', asyn
     expect(await decisions.countDocuments({ attemptId })).toBe(0);
     await shot(page, 'resultado-aguardando-correcao');
 
-    // A soma 40 + 11 + 9 representa exatamente o corte de 75 em 100.
+    // 39,75 + 9 = 48,75 de 65 pontos representa exatamente o corte de 75 em 100.
     await corrections.updateOne({ _id: attemptId }, { $set: { status: 'completed',
-      'grade.functionalityPoints': 40, 'grade.qualityPoints': 11 } });
+      'grade.functionalityPoints': 39.75 } });
     await page.clock.fastForward(15_000);
     await expect(page.getByRole('heading', { name: /Aprovada$/ })).toBeVisible({ timeout: 20_000 });
     const decision = await decisions.findOne({ attemptId });
     expect(decision?.submissionId.equals(attemptId)).toBe(true);
     expect(decision?.decision).toMatchObject({ model: 'regra-servidor', outcome: 'aprovar' });
-    expect(decision?.score).toMatchObject({ total: 75, points: { functionality: 40, quality: 11, defense: 9 } });
+    expect(decision?.score).toMatchObject({ total: 75, points: { functionality: 39.75, defense: 9 } });
     await shot(page, 'resultado-aprovado');
     await verifyCertificate(page, database, base, attemptId);
     await verifyFailingAttempt(page, database, attempt, correction);

@@ -1,5 +1,5 @@
 import 'server-only';
-import { DataEngineerQuestionBankSchema } from '@/domain/data-engineer/question-bank-contract';
+import { DataEngineerQuestionBankSchema, withoutLegacyBankContent } from '@/domain/data-engineer/question-bank-contract';
 import { col, db } from './db';
 
 /** Carrega e valida o banco privado diretamente da coleção MongoDB do servidor. */
@@ -10,7 +10,7 @@ export async function loadDataEngineerQuestionBank() {
   }
 
   try {
-    return DataEngineerQuestionBankSchema.parse({ version: document.version, templates: document.templates, qualityRubric: document.qualityRubric });
+    return DataEngineerQuestionBankSchema.parse(withoutLegacyBankContent({ version: document.version, templates: document.templates }));
   } catch {
     throw new Error('Banco privado Data Engineer no MongoDB não corresponde ao contrato esperado.');
   }

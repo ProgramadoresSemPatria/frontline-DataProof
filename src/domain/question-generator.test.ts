@@ -30,35 +30,14 @@ const analysisTemplate = (index: number) => ({
   rubric,
 });
 
-const practiceTemplate = (index: number) => ({
-  id: `pratica-${index}`,
-  profile: 'data-engineer' as const,
-  kind: 'practice' as const,
-  points: 10,
-  parameters: [
-    { key: 'table', values: ['orders', 'sales', 'events', 'payments'] },
-    { key: 'marker', values: ['dedupe', 'sort', 'group', 'filter'] },
-  ],
-  language: 'python' as const,
-  promptTemplate: 'Implemente a transformação da tabela {{table}} e explique {{marker}}.',
-  visibleExamples: [
-    { id: 'exemplo-1', description: 'Entrada com {{marker}}.', inputTemplate: '{{table}}: [1, 2]', expectedOutputTemplate: '{{table}}: [1]' },
-    { id: 'exemplo-2', description: 'Entrada sem duplicatas.', inputTemplate: '{{table}}: [3, 4]', expectedOutputTemplate: '{{table}}: [3, 4]' },
-  ],
-  rubric,
-});
-
-const templates = [
-  ...Array.from({ length: 8 }, (_, index) => analysisTemplate(index + 1)),
-  ...Array.from({ length: 3 }, (_, index) => practiceTemplate(index + 1)),
-];
+const templates = Array.from({ length: 10 }, (_, index) => analysisTemplate(index + 1));
 
 const request = (seed: string, overrides: Partial<GenerateExamInput> = {}): GenerateExamInput => ({
   seed,
   profile: 'data-engineer',
   questionBankVersion: 'de-test-v1',
   templates,
-  selection: { analysisCount: 8, practiceCount: 3 },
+  selection: { analysisCount: 8 },
   ...overrides,
 });
 
@@ -75,10 +54,9 @@ describe('geração de prova por semente', () => {
     const first = generateExam(request('candidato-ana'));
     const second = generateExam(request('candidato-bia'));
     const sameQuestionOptionOrders = first.questions
-      .filter((question) => question.kind === 'analysis')
       .map((question) => {
         const other = second.questions.find((candidate) => candidate.id === question.id);
-        if (!other || other.kind !== 'analysis') return false;
+        if (!other) return false;
         return question.options.map((option) => option.id).join(',') === other.options.map((option) => option.id).join(',');
       });
 
@@ -87,13 +65,22 @@ describe('geração de prova por semente', () => {
     expect(sameQuestionOptionOrders).toContain(false);
   });
 
-  it('seleciona 6–8 questões de análise e 2–3 práticas conforme o contrato', () => {
+  it('seleciona só questões de análise na quantidade do contrato', () => {
     const exam = generateExam(request('quantidades-padrao', {
-      selection: { analysisCount: 6, practiceCount: 2 },
+      selection: { analysisCount: 6 },
     }));
 
-    expect(exam.questions.filter((question) => question.kind === 'analysis')).toHaveLength(6);
-    expect(exam.questions.filter((question) => question.kind === 'practice')).toHaveLength(2);
+    expect(exam.questions).toHaveLength(6);
+    expect(exam.questions.every((question) => question.kind === 'analysis')).toBe(true);
+  });
+
+  it('descarta questões práticas de provas antigas na projeção pública', () => {
+    const exam = generateExam(request('prova-legada'));
+    const legacy = { ...exam, questions: [...exam.questions, { id: 'pratica-1', kind: 'practice', prompt: 'Código.' }] } as unknown as typeof exam;
+    const publicExam = toPublicExam(legacy);
+
+    expect(publicExam.questions).toHaveLength(exam.questions.length);
+    expect(JSON.stringify(publicExam)).not.toContain('pratica-1');
   });
 
   it('mantém a alternativa correta vinculada ao id após embaralhar e resolve todos os parâmetros', () => {
@@ -102,12 +89,8 @@ describe('geração de prova por semente', () => {
     for (const question of exam.questions) {
       expect(question.prompt).not.toMatch(/\{\{.*\}\}/);
       expect(question.rubric.criteria.every((criterion) => !criterion.description.includes('{{'))).toBe(true);
-      if (question.kind === 'analysis') {
-        expect(question.options.some((option) => option.id === question.correctOptionId)).toBe(true);
-        expect(question.options.every((option) => !option.text.includes('{{'))).toBe(true);
-      } else {
-        expect(question.visibleExamples.every((example) => ![example.description, example.input, example.expectedOutput].some((value) => value.includes('{{')))).toBe(true);
-      }
+      expect(question.options.some((option) => option.id === question.correctOptionId)).toBe(true);
+      expect(question.options.every((option) => !option.text.includes('{{'))).toBe(true);
     }
   });
 
@@ -124,9 +107,7 @@ describe('geração de prova por semente', () => {
     expect(serialized).not.toContain('wrongAnswerPenalty');
     expect(() => PublicExamSchema.parse({
       ...publicExam,
-      questions: publicExam.questions.map((question) => question.kind === 'analysis'
-        ? { ...question, correctOptionId: 'a' }
-        : question),
+      questions: publicExam.questions.map((question) => ({ ...question, correctOptionId: 'a' })),
     })).toThrow();
   });
 
@@ -144,10 +125,6 @@ describe('geração de prova por semente', () => {
     expect(() => generateExam(request('banco-curto', {
       templates: templates.slice(0, 7),
     }))).toThrow(/Banco insuficiente/);
-
-    expect(() => generateExam(request('praticas-curtas', {
-      templates: templates.slice(0, 10),
-    }))).toThrow(/questões práticas/);
   });
 
   it('recusa placeholders sem parâmetro correspondente ou com formato inválido', () => {

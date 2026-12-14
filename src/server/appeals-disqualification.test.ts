@@ -13,6 +13,7 @@ const mocked = vi.hoisted(() => ({
   findAttempt: vi.fn(),
   updateAppeal: vi.fn(),
 }));
+vi.mock('./attempt-state', () => ({ advanceAttemptState: async () => true }));
 vi.mock('./session', () => ({ isCurrentAdmin: mocked.isCurrentAdmin }));
 vi.mock('./learning', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./learning')>();

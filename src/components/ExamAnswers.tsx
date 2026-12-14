@@ -4,15 +4,12 @@ import { useRouter } from 'next/navigation';
 import type { CandidateAnswer, PublicExam, PublicQuestion } from '@/domain/contracts';
 import type { FormState } from '@/app/action-state';
 import { saveCandidateAnswersAction, submitCandidateAnswersAction } from '@/app/exam-answer-actions';
-import { ExecutionEditor } from './ExecutionEditor';
 
 type SaveStatus = 'waiting' | 'saving' | 'saved' | 'error';
 
 function initialAnswer(question: PublicQuestion, existing: CandidateAnswer | undefined): CandidateAnswer {
   if (existing?.kind === question.kind && existing.questionId === question.id) return existing;
-  return question.kind === 'analysis'
-    ? { kind: 'analysis', questionId: question.id, selectedOptionId: null, justification: '' }
-    : { kind: 'practice', questionId: question.id, code: '' };
+  return { kind: 'analysis', questionId: question.id, selectedOptionId: null, justification: '' };
 }
 
 export function ExamAnswers({
@@ -104,7 +101,7 @@ export function ExamAnswers({
           const answer = answers.find((candidateAnswer) => candidateAnswer.questionId === question.id);
           return (
             <QuestionContent key={question.id} question={question}>
-              {question.kind === 'analysis' && answer?.kind === 'analysis' && (
+              {answer && (
                 <fieldset className="answer-options" disabled={!canEdit || submitting}>
                   <legend>Escolha uma alternativa</legend>
                   <label htmlFor={`answer-${question.id}-blank`}>
@@ -132,7 +129,7 @@ export function ExamAnswers({
                   ))}
                 </fieldset>
               )}
-              {question.kind === 'analysis' && answer?.kind === 'analysis' && (
+              {answer && (
                 <label className="answer-field">
                   Justificativa em uma frase (até 500 caracteres)
                   <textarea
@@ -143,22 +140,6 @@ export function ExamAnswers({
                     onChange={(event) => updateAnswer({ ...answer, justification: event.target.value })}
                   />
                 </label>
-              )}
-              {question.kind === 'practice' && answer?.kind === 'practice' && (
-                <div className="answer-field">
-                  <span>Resposta em código (até 50.000 caracteres)</span>
-                  {(question.language === 'python' || question.language === 'sql' || question.language === 'typescript') ? (
-                    <ExecutionEditor
-                      questionId={question.id}
-                      attemptId={attemptId}
-                      language={exam.profile === 'ai-engineer' ? 'ai-python' : question.language}
-                      examples={question.visibleExamples}
-                      value={answer.code}
-                      disabled={!canEdit || submitting}
-                      onChange={(code) => updateAnswer({ ...answer, code: code.slice(0, 50_000) })}
-                    />
-                  ) : <p className="notice small">Este executor ainda não está disponível para a linguagem {question.language}.</p>}
-                </div>
               )}
             </QuestionContent>
           );
@@ -173,7 +154,7 @@ export function ExamAnswers({
           {saveStatus === 'error' && 'Não foi possível salvar. Verifique a conexão; você também pode tentar enviar novamente.'}
         </p>
         {currentQuestion === lastQuestion && <p className="notice small">O envio encerra a tentativa e bloqueia novas alterações. Questões sem resposta serão registradas como omitidas.</p>}
-        {currentQuestion === lastQuestion && defenseHref && <p className="small">Após o envio, você seguirá para a entrevista com IA. Ela precisa de código, justificativa escrita ou trechos de um CSV enviado anteriormente. Se enviar só alternativas e não houver CSV, sua prova ficará registrada com a decisão pendente.</p>}
+        {currentQuestion === lastQuestion && defenseHref && <p className="small">Após o envio, você seguirá para a entrevista com IA, que pergunta sobre as suas justificativas escritas. Se enviar só alternativas, sem justificativa, sua prova ficará registrada com a decisão pendente.</p>}
         {submitState?.error && <p className="error" role="alert">{submitState.error}</p>}
         <div className="exam-question-nav">
           {currentQuestion > 0 && <button type="button" className="ghost" onClick={() => setCurrentQuestion(currentQuestion - 1)} disabled={submitting}>Questão anterior</button>}
@@ -191,16 +172,7 @@ function QuestionContent({ question, children, showOptions = false }: { question
   return (
     <li className="question-item">
       <p><b>{question.prompt}</b> <span className="tag">{question.points} {question.points === 1 ? "ponto" : "pontos"}</span></p>
-      {question.kind === 'analysis' && showOptions ? (
-        <ul>{question.options.map((option) => <li key={option.id}>{option.text}</li>)}</ul>
-      ) : question.kind === 'practice' ? (
-        <div>
-          <p className="small">Linguagem: {question.language}</p>
-          {question.visibleExamples.map((example) => <div key={example.id} className="small">
-            <b>{example.description}</b><pre>{example.input}</pre><span>Saída esperada: </span><pre>{example.expectedOutput}</pre>
-          </div>)}
-        </div>
-      ) : null}
+      {showOptions && <ul>{question.options.map((option) => <li key={option.id}>{option.text}</li>)}</ul>}
       {children}
     </li>
   );

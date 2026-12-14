@@ -20,8 +20,10 @@ const mocked = vi.hoisted(() => ({
   submissionNext: vi.fn(),
   countAnswers: vi.fn(),
   issue: vi.fn(),
+  advance: vi.fn(),
 }));
 vi.mock('./credential', () => ({ issueCredentialAutomatically: mocked.issue }));
+vi.mock('./attempt-state', () => ({ advanceAttemptState: mocked.advance }));
 vi.mock('./session', () => ({ isCurrentAdmin: mocked.isCurrentAdmin }));
 vi.mock('./learning', () => ({
   getOwnAttempt: mocked.getOwnAttempt,
@@ -115,6 +117,21 @@ describe('contestações, revisão de defesa expirada e revisão humana', () => 
     mocked.updateAppeal.mockResolvedValue({ matchedCount: 0 });
     await expect(reviewAppeal(admin, String(appealId), { outcome: 'aprovar', reason })).rejects.toThrow('já revisada');
     expect(mocked.issue).not.toHaveBeenCalled();
+  });
+
+  it('contestação aberta põe a tentativa em revisão e a revisão humana decide o estado final', async () => {
+    mocked.findDecision.mockResolvedValue({ _id: decisionId, score: { passed: true } });
+    await submitAppeal(student, String(attemptId), reason);
+    expect(mocked.advance).toHaveBeenLastCalledWith({}, attemptId, ['submitted', 'approved', 'failed'], 'awaiting_review');
+    for (const [outcome, state] of [['aprovar', 'approved'], ['reprovar', 'failed'], ['anular', 'failed']] as const) {
+      await reviewAppeal(admin, String(appealId), { outcome, reason });
+      expect(mocked.advance).toHaveBeenLastCalledWith({}, attemptId, ['awaiting_review', 'submitted'], state);
+    }
+    mocked.advance.mockClear();
+    mocked.findAppeal.mockResolvedValue({ _id: appealId, decisionId: attemptId, attemptId, kind: 'expired_defense' });
+    mocked.findAttempt.mockResolvedValue(baseAttempt());
+    await reviewAppeal(admin, String(appealId), { outcome: 'nova_defesa', reason });
+    expect(mocked.advance).not.toHaveBeenCalled();
   });
 
   it('ex-admin não revisa contestação apesar do papel no cookie', async () => {

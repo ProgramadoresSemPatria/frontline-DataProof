@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
+import { completeCheckIn } from './checkin';
 
 const shot = (page: Page, name: string) => page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-${name}.png`, fullPage: true });
 
@@ -17,6 +18,7 @@ test('câmera sem rosto gera alerta, foto e aparece nos painéis', async ({ page
   await page.goto(`${path}/desafio`);
   await page.getByLabel(/Li e aceito/).check();
   await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
+  await completeCheckIn(page);
   await page.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();
   await expect(page.getByLabel('Prévia da câmera')).toBeVisible();
 

@@ -1,6 +1,6 @@
 # 0003 — Desafio Data Engineer avaliado por saídas (temporário)
 
-**Status:** aceita, temporária (até P10)
+**Status:** substituída pelo [ADR 0010](0010-prova-sem-codigo.md) (2026-12-13): não há mais envio de CSV.
 
 ## Contexto
 

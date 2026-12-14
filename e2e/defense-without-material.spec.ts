@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { MongoClient, ObjectId } from 'mongodb';
 import { expect, test } from '@playwright/test';
+import { completeCheckIn } from './checkin';
 
 test('prova só com alternativas mantém o envio e explica por que a decisão está pendente', async ({ page }) => {
   test.skip(process.env.E2E_OPENAI_LIVE === '1', 'Jornada com provedor simulado.');
@@ -19,6 +20,7 @@ test('prova só com alternativas mantém o envio e explica por que a decisão es
   await page.getByRole('link', { name: 'Iniciar prova' }).click();
   await page.getByLabel(/Li e aceito/).check();
   await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
+  await completeCheckIn(page);
   await page.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();
   await page.getByRole('radio').nth(1).check();
   const total = Number(await page.getByRole('progressbar').getAttribute('max'));

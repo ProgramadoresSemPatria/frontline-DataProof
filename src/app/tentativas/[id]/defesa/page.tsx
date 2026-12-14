@@ -56,7 +56,7 @@ export default async function Defesa({ params }: PageProps<'/tentativas/[id]/def
     {interview.status === 'consent' && <DefenseConsent id={id} />}
     {interview.status === 'missing_material' && <section className="defense-panel" aria-labelledby="missing-material">
       <h2 id="missing-material">Faltam trechos para a entrevista</h2>
-      <p>A entrega precisa ter um trecho de código, uma justificativa escrita ou dados de um CSV enviado antes da prova final para gerar perguntas. Marcar alternativas, por si só, não fornece esse material.</p>
+      <p>A entrevista pergunta sobre as justificativas escritas das questões de análise. Marcar alternativas, por si só, não fornece esse material.</p>
       <p>Suas respostas estão salvas. A decisão permanece pendente.</p>
       <Link className="defense-result" href={`/tentativas/${id}/resultado`}>Consultar situação da tentativa</Link>
     </section>}

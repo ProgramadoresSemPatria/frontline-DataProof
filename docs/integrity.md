@@ -13,9 +13,10 @@ Este documento separa os controles que existem no site, as regras que afetam a d
 
 | Controle | Comportamento atual | Consequência |
 |---|---|---|
-| Consentimento | Aceite versionado (`lgpd-2026-12-v4`) antes do início | Sem aceite, o servidor não inicia a sessão de prova |
+| Consentimento | Aceite versionado (`lgpd-2026-12-v6`) antes do início | Sem aceite, o servidor não inicia a sessão de prova |
+| Check-in (P37) | Selfie e foto do documento pela câmera, após o aceite (coleção `checkInPhotos`, mesma retenção TTL) | Sem as duas fotos, o servidor recusa iniciar a sessão e salvar/enviar respostas; admin vê as fotos no detalhe de integridade |
 | Sessão única | Sessão no servidor, batimento a cada 10 s e limite de 30 s para considerar sessão viva; aviso entre abas | Uma nova sessão pode bloquear a anterior e gerar evento |
-| Troca de aba / saída da tela cheia | Eventos enviados ao servidor enquanto a prova está ativa; troca real é distinguida de recarga e seletor de arquivos | Desclassifica e encerra a tentativa; não há retomada desse estado |
+| Troca de aba / saída da tela cheia | Eventos enviados ao servidor enquanto a prova está ativa; troca real é distinguida de recarga | Desclassifica e encerra a tentativa; não há retomada desse estado |
 | Copiar/colar e arrastar | Bloqueio na área do desafio; tentativa de colar gera evento | Sinal no histórico; não é, sozinho, uma reprovação automática |
 | Câmera e rosto | Detecção local no navegador; alerta de ausência ou múltiplos rostos; foto pequena enviada somente no alerta | Eventos e fotos são retidos com TTL configurado de 90 dias; `dois_rostos` anula pela regra atual |
 | Microfone de integridade | Mede nível RMS localmente; fala acima do limiar por 10 s gera evento | O áudio desse monitor não é gravado nem enviado |

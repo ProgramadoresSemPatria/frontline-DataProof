@@ -33,7 +33,7 @@ test('anulação, contestação e revisão humana com acesso isolado', async ({ 
       decision: { outcome: 'anular', reason: 'Dois rostos apareceram durante a prova.',
         evidence: [{ type: 'dois_rostos', detail: 'Dois rostos no alerta às 10h.' }],
         confidence: 0.9, model: 'modelo-de-teste', promptVersion: 'decisao-v1' },
-      score: { total: 75, points: { functionality: 40, quality: 10, defense: 10 }, maxPoints: 80,
+      score: { total: 75, points: { functionality: 40, defense: 10 }, maxPoints: 65,
         passed: true, reasons: [], policyVersion: 'teste', policyStatus: 'approved' },
       signals: ['dois_rostos'], integrityIndex: 75, createdAt: new Date(),
     });
@@ -100,7 +100,7 @@ test('revisão não oferece aprovação quando a nota falhou', async ({ page, br
       _id: decisionId, attemptId, submissionId: new ObjectId(), userId: attempt!.userId,
       decision: { outcome: 'reprovar', reason: 'Nota insuficiente no desafio.', evidence: [],
         confidence: 0.9, model: 'modelo-de-teste', promptVersion: 'decisao-v1' },
-      score: { total: 45, points: { functionality: 30, quality: 5, defense: 1 }, maxPoints: 80,
+      score: { total: 45, points: { functionality: 30, defense: 1 }, maxPoints: 65,
         passed: false, reasons: ['Nota abaixo do corte'], policyVersion: 'teste', policyStatus: 'approved' },
       signals: [], integrityIndex: 100, createdAt: new Date(),
     });

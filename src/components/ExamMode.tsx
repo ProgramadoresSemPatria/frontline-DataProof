@@ -4,7 +4,7 @@ import { EVENT_LABELS, type ClientEvent, type IntegrityEventType } from '@/domai
 import { useFaceAlerts } from './exam/useFaceAlerts';
 import { useMicAlerts } from './exam/useMicAlerts';
 
-type Phase = 'idle' | 'running' | 'paused' | 'blocked' | 'disqualified';
+type Phase = 'idle' | 'running' | 'blocked' | 'disqualified';
 type Summary = { index: number; events: { type: IntegrityEventType; at: string }[] };
 
 /**
@@ -17,9 +17,6 @@ export function ExamMode({ attemptId, children }: { attemptId: string; children:
   const [error, setError] = useState('');
   const queue = useRef<ClientEvent[]>([]);
   const sessionId = useRef('');
-  // Abrir o seletor de arquivos do sistema tira o foco da janela (e, em alguns celulares, sai da tela cheia).
-  // Enquanto ele está aberto, esses sinais são ignorados; zera quando a janela recupera o foco.
-  const picking = useRef(false);
   // Um só canal por aba: um BroadcastChannel não recebe as próprias mensagens.
   const channel = useRef<BroadcastChannel | null>(null);
   const base = `/tentativas/${attemptId}`;
@@ -60,7 +57,7 @@ export function ExamMode({ attemptId, children }: { attemptId: string; children:
     setPhase('running');
   }
 
-  const active = phase === 'running' || phase === 'paused';
+  const active = phase === 'running';
 
   // Envio em lote a cada 3 s e no pagehide (sendBeacon sobrevive ao fechamento da aba).
   useEffect(() => {
@@ -140,7 +137,7 @@ export function ExamMode({ attemptId, children }: { attemptId: string; children:
     let disqualificationStarted = false;
     let tabSwitchTimer = 0;
     const disqualify = (reason: 'trocou_aba' | 'saiu_tela_cheia' = 'trocou_aba') => {
-      if (!hiddenAt || pageLeaving || picking.current || disqualificationStarted) return;
+      if (!hiddenAt || pageLeaving || disqualificationStarted) return;
       disqualificationStarted = true;
       const durationMs = Date.now() - hiddenAt;
       setPhase('disqualified');
@@ -158,13 +155,11 @@ export function ExamMode({ attemptId, children }: { attemptId: string; children:
     };
     const onFullscreen = () => {
       if (!document.fullscreenElement) {
-        if (picking.current) return;
         hiddenAt ||= Date.now();
         disqualify('saiu_tela_cheia');
       }
     };
     const onVisibility = () => {
-      if (picking.current) return;
       if (document.hidden) {
         hiddenAt = Date.now();
         // Adia até o próximo ciclo para deixar o pagehide de recarga cancelar a classificação.
@@ -177,7 +172,6 @@ export function ExamMode({ attemptId, children }: { attemptId: string; children:
     };
     // A perda de foco também cobre navegadores sem visibilitychange ao trocar de aba.
     const onBlur = () => {
-      if (picking.current) return;
       blurAt = Date.now();
       // Alguns navegadores emitem blur sem visibilitychange ao trocar de aba.
       if (!hiddenAt) {
@@ -186,12 +180,6 @@ export function ExamMode({ attemptId, children }: { attemptId: string; children:
       }
     };
     const onFocus = () => {
-      if (picking.current) {
-        picking.current = false;
-        // O seletor pode tirar da tela cheia; essa exceção não encerra a tentativa.
-        if (!document.fullscreenElement) setPhase(p => (p === 'running' ? 'paused' : p));
-        return;
-      }
       if (hiddenAt) {
         window.clearTimeout(tabSwitchTimer);
         disqualify();
@@ -236,7 +224,7 @@ export function ExamMode({ attemptId, children }: { attemptId: string; children:
         <li>Câmera e microfone ficam ligados: sem rosto, mais de um rosto e fala contínua por 10 s viram eventos (nada é gravado).</li>
         <li>Um segundo monitor conectado também é registrado.</li>
         <li>Só uma aba ou dispositivo por vez: abrir a prova em outro lugar bloqueia este.</li>
-        <li>Recarregar esta mesma aba retoma a sessão somente enquanto a tentativa não tiver sido desclassificada. O seletor de arquivos não gera penalidade.</li>
+        <li>Recarregar esta mesma aba retoma a sessão somente enquanto a tentativa não tiver sido desclassificada.</li>
       </ul>
       </details>
       {error && <p className="error" role="alert">{error}</p>}
@@ -247,8 +235,7 @@ export function ExamMode({ attemptId, children }: { attemptId: string; children:
   const block = (e: { preventDefault(): void }) => e.preventDefault();
   const blockAndRecord = (e: { preventDefault(): void }) => { e.preventDefault(); record({ type: 'tentou_colar' }); };
   return (
-    <div data-exam-area onCopy={block} onCut={block} onContextMenu={block} onDragOver={block} onPaste={blockAndRecord} onDrop={blockAndRecord}
-      onClickCapture={e => { if (e.target instanceof HTMLInputElement && e.target.type === 'file') picking.current = true; }}>
+    <div data-exam-area onCopy={block} onCut={block} onContextMenu={block} onDragOver={block} onPaste={blockAndRecord} onDrop={blockAndRecord}>
       <section className="exam-status" aria-label="Status da prova">
         <div>
           <p className="small muted" aria-live="polite">Prova em andamento · eventos registrados: {count}
@@ -262,12 +249,7 @@ export function ExamMode({ attemptId, children }: { attemptId: string; children:
         </div>
         <video ref={video} muted playsInline aria-label="Prévia da câmera" hidden={camera === 'indisponivel'} />
       </section>
-      {phase === 'paused' ? (
-        <section className="card"><h3>Prova pausada</h3>
-          <p className="small muted">O seletor de arquivos suspendeu a tela cheia. Feche-o para continuar.</p>
-          <button onClick={() => document.documentElement.requestFullscreen().then(() => setPhase('running')).catch(() => {})}>Continuar em tela cheia</button>
-        </section>
-      ) : children}
+      {children}
     </div>
   );
 }

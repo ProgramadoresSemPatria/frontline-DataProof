@@ -8,7 +8,7 @@ import { useLandingToast } from './LandingToast';
 const SIDEBAR_ACTIONS: readonly { label: string; icon: IconName; feedback: string }[] = [
   { label: 'Nova tentativa', icon: 'plus', feedback: 'Clique em "Testar jornada agora" para gerar seu lote exclusivo em /cadastro.' },
   { label: 'Modo prova', icon: 'shield-check', feedback: 'Consentimento LGPD, tela cheia, sessão única e bloqueio de colar ativos.' },
-  { label: 'Defesa em áudio', icon: 'bot', feedback: 'A IA lê o código e o lote entregue para formular 2 perguntas autorais.' },
+  { label: 'Defesa em áudio', icon: 'bot', feedback: 'A IA lê as justificativas da prova para formular 2 perguntas autorais.' },
   { label: 'Painel admin', icon: 'activity', feedback: 'Alertas e fotos de integridade ficam restritos ao perfil administrador.' },
 ];
 

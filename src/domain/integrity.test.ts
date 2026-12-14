@@ -21,9 +21,10 @@ describe('integrityIndex', () => {
   it('sinal forte pesa mais que fraco', () => {
     expect(integrityIndex([{ type: 'dois_rostos' }])).toBeLessThan(integrityIndex([{ type: 'trocou_aba' }]));
   });
-  it('execução de código é registrada sem reduzir o índice de integridade', () => {
+  it('execução de código antiga continua legível sem reduzir o índice, mas o navegador não registra novas', () => {
     expect(eventPenalty({ type: 'execucao_codigo' })).toBe(0);
     expect(integrityIndex([{ type: 'execucao_codigo' }])).toBe(100);
+    expect(clientEventsSchema.safeParse({ events: [{ type: 'execucao_codigo', evidence: '{}' }] }).success).toBe(false);
   });
   it('duração aumenta a penalidade até o teto', () => {
     const p = (ms: number) => eventPenalty({ type: 'trocou_aba', durationMs: ms });
@@ -40,6 +41,7 @@ describe('consentimento e sessão de prova', () => {
     expect(hasConsent({ version: 'lgpd-2026-12-v2' })).toBe(false);
     expect(hasConsent({ version: CONSENT_VERSION })).toBe(true);
     expect(hasConsent({ version: 'lgpd-2026-12-v3' })).toBe(false);
+    expect(hasConsent({ version: 'lgpd-2026-12-v5' })).toBe(false);
   });
   it('sessão viva só com batimento nos últimos 30 s', () => {
     const now = new Date('2026-12-07T12:00:00Z');

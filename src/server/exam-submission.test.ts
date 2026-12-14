@@ -43,11 +43,19 @@ const validAnswers = [{ kind: 'analysis', questionId: 'a1', selectedOptionId: 'a
 
 const openAttempt = (overrides: Partial<AttemptDoc> = {}): AttemptDoc => ({
   _id: attemptId, userId, trackId: 'data-engineer', trackVersion: 1, state: 'in_progress', active: true,
-  createdAt: new Date(), updatedAt: new Date(), privateExam,
+  createdAt: new Date(), updatedAt: new Date(), privateExam, checkIn: { selfie: new Date(), documento: new Date() },
   ...overrides,
 });
 
 describe('salvamento e envio final de respostas da prova', () => {
+  it('bloqueia salvar e enviar respostas sem check-in concluído', async () => {
+    const pending = openAttempt({ checkIn: { selfie: new Date() } });
+    mocked.getOwnAttempt.mockResolvedValueOnce(pending).mockResolvedValueOnce(pending);
+    await expect(saveCandidateAnswers(session, attemptId.toHexString(), validAnswers)).rejects.toThrow(/check-in/);
+    await expect(submitCandidateAnswers(session, attemptId.toHexString(), validAnswers)).rejects.toThrow(/check-in/);
+    expect(mocked.updateOne).not.toHaveBeenCalled();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     mocked.db.mockResolvedValue({});

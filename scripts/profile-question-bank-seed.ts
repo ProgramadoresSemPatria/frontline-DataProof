@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { isAbsolute, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { MongoClient } from 'mongodb';
-import { assertProductionProfileBankVersion, ProfileQuestionBankSchema } from '../src/domain/data-engineer/question-bank-contract';
+import { assertProductionProfileBankVersion, ProfileQuestionBankSchema, withoutLegacyBankContent } from '../src/domain/data-engineer/question-bank-contract';
 import type { ProfileQuestionBank } from '../src/domain/data-engineer/question-bank-contract';
 
 type ProfileId = ProfileQuestionBank['profile'];
@@ -48,7 +48,7 @@ export async function persistProfileQuestionBank({
   replaceExisting?: boolean;
 }) {
   if (!uri.trim() || !dbName.trim()) throw new Error('MongoDB e banco precisam ser informados.');
-  const parsed = ProfileQuestionBankSchema.safeParse(source);
+  const parsed = ProfileQuestionBankSchema.safeParse(withoutLegacyBankContent(source));
   if (!parsed.success || parsed.data.profile !== profile) {
     throw new Error(`O banco privado ${profile} não corresponde ao contrato esperado.`);
   }
@@ -56,10 +56,10 @@ export async function persistProfileQuestionBank({
   assertProductionProfileBankVersion(bank.version);
   const client = await new MongoClient(uri).connect();
   try {
-    const collection = client.db(dbName).collection<{ _id: string; profile: ProfileId; version: string; templates: unknown[]; qualityRubric: unknown; updatedAt: Date }>('questionBanks');
+    const collection = client.db(dbName).collection<{ _id: string; profile: ProfileId; version: string; templates: unknown[]; updatedAt: Date }>('questionBanks');
     const existing = await collection.findOne({ _id: profile });
     const sameContent = existing && isDeepStrictEqual(
-      { profile: existing.profile, version: existing.version, templates: existing.templates, qualityRubric: existing.qualityRubric },
+      { profile: existing.profile, version: existing.version, templates: existing.templates },
       bank,
     );
     if (sameContent) return `Banco ${profile}/${bank.version} já estava atualizado no MongoDB.`;

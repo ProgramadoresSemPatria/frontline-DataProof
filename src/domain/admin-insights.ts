@@ -1,5 +1,5 @@
 import type { CandidateAnswers } from './contracts';
-import type { GeneratedExam } from './question-generator';
+import { withoutLegacyPracticeQuestions, type GeneratedExam } from './question-generator';
 import type { GradedCorrection } from './ai-correction';
 import { TRACK_IDS, type TrackId } from './tracks';
 
@@ -14,7 +14,7 @@ export type InsightCorrection = { attemptId: string; grade: GradedCorrection };
 
 type CriterionResult = { trackId: TrackId; bankVersion: string; rubricVersion: string; questionId: string; criterionId: string; label: string; earned: number; maximum: number };
 
-/** Resume somente resultados, sem devolver código, justificativas, gabarito ou rubricas completas. */
+/** Resume somente resultados, sem devolver justificativas, gabarito ou rubricas completas. */
 export function summarizeAdminInsights(attempts: InsightAttempt[], corrections: InsightCorrection[]) {
   const byAttempt = new Map(corrections.map((correction) => [correction.attemptId, correction.grade]));
   const popularity = TRACK_IDS.map((trackId) => {
@@ -31,46 +31,29 @@ export function summarizeAdminInsights(attempts: InsightAttempt[], corrections: 
     if (!grade || !exam || !attempt.candidateAnswers || exam.profile !== attempt.trackId
       || grade.questionBankVersion !== exam.questionBankVersion) continue;
     correctedAttempts++;
-    const answers = new Map(attempt.candidateAnswers.map((answer) => [answer.questionId, answer]));
+    const answers = new Map(attempt.candidateAnswers.filter((answer) => answer.kind === 'analysis').map((answer) => [answer.questionId, answer]));
     let successes = 0;
     let errors = 0;
     let assessed = 0;
     const successesByItem: { label: string; ratio: number }[] = [];
     const errorsByItem: { label: string; ratio: number }[] = [];
-    for (const question of exam.questions) {
-      if (question.kind === 'analysis') {
-        const answer = answers.get(question.id);
-        if (answer?.kind !== 'analysis' || answer.selectedOptionId === null) continue;
-        assessed++;
-        if (answer.selectedOptionId === question.correctOptionId) {
-          successes++;
-          successesByItem.push({ label: `Análise: ${question.id}`, ratio: 1 });
-        } else {
-          errors++;
-          errorsByItem.push({ label: `Análise: ${question.id}`, ratio: 0 });
-        }
-        continue;
+    // Questões `practice` de tentativas antigas ficam fora: a prova atual só tem análise.
+    for (const question of withoutLegacyPracticeQuestions(exam).questions) {
+      const answer = answers.get(question.id);
+      if (!answer || answer.selectedOptionId === null) continue;
+      assessed++;
+      const label = `Análise: ${question.id}`;
+      const correct = answer.selectedOptionId === question.correctOptionId;
+      if (correct) {
+        successes++;
+        successesByItem.push({ label, ratio: 1 });
+      } else {
+        errors++;
+        errorsByItem.push({ label, ratio: 0 });
       }
-      const result = grade.practice.find((item) => item.questionId === question.id);
-      if (!result || grade.rubricVersions[question.id] !== question.rubric.version) continue;
-      for (const rubricCriterion of question.rubric.criteria) {
-        const scored = result.criteria.find((item) => item.id === rubricCriterion.id);
-        if (!scored || !Number.isFinite(scored.points) || scored.points < 0 || scored.points > rubricCriterion.maxPoints) continue;
-        const ratio = scored.points / rubricCriterion.maxPoints;
-        assessed++;
-        const label = `${rubricCriterion.description} (${question.id})`;
-        if (ratio >= 0.8) {
-          successes++;
-          successesByItem.push({ label, ratio });
-        }
-        if (ratio < 0.5) {
-          errors++;
-          errorsByItem.push({ label, ratio });
-        }
-        criteria.push({ trackId: attempt.trackId, bankVersion: exam.questionBankVersion,
-          rubricVersion: question.rubric.version, questionId: question.id, criterionId: rubricCriterion.id,
-          label: rubricCriterion.description, earned: scored.points, maximum: rubricCriterion.maxPoints });
-      }
+      criteria.push({ trackId: attempt.trackId, bankVersion: exam.questionBankVersion,
+        rubricVersion: question.rubric.version, questionId: question.id, criterionId: 'alternativa',
+        label, earned: correct ? 1 : 0, maximum: 1 });
     }
     const candidateKey = JSON.stringify([attempt.userId, attempt.trackId]);
     const candidate = candidateRows.get(candidateKey) ?? { userId: attempt.userId, trackId: attempt.trackId,

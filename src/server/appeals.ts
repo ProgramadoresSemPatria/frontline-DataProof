@@ -1,6 +1,8 @@
 import 'server-only';
 import { MongoServerError, ObjectId } from 'mongodb';
 import { z } from 'zod';
+import { decisionState } from '@/domain/attempt';
+import { advanceAttemptState } from './attempt-state';
 import { issueCredentialAutomatically } from './credential';
 import { col, db } from './db';
 import { getOwnAttempt, NotFoundError, PolicyError, toId } from './learning';
@@ -82,6 +84,8 @@ export async function submitAppeal(session: Session, attemptId: string, rawReaso
     if (error instanceof MongoServerError && error.code === 11000) throw new PolicyError('Esta decisão já foi contestada.');
     throw error;
   }
+  // 'submitted' cobre decisões gravadas antes de a decisão atualizar o estado.
+  await advanceAttemptState(d, attempt._id, ['submitted', 'approved', 'failed'], 'awaiting_review');
 }
 
 export async function listPendingAppeals(session: Session) {
@@ -143,6 +147,9 @@ export async function reviewAppeal(session: Session, appealId: string, raw: unkn
   });
   if (!result.matchedCount && !(appeal.kind === 'expired_defense' && appeal.review?.outcome === 'nova_defesa')) throw new PolicyError('Contestação inexistente ou já revisada.');
   if (appeal.kind === 'expired_defense') await reopenDefense(d, appeal.attemptId);
+  if (!appeal.kind && value.outcome !== 'nova_defesa' && value.outcome !== 'manter_desclassificacao' && value.outcome !== 'nova_tentativa') {
+    await advanceAttemptState(d, appeal.attemptId, ['awaiting_review', 'submitted'], decisionState(value.outcome, true));
+  }
   // A revisão humana que aprova libera o certificado na hora, sem depender de o aluno voltar ao resultado.
   if (value.outcome === 'aprovar') await issueCredentialAutomatically(appeal.attemptId);
 }

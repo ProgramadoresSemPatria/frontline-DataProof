@@ -4,10 +4,8 @@ import { MongoClient, type Binary, type Db, type MongoClientOptions, type Object
 import { env } from './env';
 import type { AttemptState } from '@/domain/attempt';
 import type { StoredAiCorrectionStatus } from '@/domain/ai-correction-status';
-import type { Evaluation } from '@/domain/data-engineer/evaluate';
 import type { Decision, FollowupQuestion, InterviewQuestions } from '@/domain/decision';
 import type { DefenseEvaluation } from '@/domain/defense-evaluation';
-import type { QualityAssessment } from '@/domain/decision-readiness';
 import type { ScoreResult } from '@/domain/scoring';
 import type { GeneratedExam } from '@/domain/question-generator';
 import type { DataEngineerQuestionBank, ProfileQuestionBank } from '@/domain/data-engineer/question-bank-contract';
@@ -17,6 +15,7 @@ import type { TrackId } from '@/domain/tracks';
 import type { SignedBadge } from '@/domain/credential';
 import type { PublicCredentialKey } from './credential-crypto';
 import { RETENTION_DAYS, type IntegrityEventType } from '@/domain/integrity';
+import type { CheckIn, CheckInKind } from '@/domain/checkin';
 
 export type Role = 'student' | 'admin';
 export type UserDoc = { _id: ObjectId; email: string; name: string; passwordHash: string; role: Role; createdAt: Date };
@@ -32,6 +31,8 @@ export type AttemptDoc = {
   updatedAt: Date;
   consent?: { version: string; acceptedAt: Date };
   examSession?: { id: string; seenAt: Date };
+  /** Check-in (P37): quando cada foto foi enviada; a prova só começa com as duas. */
+  checkIn?: CheckIn;
   integrityQuota?: { events?: number; photos?: number };
   privateExam?: GeneratedExam;
   candidateAnswers?: CandidateAnswers;
@@ -42,11 +43,12 @@ export type AttemptDoc = {
   defenseReopenedAt?: Date;
   disqualification?: { reason: 'trocou_aba' | 'saiu_tela_cheia'; at: Date; durationMs?: number; eventId: ObjectId };
 };
-/** Envio das saídas do desafio Data Engineer (avaliação preliminar; execução isolada pendente — P10). */
-export type SubmissionDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; sizes: Record<string, number>; generationLeases?: Partial<Record<'interviewQuestions' | 'followupQuestion' | 'defenseEvaluation', { token: string; expiresAt: Date }>>; excerpts?: { file: string; text: string }[]; interviewQuestions?: InterviewQuestions; interviewPromptVersion?: string; followupQuestion?: FollowupQuestion; followupGeneratedAt?: Date; followupPromptVersion?: string; defenseEvaluation?: DefenseEvaluation; qualityAssessment?: QualityAssessment; evaluatorVersion: string; createdAt: Date } & (
-  | { source?: 'csv'; evaluation: Evaluation }
-  | { source: 'exam'; evaluation?: never; interviewCriteria: { id: string; label: string; evidence: string }[] }
-);
+/**
+ * Material da entrevista: trechos das justificativas da prova (`source: 'exam'`).
+ * Documentos antigos de envio de CSV (`source` ausente ou 'csv', com `evaluation`) ainda podem existir e só são lidos.
+ */
+export type SubmissionDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; sizes: Record<string, number>; generationLeases?: Partial<Record<'interviewQuestions' | 'followupQuestion' | 'defenseEvaluation', { token: string; expiresAt: Date }>>; excerpts?: { file: string; text: string }[]; interviewQuestions?: InterviewQuestions; interviewPromptVersion?: string; followupQuestion?: FollowupQuestion; followupGeneratedAt?: Date; followupPromptVersion?: string; defenseEvaluation?: DefenseEvaluation; evaluatorVersion: string; createdAt: Date;
+  source?: 'csv' | 'exam'; interviewCriteria?: { id: string; label: string; evidence: string }[] };
 /** Registro auditável: decisões são imutáveis; uma por tentativa. */
 export type DecisionDoc = { _id: ObjectId; attemptId: ObjectId; submissionId: ObjectId; userId: ObjectId; decision: Decision; score: ScoreResult; signals: string[]; integrityIndex: number; createdAt: Date };
 /** Contestação única por decisão (ou por tentativa em casos sem decisão); a revisão não altera o registro original. */
@@ -59,6 +61,8 @@ export type DefenseAnswerDoc = { _id: ObjectId; submissionId: ObjectId; attemptI
 export type IntegrityEventDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; type: IntegrityEventType; durationMs?: number; evidence?: string; origin: 'app' | 'navegador'; at: Date };
 /** Foto pequena (JPEG) tirada só no momento de um alerta de rosto. */
 export type IntegrityPhotoDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; type: IntegrityEventType; at: Date; data: Binary };
+/** Foto do check-in: uma por tipo e tentativa (reenvio substitui), mesma retenção das fotos de alerta. */
+export type CheckInPhotoDoc = { _id: ObjectId; attemptId: ObjectId; userId: ObjectId; kind: CheckInKind; at: Date; data: Binary };
 export type DataEngineerQuestionBankDoc = DataEngineerQuestionBank & { _id: 'data-engineer'; updatedAt: Date };
 export type ProfileQuestionBankDoc = ProfileQuestionBank & { _id: 'full-stack' | 'ai-engineer'; updatedAt: Date };
 /** Resultado reservado da correção A7; _id igual ao da tentativa impede cobrança duplicada. */
@@ -134,6 +138,7 @@ export const col = {
   defenseAnswers: (d: Db) => d.collection<DefenseAnswerDoc>('defenseAnswers'),
   integrityEvents: (d: Db) => d.collection<IntegrityEventDoc>('integrityEvents'),
   integrityPhotos: (d: Db) => d.collection<IntegrityPhotoDoc>('integrityPhotos'),
+  checkInPhotos: (d: Db) => d.collection<CheckInPhotoDoc>('checkInPhotos'),
   questionBanks: (d: Db) => d.collection<DataEngineerQuestionBankDoc | ProfileQuestionBankDoc>('questionBanks'),
   aiCorrections: (d: Db) => d.collection<AiCorrectionDoc>('aiCorrections'),
   aiBudget: (d: Db) => d.collection<AiBudgetDoc>('aiBudget'),
@@ -156,6 +161,7 @@ function ensureIndexes(d: Db) {
     await col.defenseAnswers(d).createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
     await col.integrityEvents(d).createIndex({ attemptId: 1, at: 1 });
     await col.integrityPhotos(d).createIndex({ attemptId: 1, at: 1 });
+    await col.checkInPhotos(d).createIndex({ attemptId: 1, kind: 1 }, { unique: true });
     await col.credentials(d).createIndex({ attemptId: 1 }, { unique: true });
     await col.credentials(d).createIndex({ 'credential.id': 1 }, { unique: true });
     await col.credentials(d).createIndex({ statusListIndex: 1 }, { unique: true, sparse: true });
@@ -163,6 +169,7 @@ function ensureIndexes(d: Db) {
     const ttl = { expireAfterSeconds: RETENTION_DAYS * 24 * 60 * 60 };
     await col.integrityEvents(d).createIndex({ at: 1 }, ttl);
     await col.integrityPhotos(d).createIndex({ at: 1 }, ttl);
+    await col.checkInPhotos(d).createIndex({ at: 1 }, ttl);
   })().catch((error) => {
     indexed = null;
     throw error;

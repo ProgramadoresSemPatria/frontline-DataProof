@@ -51,10 +51,10 @@ export const PREVIEW_REPORTS: readonly PreviewReport[] = [
     done: false,
     heading: 'Saídas verificadas sem gabarito no cliente',
     kpis: [
-      { label: 'Funcionamento', value: `${DEFAULT_POLICY.weights.functionality}/${DEFAULT_POLICY.weights.functionality}`, delta: 'Idempotência OK', tone: 'mint' },
-      { label: 'Qualidade', value: `13/${DEFAULT_POLICY.weights.quality}`, delta: 'Revisão de código', tone: 'mint' },
+      { label: 'Análise', value: `${DEFAULT_POLICY.weights.functionality}/${DEFAULT_POLICY.weights.functionality}`, delta: 'Idempotência OK', tone: 'mint' },
+      { label: 'Justificativas', value: '6/6', delta: 'Coerentes', tone: 'mint' },
       { label: 'Defesa IA', value: `14/${DEFAULT_POLICY.weights.defense}`, delta: 'Coerência 94%', tone: 'mint' },
-      { label: 'Nota final', value: '96/100', delta: `Corte ${DEFAULT_POLICY.passScore}/100`, tone: 'mint' },
+      { label: 'Nota final', value: '98/100', delta: `Corte ${DEFAULT_POLICY.passScore}/100`, tone: 'mint' },
     ],
     chartLabel: 'Bateria de testes do lote · execução 1 e reexecução',
     chartTotal: '14/14 verificações',
@@ -68,8 +68,8 @@ export const PREVIEW_REPORTS: readonly PreviewReport[] = [
       done: true,
       heading: 'Falha crítica detectada na reexecução',
       kpis: [
-        { label: 'Funcionamento', value: '0/50', delta: 'Duplicou registros', tone: 'bad' },
-        { label: 'Qualidade', value: `13/${DEFAULT_POLICY.weights.quality}`, delta: 'Insuficiente isolado', tone: 'warn' },
+        { label: 'Análise', value: '0/50', delta: 'Duplicou registros', tone: 'bad' },
+        { label: 'Justificativas', value: '6/6', delta: 'Insuficiente isolado', tone: 'warn' },
         { label: 'Defesa IA', value: `14/${DEFAULT_POLICY.weights.defense}`, delta: 'Não compensa falha', tone: 'warn' },
         { label: 'Decisão', value: 'Reprovado', delta: 'Requisito crítico', tone: 'bad' },
       ],
@@ -124,9 +124,9 @@ export const PREVIEW_REPORTS: readonly PreviewReport[] = [
     step: '03',
     label: 'Defesa com IA',
     title: 'Entrevista técnica sobre a entrega',
-    status: 'Rubrica · cruzando código e resposta',
+    status: 'Rubrica · cruzando justificativa e resposta',
     done: true,
-    heading: 'Perguntas sobre o código do próprio aluno',
+    heading: 'Perguntas sobre as justificativas do próprio aluno',
     kpis: [
       { label: 'Perguntas', value: '2/2', delta: 'Adaptadas ao lote', tone: 'mint' },
       { label: 'Peso defesa', value: `${DEFAULT_POLICY.weights.defense} pts`, delta: 'Mínimo 50%', tone: 'mint' },
@@ -161,7 +161,7 @@ export const PREVIEW_REPORTS: readonly PreviewReport[] = [
 
 export const HERO_HIGHLIGHTS: readonly string[] = [
   '3 trilhas de engenharia',
-  `Política ${DEFAULT_POLICY.weights.functionality}/${DEFAULT_POLICY.weights.quality}/${DEFAULT_POLICY.weights.defense} no servidor`,
+  `Política ${DEFAULT_POLICY.weights.functionality}/${DEFAULT_POLICY.weights.defense} no servidor`,
   'MediaPipe + Fork DataProof Exam',
 ];
 
@@ -307,23 +307,18 @@ export const INTEGRITY_LAYERS: readonly {
 export const POLICY_CHIPS: readonly { id: string; label: string; note: string }[] = [
   {
     id: 'func',
-    label: `Funcionamento · ${DEFAULT_POLICY.weights.functionality}`,
-    note: `Peso ${DEFAULT_POLICY.weights.functionality}/80: testes determinísticos no servidor com mínimo obrigatório de 50% e critérios críticos.`,
-  },
-  {
-    id: 'qual',
-    label: `Qualidade · ${DEFAULT_POLICY.weights.quality}`,
-    note: `Peso ${DEFAULT_POLICY.weights.quality}/80: revisão técnica estrutural sobre clareza, robustez e tratamento de falhas.`,
+    label: `Análise · ${DEFAULT_POLICY.weights.functionality}`,
+    note: `Peso ${DEFAULT_POLICY.weights.functionality}/65: questões de análise corrigidas no servidor, com mínimo obrigatório de 50%.`,
   },
   {
     id: 'def',
     label: `Defesa IA · ${DEFAULT_POLICY.weights.defense}`,
-    note: `Peso ${DEFAULT_POLICY.weights.defense}/80: perguntas sobre o código e a variante única do candidato, avaliadas por rubrica.`,
+    note: `Peso ${DEFAULT_POLICY.weights.defense}/65: perguntas sobre as justificativas do candidato na variante única, avaliadas por rubrica.`,
   },
   {
     id: 'cut',
     label: `Corte · ${DEFAULT_POLICY.passScore}/100`,
-    note: `Nota normalizada (pontos ÷ 80 × 100). Aprovação exige ${DEFAULT_POLICY.passScore}/100, mínimo de 50% por componente e 0 falhas críticas.`,
+    note: `Nota normalizada (pontos ÷ 65 × 100). Aprovação exige ${DEFAULT_POLICY.passScore}/100 e mínimo de 50% por componente.`,
   },
   {
     id: 'recruiter',
@@ -361,7 +356,7 @@ export const COMPARE_ROWS: readonly {
     examApp: true,
   },
   {
-    feature: 'Defesa técnica sobre o próprio código entregue',
+    feature: 'Defesa técnica sobre as próprias justificativas',
     traditional: false,
     browserMode: true,
     examApp: true,
@@ -478,7 +473,7 @@ export const ROADMAP_PHASES: readonly RoadmapPhase[] = [
 
 export const PROOF_STATS: readonly { value: number; prefix?: string; suffix?: string; label: string }[] = [
   { value: DEFAULT_POLICY.passScore, suffix: '/100', label: 'nota de corte aprovada' },
-  { value: DEFAULT_POLICY.weights.functionality, suffix: ' pts', label: 'peso do funcionamento prático' },
+  { value: DEFAULT_POLICY.weights.functionality, suffix: ' pts', label: 'peso das questões de análise' },
   { value: 50, suffix: '%', label: 'mínimo por componente' },
   { value: 2, suffix: ' camadas', label: 'navegador + DataProof Exam' },
 ];
@@ -486,7 +481,7 @@ export const PROOF_STATS: readonly { value: number; prefix?: string; suffix?: st
 export const FAQ_ITEMS: readonly { q: string; a: string }[] = [
   {
     q: 'Por que o DataProof não usa provas de múltipla escolha?',
-    a: 'Questões teóricas e estáticas são facilmente respondidas por IA genérica. No DataProof, cada tentativa recebe uma variante própria, exige entrega prática validada de forma determinística no servidor e combina funcionamento (50 pts), qualidade técnica (15 pts) e defesa sobre o código entregue (15 pts).',
+    a: 'Questões teóricas e estáticas são facilmente respondidas por IA genérica. No DataProof, cada tentativa recebe uma variante própria, exige justificativa escrita em cada questão de análise e combina as questões (50 pts) com uma defesa oral sobre essas justificativas (15 pts).',
   },
   {
     q: 'Qual a diferença entre rodar no navegador e no DataProof Exam?',

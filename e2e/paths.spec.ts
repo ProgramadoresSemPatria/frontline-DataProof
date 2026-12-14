@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
+import { completeCheckIn } from './checkin';
 
 const profiles = [
-  { id: 'full-stack', title: 'Full Stack Engineer', language: 'typescript' },
-  { id: 'ai-engineer', title: 'AI Engineer', language: 'ai-python' },
+  { id: 'full-stack', title: 'Full Stack Engineer' },
+  { id: 'ai-engineer', title: 'AI Engineer' },
 ] as const;
 
 for (const profile of profiles) {
@@ -28,12 +29,13 @@ for (const profile of profiles) {
     await page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-${profile.id}-consentimento.png`, fullPage: true });
     await page.getByLabel(/Li e aceito/).check();
     await page.getByRole('button', { name: 'Aceitar e continuar' }).click();
+    await completeCheckIn(page);
     await expect(page.getByRole('heading', { name: 'Modo prova' })).toBeVisible();
     await page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-${profile.id}-modo-prova.png`, fullPage: true });
     await page.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();
     const questions = page.getByRole('region', { name: `Questões da prova ${profile.title}` });
     await expect(questions.locator('li.question-item')).toHaveCount(1);
-    await expect(questions.getByLabel('Progresso da prova')).toHaveText('Questão 1 de 8');
+    await expect(questions.getByLabel('Progresso da prova')).toHaveText('Questão 1 de 6');
     await expect(page.getByText('Baixar vendas.csv')).toHaveCount(0);
     await expect(page.getByText('Envie as saídas')).toHaveCount(0);
     const first = questions.locator('li.question-item').first();
@@ -43,34 +45,33 @@ for (const profile of profiles) {
     await page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-${profile.id}-questoes.png`, fullPage: true });
     await questions.getByRole('button', { name: 'Próxima questão' }).click();
     await expect(questions.locator('li.question-item')).toHaveCount(1);
-    await expect(questions.getByLabel('Progresso da prova')).toHaveText('Questão 2 de 8');
+    await expect(questions.getByLabel('Progresso da prova')).toHaveText('Questão 2 de 6');
     await questions.getByRole('button', { name: 'Questão anterior' }).click();
     await expect(first.locator('input[type="radio"]').nth(1)).toBeChecked();
     await expect(first.getByLabel(/Justificativa da questão/)).toHaveValue('Escolhi a opção com base no enunciado.');
     await page.reload();
     await page.getByRole('button', { name: 'Iniciar prova (tela cheia)' }).click();
-    await expect(questions.getByLabel('Progresso da prova')).toHaveText('Questão 1 de 8');
+    await expect(questions.getByLabel('Progresso da prova')).toHaveText('Questão 1 de 6');
     await expect(first.locator('input[type="radio"]').nth(1)).toBeChecked();
     await expect(first.getByLabel(/Justificativa da questão/)).toHaveValue('Escolhi a opção com base no enunciado.');
     expect(await page.content()).not.toContain('correctOptionId');
     expect(await page.content()).not.toContain('qualityRubric');
-    for (let index = 0; index < 6; index++) await questions.getByRole('button', { name: 'Próxima questão' }).click();
-    await expect(questions.getByLabel('Progresso da prova')).toHaveText('Questão 7 de 8');
-    await expect(questions.locator(`[data-language="${profile.language}"]`)).toHaveCount(1);
-    await expect(questions.locator(`[data-language="${profile.language}"] .monaco-editor`)).toBeVisible();
-    await page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-${profile.id}-pratica.png`, fullPage: true });
-    await questions.getByRole('button', { name: 'Próxima questão' }).click();
-    await expect(questions.getByLabel('Progresso da prova')).toHaveText('Questão 8 de 8');
+    for (let index = 0; index < 5; index++) await questions.getByRole('button', { name: 'Próxima questão' }).click();
+    await expect(questions.getByLabel('Progresso da prova')).toHaveText('Questão 6 de 6');
+    await expect(page.locator('[data-testid^="editor-"], .monaco-editor, input[type="file"]')).toHaveCount(0);
     await expect(page.getByText('Prova enviada em')).toHaveCount(0);
     await expect(questions.getByRole('button', { name: 'Enviar prova final' })).toBeVisible();
     await page.getByRole('button', { name: 'Enviar prova final' }).click();
+    // F2: todo perfil tem defesa; o envio leva direto à entrevista.
+    await expect(page.getByRole('heading', { name: 'Defesa da sua entrega' })).toBeVisible();
+    await page.goto(page.url().replace(/\/defesa.*$/, '/desafio'));
     await expect(page.getByText('Prova enviada em')).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Correção da prova' }).getByText(/Prática:/)).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Correção da prova' }).getByText(/Questões de análise:/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Enviar prova final' })).toHaveCount(0);
     const review = page.locator('.exam-review');
     await expect(review).not.toHaveAttribute('open', '');
     await expect(review.getByRole('region', { name: `Questões da prova ${profile.title}` })).toBeHidden();
-    await page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-${profile.id}-enviada.png`, fullPage: true });
+    await page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-${profile.id}-enviada.png`, fullPage: true, animations: 'disabled' });
     await review.getByText('Revisar questões e respostas da prova').click();
     await expect(review.getByRole('region', { name: `Questões da prova ${profile.title}` })).toBeVisible();
   });

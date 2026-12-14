@@ -1,57 +1,23 @@
 import 'server-only';
 import { validateCandidateAnswers } from '@/domain/candidate-answers';
-import { FrontBAttemptContextSchema, FrontBExecutionSchema, type FrontBExecution, type FrontBCorrection, type FrontBInterviewSource } from '@/domain/front-b-attempt-contract';
-import { toPublicExam, type GeneratedExam } from '@/domain/question-generator';
+import { FRONT_B_ATTEMPT_CONTRACT_VERSION, FrontBAttemptContextSchema, type FrontBCorrection, type FrontBInterviewSource } from '@/domain/front-b-attempt-contract';
+import { toPublicExam } from '@/domain/question-generator';
 import { normalizeAiCorrectionStatus } from '@/domain/ai-correction-status';
 import { col, db } from './db';
 import { getOwnAttempt, PolicyError } from './learning';
 import type { Session } from './session';
 
-function parseExecutionEvidence(evidence: string | undefined, at: Date): FrontBExecution | null {
-  if (!evidence) return null;
-  try {
-    const report: unknown = JSON.parse(evidence);
-    if (!report || typeof report !== 'object') return null;
-    const value = report as Record<string, unknown>;
-    if (typeof value.language !== 'string' || typeof value.status !== 'string'
-      || typeof value.passed !== 'number' || typeof value.total !== 'number') return null;
-    const parsed = FrontBExecutionSchema.safeParse({
-      at: at.toISOString(),
-      language: value.language as FrontBExecution['language'],
-      status: value.status as FrontBExecution['status'],
-      passed: value.passed,
-      total: value.total,
-      trust: 'client_reported',
-    });
-    return parsed.success ? parsed.data : null;
-  } catch {
-    return null;
-  }
-}
-
-function buildInterviewSource(exam: GeneratedExam, answers: ReturnType<typeof validateCandidateAnswers>, correction: FrontBCorrection): FrontBInterviewSource {
-  const extension = { python: 'py', sql: 'sql', typescript: 'ts' } as const;
+/** A entrevista usa a alternativa escolhida e a justificativa escrita de cada questão de análise. */
+function buildInterviewSource(answers: ReturnType<typeof validateCandidateAnswers>, correction: FrontBCorrection): FrontBInterviewSource {
   const excerpts = answers.flatMap((answer) => {
-    if (answer.kind === 'practice') {
-      const question = exam.questions.find((item) => item.id === answer.questionId);
-      if (question?.kind !== 'practice' || !answer.code.trim()) return [];
-      return [{ file: `${question.id}.${extension[question.language]}`, text: answer.code }];
-    }
     const text = [answer.selectedOptionId, answer.justification].filter(Boolean).join('\n');
     return text.trim() ? [{ file: `${answer.questionId}.txt`, text }] : [];
   });
 
   if (correction.status !== 'completed') return { excerpts, criteria: [] };
-  const grade = correction.grade;
-  const criteria = [
-    ...grade.practice.flatMap((item) => item.criteria.map((criterion) => ({
-      id: `${item.questionId}:${criterion.id}`,
-      label: criterion.id,
-      evidence: criterion.evidence,
-    }))),
-    ...grade.quality.criteria.map((criterion) => ({ id: `quality:${criterion.id}`, label: criterion.id, evidence: criterion.evidence })),
-    ...grade.analysis.map((item) => ({ id: `analysis:${item.questionId}`, label: 'Justificativa de análise', evidence: item.evidence || item.justification })),
-  ];
+  const criteria = correction.grade.analysis.map((item) => ({
+    id: `analysis:${item.questionId}`, label: 'Justificativa de análise', evidence: item.evidence || item.justification,
+  }));
   return { excerpts, criteria };
 }
 
@@ -70,16 +36,7 @@ export async function getFrontBAttemptContext(session: Session, attemptId: strin
   }
 
   const answers = validateCandidateAnswers(attempt.privateExam, attempt.candidateAnswers);
-  const database = await db();
-  const [events, storedCorrection] = await Promise.all([
-    col.integrityEvents(database).find({ attemptId: attempt._id, type: 'execucao_codigo' }).sort({ at: 1 }).toArray(),
-    col.aiCorrections(database).findOne({ _id: attempt._id, userId: attempt.userId }),
-  ]);
-
-  const executions = events.flatMap((event) => {
-    const execution = parseExecutionEvidence(event.evidence, event.at);
-    return execution ? [execution] : [];
-  });
+  const storedCorrection = await col.aiCorrections(await db()).findOne({ _id: attempt._id, userId: attempt.userId });
 
   let correction: FrontBCorrection;
   if (!storedCorrection) correction = { status: 'not_requested' };
@@ -88,10 +45,8 @@ export async function getFrontBAttemptContext(session: Session, attemptId: strin
   } else if (normalizeAiCorrectionStatus(storedCorrection.status) === 'queued') correction = { status: 'pending' };
   else correction = { status: 'error' };
 
-  const interviewSource = buildInterviewSource(attempt.privateExam, answers, correction);
-
   return FrontBAttemptContextSchema.parse({
-    contractVersion: 'front-b-attempt-v1',
+    contractVersion: FRONT_B_ATTEMPT_CONTRACT_VERSION,
     attempt: {
       id: attempt._id.toHexString(),
       trackId: attempt.trackId,
@@ -100,8 +55,7 @@ export async function getFrontBAttemptContext(session: Session, attemptId: strin
     },
     exam: toPublicExam(attempt.privateExam),
     answers,
-    executions,
     correction,
-    interviewSource,
+    interviewSource: buildInterviewSource(answers, correction),
   });
 }

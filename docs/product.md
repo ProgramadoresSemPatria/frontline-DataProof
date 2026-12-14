@@ -40,15 +40,14 @@ Os estados e transições permitidos são definidos em `src/domain/attempt.ts`. 
 
 ## Nota e decisão
 
-A decisão de pesos está aprovada no [ADR 0002](decisions/0002-politica-de-nota-configuravel.md) e no [ADR 0004](decisions/0004-nota-sem-testes-por-bloco.md).
+A política configurável vem do [ADR 0002](decisions/0002-politica-de-nota-configuravel.md). Os pesos atuais estão no [ADR 0010](decisions/0010-prova-sem-codigo.md), que substitui a nota do ADR 0004: a prova não tem parte de código.
 
 | Componente | Peso máximo |
 |---|---:|
-| Funcionamento do desafio prático | 50 |
-| Qualidade técnica da entrega | 15 |
+| Funcionamento (questões de análise) | 50 |
 | Defesa com IA | 15 |
 
-A soma máxima é 80 pontos e é normalizada para 0–100. A aprovação exige nota final mínima 75, ao menos 50% em cada componente e atendimento aos requisitos críticos aplicáveis. O cálculo é determinístico no servidor e guarda versão/estado da política usada. Os blocos da trilha são material de aprendizagem, não valem pontos; a entrevista simulada com recrutador é formativa e não entra na nota.
+O funcionamento vem das alternativas das questões de análise, normalizadas para 50. A soma máxima é 65 pontos e é normalizada para 0–100. A aprovação exige nota final mínima 75, ao menos 50% em cada componente e atendimento aos requisitos críticos aplicáveis. O cálculo é determinístico no servidor e guarda versão/estado da política usada (`2026-12-politica-sem-codigo-v2`). Os blocos da trilha são material de aprendizagem, não valem pontos; a entrevista simulada com recrutador é formativa e não entra na nota.
 
 A IA pode avaliar rubricas específicas e conduzir a defesa; ela não substitui as regras determinísticas do servidor para a decisão final. A decisão, os motivos e a política ficam persistidos. Uma contestação segue para revisão humana, conforme o fluxo implementado e as pendências de política registradas no backlog.
 
@@ -56,13 +55,14 @@ A IA pode avaliar rubricas específicas e conduzir a defesa; ela não substitui 
 
 - A variante de cada tentativa é reproduzível pelo servidor e imprevisível para a pessoa candidata.
 - Questões privadas, gabaritos, rubricas e parâmetros internos não são enviados à interface.
-- As respostas são salvas na tentativa; o envio final encerra a etapa de resposta e não deve ser confundido com uma submissão de código reexecutável.
-- Código de desafio é executado no navegador em workers apropriados, não no servidor web. Os resultados enviados são tratados como dados não confiáveis.
+- A prova tem só questões de análise: uma alternativa e uma justificativa curta por questão. Não há editor, execução de código nem envio de arquivos.
+- As respostas são salvas na tentativa; o envio final encerra a etapa de resposta.
+- Dados antigos com questões de código ou rubrica de qualidade são ignorados na leitura.
 - O banco privado de questões precisa estar carregado no MongoDB do ambiente para a trilha correspondente funcionar; não há fallback para banco público.
 
 ## Integridade, consentimento e privacidade
 
-O modo de prova registra eventos como troca de aba, saída de tela cheia, perda de foco, sessão duplicada, tentativa de colar, câmera indisponível, rosto não detectado, mais de um rosto, microfone indisponível, fala contínua e segundo monitor quando o navegador oferece o sinal. Trocar de aba ou sair da tela cheia durante a prova pode desclassificar a tentativa; recarregar cancela o falso positivo de navegação e permite continuar somente enquanto a tentativa segue aberta. O seletor de arquivos tem tratamento próprio.
+O modo de prova registra eventos como troca de aba, saída de tela cheia, perda de foco, sessão duplicada, tentativa de colar, câmera indisponível, rosto não detectado, mais de um rosto, microfone indisponível, fala contínua e segundo monitor quando o navegador oferece o sinal. Trocar de aba ou sair da tela cheia durante a prova pode desclassificar a tentativa; recarregar cancela o falso positivo de navegação e permite continuar somente enquanto a tentativa segue aberta.
 
 A detecção de rosto é feita no navegador. Uma foto pequena é enviada quando ocorre alerta de rosto, não há gravação contínua de vídeo. O microfone do modo de integridade mede nível de áudio localmente e gera eventos, sem guardar o áudio bruto. A defesa por voz é um fluxo separado: o áudio enviado para transcrição fica temporariamente em memória e a transcrição tem retenção configurada de sete dias.
 
@@ -83,7 +83,6 @@ Implementação e limites em [docs/credentials.md](credentials.md), [docs/email.
 ## Fora do escopo ou pendente
 
 - Pagamentos, ranking e marketplace de cursos.
-- Executor de código no servidor e fila de execução isolada.
 - Entrevista simulada com recrutador: produto formativo futuro, separada da defesa pontuada.
 - Validação de ponta a ponta em produção depende das variáveis e integrações dos respectivos ambientes.
 - Decisões ainda abertas e validações físicas/externas devem permanecer como pendências, não como funcionalidades concluídas. A lista operacional está em [docs/tasks/PENDENCIAS-DO-PROJETO.md](tasks/PENDENCIAS-DO-PROJETO.md).

@@ -8,22 +8,10 @@ const analysis = (profile: 'full-stack' | 'ai-engineer', id: string) => ({
   promptTemplate: 'Qual limite usar para {{limit}}?', options: [{ id: 'a', textTemplate: 'Menor' }, { id: 'b', textTemplate: 'Maior' }],
   correctOptionIdTemplate: 'a', rubric,
 });
-const practice = (profile: 'full-stack' | 'ai-engineer', id: string) => ({
-  id, profile, kind: 'practice', points: 10, parameters: [{ key: 'name', values: ['alpha', 'beta'] }],
-  language: profile === 'full-stack' ? 'typescript' : 'python', promptTemplate: 'Implemente {{name}}.',
-  visibleExamples: [
-    { id: 'case-1', description: 'Resposta fundamentada.', inputTemplate: '{{name}}', expectedOutputTemplate: '{{name}}' },
-    { id: 'case-2', description: 'Recusa segura.', inputTemplate: 'ausente', expectedOutputTemplate: 'recusa' },
-  ], rubric,
-});
-
 function bank(profile: 'full-stack' | 'ai-engineer') {
   return {
-    profile, version: `${profile}-v1`, qualityRubric: rubric,
-    templates: [
-      ...Array.from({ length: 8 }, (_, i) => analysis(profile, `analysis-${i + 1}`)),
-      ...Array.from({ length: 3 }, (_, i) => practice(profile, `practice-${i + 1}`)),
-    ],
+    profile, version: `${profile}-v1`,
+    templates: Array.from({ length: 8 }, (_, i) => analysis(profile, `analysis-${i + 1}`)),
   };
 }
 
@@ -35,23 +23,21 @@ describe('bancos privados de perfis A8', () => {
 
   it.each(['full-stack', 'ai-engineer'] as const)('valida banco variante de %s', profile => {
     const privateBank = ProfileQuestionBankSchema.parse(bank(profile));
-    expect(privateBank.templates).toHaveLength(11);
-    const request = { seed: 'candidate-seed', profile, questionBankVersion: privateBank.version, templates: privateBank.templates, selection: { analysisCount: 6, practiceCount: 2 } };
+    expect(privateBank.templates).toHaveLength(8);
+    const request = { seed: 'candidate-seed', profile, questionBankVersion: privateBank.version, templates: privateBank.templates, selection: { analysisCount: 6 } };
     const exam = generateExam(request);
     expect(generateExam(request)).toEqual(exam);
-    expect(exam.questions.filter(question => question.kind === 'analysis')).toHaveLength(6);
-    expect(exam.questions.filter(question => question.kind === 'practice')).toHaveLength(2);
-    expect(exam.questions.filter(question => question.kind === 'practice').every(question => question.language === (profile === 'full-stack' ? 'typescript' : 'python'))).toBe(true);
+    expect(exam.questions).toHaveLength(6);
+    expect(exam.questions.every(question => question.kind === 'analysis')).toBe(true);
     const publicExam = JSON.stringify(toPublicExam(exam));
     expect(publicExam).not.toContain('correctOptionId');
     expect(publicExam).not.toContain('rubric');
   });
 
-  it('recusa banco incompleto, perfil misturado ou linguagem incompatível', () => {
+  it('recusa banco incompleto, perfil misturado ou questão prática', () => {
     const valid = bank('full-stack');
-    expect(ProfileQuestionBankSchema.safeParse({ ...valid, templates: valid.templates.slice(0, 10) }).success).toBe(false);
-    expect(ProfileQuestionBankSchema.safeParse({ ...valid, templates: valid.templates.slice(1) }).success).toBe(false);
+    expect(ProfileQuestionBankSchema.safeParse({ ...valid, templates: valid.templates.slice(0, 7) }).success).toBe(false);
     expect(ProfileQuestionBankSchema.safeParse({ ...valid, templates: [...valid.templates, analysis('ai-engineer', 'other')] }).success).toBe(false);
-    expect(ProfileQuestionBankSchema.safeParse({ ...valid, templates: valid.templates.map(template => template.kind === 'practice' ? { ...template, language: 'python' } : template) }).success).toBe(false);
+    expect(ProfileQuestionBankSchema.safeParse({ ...valid, templates: [...valid.templates, { ...analysis('full-stack', 'p1'), kind: 'practice' }] }).success).toBe(false);
   });
 });

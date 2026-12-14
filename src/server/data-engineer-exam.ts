@@ -1,7 +1,7 @@
 import 'server-only';
 import { generateExam, toPublicExam, type GeneratedExam } from '@/domain/question-generator';
 import type { PublicExam } from '@/domain/contracts';
-import { deriveSeed } from '@/domain/data-engineer/dataset';
+import { deriveSeed } from '@/domain/variant-seed';
 import { env } from './env';
 import type { AttemptDoc } from './db';
 import { col, db } from './db';
@@ -34,12 +34,12 @@ export async function isQuestionBankReady(profile: TrackId) {
 /** Gera uma prova determinística por tentativa, mantendo gabaritos e rubricas no Mongo do servidor. */
 export async function generatePrivateExam(attemptId: string, profile: TrackId): Promise<GeneratedExam> {
   const bank = await loadQuestionBank(profile);
-  return { ...generateExam({
+  return generateExam({
     seed: deriveSeed(env().VARIANT_SECRET, `${attemptId}:${bank.version}`),
     profile,
     questionBankVersion: bank.version,
     templates: bank.templates,
-  }), qualityRubric: bank.qualityRubric };
+  });
 }
 
 export const generatePrivateDataEngineerExam = (attemptId: string) => generatePrivateExam(attemptId, 'data-engineer');

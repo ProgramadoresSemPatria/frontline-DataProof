@@ -39,7 +39,7 @@ src/
                  trilhas/, tentativas/[id]/{instrucoes,desafio,defesa,decisao,resultado,eventos,fotos,sessao},
                  verify/[id], credentials/[id], issuers/dataproof, status/dataproof,
                  admin/{credenciais,contestacoes,indicadores,integridade}, dataproof.seb, sair-prova
-  components/    UI (ExamMode, ExamAnswers, ExecutionEditor, Header, ...)
+  components/    UI (ExamMode, ExamAnswers, Header, ...)
   workers/       Web Workers de execução: python, ai-python, sql, typescript
 challenges/      Enunciados e amostras públicas por trilha (nada reservado)
 scripts/         Seeds, validação dos bancos de questões, cópia de assets do navegador
@@ -106,7 +106,7 @@ sequenceDiagram
   alt correção pendente ou defesa ausente
     SRV-->>C: aguarda (DecisionPendingError / PolicyError)
   else pronto
-    SRV->>DOM: readyScore / computeScore (funcionalidade, qualidade, defesa, política)
+    SRV->>DOM: readyScore / computeScore (questões de análise, defesa, política)
     SRV->>DB: lê integrityEvents
     SRV->>DOM: resolveDecision(score, eventos)
     SRV->>DB: upsert decisions ($setOnInsert, um por tentativa)

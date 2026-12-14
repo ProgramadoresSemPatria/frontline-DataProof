@@ -12,11 +12,6 @@ const exam: GeneratedExam = {
       parameterValues: {}, rubric: { version: 'r1', criteria: [{ id: 'c1', description: 'Teste.', maxPoints: 1 }] },
       options: [{ id: 'a', text: 'A' }, { id: 'b', text: 'B' }], correctOptionId: 'a', wrongAnswerPenalty: 1 / 3,
     },
-    {
-      id: 'practice-1', kind: 'practice', prompt: 'Escreva código.', points: 5,
-      parameterValues: {}, rubric: { version: 'r1', criteria: [{ id: 'c1', description: 'Teste.', maxPoints: 1 }] },
-      language: 'python', visibleExamples: [{ id: 'ex1', description: 'Um.', input: '1', expectedOutput: '1' }],
-    },
   ],
 };
 
@@ -28,13 +23,20 @@ describe('respostas da prova', () => {
     expect(validateCandidateAnswers(exam, [])).toEqual([]);
   });
 
-  it('recusa questão desconhecida, tipo incompatível e alternativa de outra questão', () => {
+  it('ignora respostas práticas gravadas antes da remoção do código', () => {
+    expect(validateCandidateAnswers(exam, [
+      { kind: 'practice', questionId: 'practice-1', code: 'print(1)' },
+      { kind: 'analysis', questionId: 'analysis-1', selectedOptionId: 'a', justification: '' },
+    ])).toEqual([{ kind: 'analysis', questionId: 'analysis-1', selectedOptionId: 'a', justification: '' }]);
+  });
+
+  it('recusa questão desconhecida, tipo desconhecido e alternativa de outra questão', () => {
     expect(() => validateCandidateAnswers(exam, [
       { kind: 'analysis', questionId: 'other', selectedOptionId: 'a', justification: '' },
     ])).toThrow(InvalidCandidateAnswersError);
     expect(() => validateCandidateAnswers(exam, [
-      { kind: 'practice', questionId: 'analysis-1', code: 'print(1)' },
-    ])).toThrow(InvalidCandidateAnswersError);
+      { kind: 'sql', questionId: 'analysis-1', code: 'select 1' },
+    ])).toThrow();
     expect(() => validateCandidateAnswers(exam, [
       { kind: 'analysis', questionId: 'analysis-1', selectedOptionId: 'other', justification: '' },
     ])).toThrow(InvalidCandidateAnswersError);
@@ -46,12 +48,9 @@ describe('respostas da prova', () => {
     expect(() => validateCandidateAnswers(exam, [{ ...answer, score: 100 }])).toThrow();
   });
 
-  it('limita justificativa e código sem executar o conteúdo no servidor', () => {
+  it('limita o tamanho da justificativa', () => {
     expect(() => validateCandidateAnswers(exam, [{
       kind: 'analysis', questionId: 'analysis-1', selectedOptionId: 'a', justification: 'x'.repeat(501),
-    }])).toThrow();
-    expect(() => validateCandidateAnswers(exam, [{
-      kind: 'practice', questionId: 'practice-1', code: 'x'.repeat(100_001),
     }])).toThrow();
   });
 });

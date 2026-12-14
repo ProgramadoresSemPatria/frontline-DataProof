@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Header } from '@/components/Header';
 import { STATE_LABEL } from '@/domain/attempt';
+import { hasDefense } from '@/domain/tracks';
 import { COMPONENT_LABEL, DEFAULT_POLICY, type Component } from '@/domain/scoring';
 import { requireUser } from '@/server/session';
 import { NotFoundError, attemptSummary, getOwnAttempt } from '@/server/learning';
@@ -14,7 +15,8 @@ export default async function Tentativa({ params }: PageProps<'/tentativas/[id]'
   const session = await requireUser();
   const attempt = await getOwnAttempt(session, id).catch(e => { if (e instanceof NotFoundError) notFound(); throw e; });
   const s = await attemptSummary(attempt);
-  const canResumeDefense = attempt.userId.equals(session.userId) && attempt.trackId === 'data-engineer' && attempt.state === 'submitted';
+  const decided = ['approved', 'failed', 'awaiting_review'].includes(attempt.state);
+  const canResumeDefense = attempt.userId.equals(session.userId) && hasDefense(attempt.trackId) && attempt.state === 'submitted';
 
   return (<><Header /><main className="attempt-page"><div className="attempt-shell">
     <Link className="attempt-back" href="/trilhas">← Voltar aos Paths</Link>
@@ -34,6 +36,11 @@ export default async function Tentativa({ params }: PageProps<'/tentativas/[id]'
         <Link className="attempt-action" href={`/tentativas/${id}/defesa`}>Abrir entrevista <span aria-hidden="true">↗</span></Link>
         <Link href={`/tentativas/${id}/resultado`}>Ver resultado e contestação</Link>
       </div>
+    </section>}
+
+    {decided && <section className="attempt-feature" aria-labelledby="attempt-result-title">
+      <div><p className="attempt-eyebrow">RESULTADO</p><h2 id="attempt-result-title">Tentativa {STATE_LABEL[attempt.state].toLowerCase()}</h2><p>A decisão foi registrada. Veja a nota, as evidências e a contestação.</p></div>
+      <Link className="attempt-action" href={`/tentativas/${id}/resultado`}>Ver resultado <span aria-hidden="true">↗</span></Link>
     </section>}
 
     <section className="attempt-score" aria-labelledby="attempt-score-title">

@@ -7,38 +7,29 @@ import {
   type PublicQuestion,
   type QuestionTemplate,
   type Rubric,
+  withoutLegacyPractice,
 } from './contracts';
 
 type ParameterValues = Record<string, string | number | boolean>;
 
-type GeneratedQuestionBase = {
+export type GeneratedAnalysisQuestion = {
   id: string;
   prompt: string;
   points: number;
   parameterValues: ParameterValues;
   rubric: Rubric;
-};
-
-export type GeneratedAnalysisQuestion = GeneratedQuestionBase & {
   kind: 'analysis';
   options: { id: string; text: string }[];
   correctOptionId: string;
   wrongAnswerPenalty: number;
 };
 
-export type GeneratedPracticeQuestion = GeneratedQuestionBase & {
-  kind: 'practice';
-  language: 'python' | 'sql' | 'typescript';
-  visibleExamples: { id: string; description: string; input: string; expectedOutput: string }[];
-};
-
-export type GeneratedQuestion = GeneratedAnalysisQuestion | GeneratedPracticeQuestion;
+export type GeneratedQuestion = GeneratedAnalysisQuestion;
 
 export type GeneratedExam = {
   schemaVersion: 1;
   profile: GenerateExamInput['profile'];
   questionBankVersion: string;
-  qualityRubric?: Rubric;
   questions: GeneratedQuestion[];
 };
 
@@ -75,32 +66,19 @@ function generateQuestion(template: QuestionTemplate, seed: string): GeneratedQu
   );
   const prompt = renderTemplate(template.promptTemplate, parameterValues, template.id);
   const rubric = renderRubric(template.rubric, parameterValues, template.id);
-  const base = { id: template.id, prompt, points: template.points, parameterValues, rubric };
+  const correctOptionId = renderTemplate(template.correctOptionIdTemplate, parameterValues, template.id);
+  const options = random.shuffle(template.options).map((option) => ({
+    id: option.id,
+    text: renderTemplate(option.textTemplate, parameterValues, template.id),
+  }));
 
-  if (template.kind === 'analysis') {
-    const correctOptionId = renderTemplate(template.correctOptionIdTemplate, parameterValues, template.id);
-    const options = random.shuffle(template.options).map((option) => ({
-      id: option.id,
-      text: renderTemplate(option.textTemplate, parameterValues, template.id),
-    }));
-
-    if (!options.some((option) => option.id === correctOptionId)) {
-      throw new Error(`A questão ${template.id} gerou uma alternativa correta inexistente.`);
-    }
-
-    return { ...base, kind: 'analysis', options, correctOptionId, wrongAnswerPenalty: template.wrongAnswerPenalty };
+  if (!options.some((option) => option.id === correctOptionId)) {
+    throw new Error(`A questão ${template.id} gerou uma alternativa correta inexistente.`);
   }
 
   return {
-    ...base,
-    kind: 'practice',
-    language: template.language,
-    visibleExamples: template.visibleExamples.map((example) => ({
-      id: example.id,
-      description: renderTemplate(example.description, parameterValues, template.id),
-      input: renderTemplate(example.inputTemplate, parameterValues, template.id),
-      expectedOutput: renderTemplate(example.expectedOutputTemplate, parameterValues, template.id),
-    })),
+    id: template.id, prompt, points: template.points, parameterValues, rubric,
+    kind: 'analysis', options, correctOptionId, wrongAnswerPenalty: template.wrongAnswerPenalty,
   };
 }
 
@@ -108,53 +86,38 @@ function generateQuestion(template: QuestionTemplate, seed: string): GeneratedQu
 export function generateExam(request: GenerateExamInput): GeneratedExam {
   const input = GenerateExamRequestSchema.parse(request);
   const analysisBank = input.templates
-    .filter((template) => template.profile === input.profile && template.kind === 'analysis')
-    .sort(compareIds);
-  const practiceBank = input.templates
-    .filter((template) => template.profile === input.profile && template.kind === 'practice')
+    .filter((template) => template.profile === input.profile)
     .sort(compareIds);
 
   if (analysisBank.length < input.selection.analysisCount) {
     throw new Error(`Banco insuficiente: são necessárias ${input.selection.analysisCount} questões de análise para ${input.profile}.`);
   }
-  if (practiceBank.length < input.selection.practiceCount) {
-    throw new Error(`Banco insuficiente: são necessárias ${input.selection.practiceCount} questões práticas para ${input.profile}.`);
-  }
 
   const selectionRandom = createSeededRandom(`${input.seed}\u0000selection\u0000${input.profile}\u0000${input.questionBankVersion}`);
   const selectedAnalysis = selectionRandom.shuffle(analysisBank).slice(0, input.selection.analysisCount);
-  const selectedPractice = selectionRandom.shuffle(practiceBank).slice(0, input.selection.practiceCount);
 
   return {
     schemaVersion: 1,
     profile: input.profile,
     questionBankVersion: input.questionBankVersion,
-    questions: [...selectedAnalysis, ...selectedPractice].map((template) => generateQuestion(template, input.seed)),
+    questions: selectedAnalysis.map((template) => generateQuestion(template, input.seed)),
   };
+}
+
+/** Remove questões `practice` de provas antigas persistidas no Mongo; a prova atual só tem análise. */
+export function withoutLegacyPracticeQuestions(exam: GeneratedExam): GeneratedExam {
+  return { ...exam, questions: withoutLegacyPractice(exam.questions) as GeneratedQuestion[] };
 }
 
 /** Projeção segura para a prova pública; o contrato estrito rejeita qualquer campo privado. */
 export function toPublicExam(exam: GeneratedExam): PublicExam {
-  const questions: PublicQuestion[] = exam.questions.map((question) => {
-    if (question.kind === 'analysis') {
-      return {
-        id: question.id,
-        kind: question.kind,
-        prompt: question.prompt,
-        points: question.points,
-        options: question.options,
-      };
-    }
-
-    return {
-      id: question.id,
-      kind: question.kind,
-      prompt: question.prompt,
-      points: question.points,
-      language: question.language,
-      visibleExamples: question.visibleExamples,
-    };
-  });
+  const questions: PublicQuestion[] = withoutLegacyPracticeQuestions(exam).questions.map((question) => ({
+    id: question.id,
+    kind: question.kind,
+    prompt: question.prompt,
+    points: question.points,
+    options: question.options,
+  }));
 
   return PublicExamSchema.parse({
     schemaVersion: exam.schemaVersion,

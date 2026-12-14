@@ -5,8 +5,7 @@ import { closeDb } from '../src/server/db';
 async function main() {
   try {
     const bank = await loadDataEngineerQuestionBank();
-    const analysisCount = bank.templates.filter((template) => template.kind === 'analysis').length;
-    const practiceCount = bank.templates.filter((template) => template.kind === 'practice').length;
+    const analysisCount = bank.templates.length;
     const exam = generateExam({
       seed: 'validacao-local-data-engineer',
       profile: 'data-engineer',
@@ -18,11 +17,10 @@ async function main() {
     const leakedField = privateFieldNames.find((field) => publicExam.includes(field));
     const leakedRubricText = bank.templates
       .flatMap((template) => template.rubric.criteria.map((criterion) => criterion.description))
-      .concat(bank.qualityRubric?.criteria.map((criterion) => criterion.description) ?? [])
       .find((description) => publicExam.includes(description));
     if (leakedField || leakedRubricText) throw new Error('A projeção pública contém conteúdo reservado do banco.');
 
-    console.log(`Banco ${bank.version} válido: ${analysisCount} questões de análise, ${practiceCount} práticas; prova gerada e projeção pública sem campos privados.`);
+    console.log(`Banco ${bank.version} válido: ${analysisCount} questões de análise; prova gerada e projeção pública sem campos privados.`);
   } finally {
     await closeDb();
   }

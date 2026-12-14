@@ -1,10 +1,11 @@
 /**
- * Nota final (P16). Três componentes com pesos 50 / 15 / 15 definidos pelo produto (sem testes por bloco).
+ * Nota final (P16). A prova não tem parte de código: dois componentes com pesos 50 / 15
+ * (questões de análise e defesa com IA), definidos pelo produto em 2026-12-13.
  * A nota é normalizada para 0–100: total = pontos obtidos ÷ soma dos pesos × 100.
- * Corte 75 e mínimo de 50% por componente aprovados em 2026-12-08; resultados registram versão e estado da política.
+ * Corte 75 e mínimo de 50% em cada componente; resultados registram versão e estado da política.
  * A entrevista simulada nunca entra aqui.
  */
-export type Component = 'functionality' | 'quality' | 'defense';
+export type Component = 'functionality' | 'defense';
 
 export type ScoringPolicy = {
   version: string;
@@ -17,11 +18,11 @@ export type ScoringPolicy = {
 };
 
 export const DEFAULT_POLICY: ScoringPolicy = {
-  version: '2026-12-politica-aprovada-v1',
+  version: '2026-12-politica-sem-codigo-v2',
   status: 'approved',
-  weights: { functionality: 50, quality: 15, defense: 15 },
+  weights: { functionality: 50, defense: 15 },
   passScore: 75,
-  minimumPerComponent: { functionality: 0.5, quality: 0.5, defense: 0.5 },
+  minimumPerComponent: { functionality: 0.5, defense: 0.5 },
 };
 
 export type ComponentScores = Record<Component, number>; // cada um em 0–1
@@ -38,7 +39,7 @@ export type ScoreResult = {
 };
 
 export const COMPONENT_LABEL: Record<Component, string> = {
-  functionality: 'funcionamento do desafio prático', quality: 'qualidade técnica da entrega', defense: 'defesa com IA',
+  functionality: 'questões de análise', defense: 'defesa com IA',
 };
 
 export function validatePolicy(p: ScoringPolicy) {
