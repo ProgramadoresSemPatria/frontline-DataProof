@@ -62,13 +62,16 @@ for (const profile of profiles) {
     await expect(page.getByText('Prova enviada em')).toHaveCount(0);
     await expect(questions.getByRole('button', { name: 'Enviar prova final' })).toBeVisible();
     await page.getByRole('button', { name: 'Enviar prova final' }).click();
+    // F2: todo perfil tem defesa; o envio leva direto à entrevista.
+    await expect(page.getByRole('heading', { name: 'Defesa da sua entrega' })).toBeVisible();
+    await page.goto(page.url().replace(/\/defesa.*$/, '/desafio'));
     await expect(page.getByText('Prova enviada em')).toBeVisible();
     await expect(page.getByRole('region', { name: 'Correção da prova' }).getByText(/Questões de análise:/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Enviar prova final' })).toHaveCount(0);
     const review = page.locator('.exam-review');
     await expect(review).not.toHaveAttribute('open', '');
     await expect(review.getByRole('region', { name: `Questões da prova ${profile.title}` })).toBeHidden();
-    await page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-${profile.id}-enviada.png`, fullPage: true });
+    await page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-${profile.id}-enviada.png`, fullPage: true, animations: 'disabled' });
     await review.getByText('Revisar questões e respostas da prova').click();
     await expect(review.getByRole('region', { name: `Questões da prova ${profile.title}` })).toBeVisible();
   });

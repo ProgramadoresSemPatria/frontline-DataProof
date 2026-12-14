@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 import { MongoClient, ObjectId } from 'mongodb';
 
-const POLICY_VERSION = '2026-12-politica-aprovada-v1';
+const POLICY_VERSION = '2026-12-politica-sem-codigo-v2';
 const shot = (page: Page, name: string) => page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-${name}.png`, fullPage: true, animations: 'disabled' });
 
 async function signUpAndStart(page: Page) {
@@ -29,12 +29,12 @@ async function seedSubmittedWithDecision(attemptId: ObjectId, passed: boolean) {
     const now = new Date();
     await database.collection('attempts').updateOne({ _id: attemptId }, { $set: { state: 'submitted', active: false, submittedAt: now, updatedAt: now } });
     const submissionId = new ObjectId();
-    await database.collection('submissions').insertOne({ _id: submissionId, attemptId, userId: attempt!.userId,
-      sizes: { csv: 0, codigo: 0 }, evaluatorVersion: 'e2e', createdAt: now });
-    await database.collection('decisions').insertOne({ _id: new ObjectId(), attemptId, submissionId, userId: attempt!.userId,
+    await database.collection('submissions').insertOne({ _id: submissionId, attemptId, userId: attempt!.userId, sizes: {},
+      evaluatorVersion: 'e2e', createdAt: now });
+    await database.collection('decisions').insertOne({ _id: new ObjectId(), attemptId, submissionId, userId: attempt!.userId, sizes: {},
       decision: { outcome: passed ? 'aprovar' : 'reprovar', reason: passed ? 'Prova e entrevista aprovadas.' : 'Nota insuficiente.',
         evidence: [], confidence: 1, model: 'regra-servidor', promptVersion: 'decisao-deterministica-v1' },
-      score: { total: passed ? 85 : 60, points: { functionality: 40, quality: 10, defense: 10 }, maxPoints: 80,
+      score: { total: passed ? 85 : 60, points: { functionality: passed ? 45 : 30, defense: passed ? 12 : 9 }, maxPoints: 65,
         passed, reasons: passed ? [] : ['Nota abaixo do corte'], policyVersion: POLICY_VERSION, policyStatus: 'approved' },
       signals: [], integrityIndex: 100, createdAt: now });
   });

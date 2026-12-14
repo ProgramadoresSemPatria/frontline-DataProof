@@ -101,7 +101,11 @@ const INFRA_TEXT = 'A correção por IA não foi concluída por uma falha da pla
 
 for (const profile of PROFILES) {
   test.describe(`F12: jornada completa ${profile.title}`, () => {
-    test.beforeEach(() => test.setTimeout(180_000));
+    test.beforeEach(async () => {
+      test.setTimeout(180_000);
+      // O orçamento global de correções A7 (20 chamadas) é do produto; cada cenário começa com ele zerado.
+      await withDb(database => database.collection('aiBudget').deleteMany({}));
+    });
 
     test('aprovação: prova, defesa, decisão e certificado emitido automaticamente', async ({ page }) => {
       const attemptId = await takeExam(page, profile, 'aprovar');
@@ -155,7 +159,8 @@ for (const profile of PROFILES) {
       await page.goto(`/tentativas/${attemptId}/desafio`);
       await expect(page.getByText(INFRA_TEXT)).toBeVisible();
       await page.getByRole('button', { name: 'Reprocessar correção' }).click();
-      await expect(page.getByText('Correção concluída.')).toBeVisible({ timeout: 30_000 });
+      // Ao concluir, a decisão sai na hora e a tentativa deixa de estar "enviada": o aviso de falha some.
+      await expect(page.getByText(INFRA_TEXT)).toHaveCount(0, { timeout: 30_000 });
       await page.goto(`/tentativas/${attemptId}/resultado`);
       await expect(page.getByRole('heading', { name: 'Resultado final: Aprovada' })).toBeVisible({ timeout: 30_000 });
       await expect(page.getByRole('link', { name: 'Ver certificado' })).toBeVisible();
