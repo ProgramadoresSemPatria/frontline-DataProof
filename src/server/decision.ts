@@ -76,7 +76,16 @@ export async function decideAttempt(session: Session, attemptId: string): Promis
   }
   const submission = await latestDefenseSubmission(database, attempt);
   if (!submission?.defenseEvaluation) throw new PolicyError('Conclua a entrevista antes da decisão.');
-  const score = await finalScore(session, attempt, submission);
+  let score;
+  try {
+    score = await finalScore(session, attempt, submission);
+  } catch (error) {
+    // Pedido simultâneo já decidiu e mudou o estado da tentativa: devolve a decisão registrada.
+    const decided = error instanceof PolicyError && !(error instanceof DecisionPendingError)
+      && await col.decisions(database).findOne({ attemptId: attempt._id });
+    if (decided) return issueWhenApproved(decided);
+    throw error;
+  }
   const events = await col.integrityEvents(database).find({ attemptId: attempt._id }).sort({ at: 1, _id: 1 }).toArray();
   return issueWhenApproved(await saveDecision(database, { _id: new ObjectId(), attemptId: attempt._id, submissionId: submission._id,
     userId: session.userId, decision: resolveDecision(score, events), score, signals: decisionSignals(events),
